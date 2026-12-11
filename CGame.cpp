@@ -37,8 +37,7 @@ namespace bfs = boost::filesystem;
 boost::program_options::variables_map parse_cmdline_args(int argc, char* argv[]);
 
 CGame::CGame(Extent GameResolution_, bool fullscreen_)
-    : GameResolution(GameResolution_), fullscreen(fullscreen_), Running(true), showLoadScreen(true),
-      lastFps("", Position{0, 0}, FontSize::Medium)
+    : GameResolution(GameResolution_), fullscreen(fullscreen_), Running(true), showLoadScreen(true)
 {
     global::s2 = this;
 }
@@ -59,7 +58,6 @@ int CGame::Execute()
         return -1;
 
     SDL_Event Event;
-    lastFps.setText("");
     lastFpsTick = SDL_GetTicks();
     lastFrameTime = SDL_GetTicks();
     framesPassedSinceLastFps = 0;

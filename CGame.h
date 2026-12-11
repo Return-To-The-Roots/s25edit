@@ -5,11 +5,12 @@
 
 #pragma once
 
-#include "CIO/CFont.h"
+#include "SdlSurface.h"
 #include "Texture.h"
 #include <boost/filesystem/path.hpp>
 #include <Point.h>
 #include <memory>
+#include <string>
 #include <vector>
 
 class CWindow;
@@ -41,7 +42,7 @@ private:
     Uint32 msWait = 0;
     Uint32 framesPassedSinceLastFps = 0;
     Uint32 lastFpsTick = 0;
-    CFont lastFps;
+    std::string lastFps;
 
     Uint32 lastFrameTime = 0;
     Extent appliedResolution_ = Extent{0, 0}; ///< Last resolution we applied to the window/display

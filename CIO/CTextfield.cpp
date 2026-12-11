@@ -11,16 +11,25 @@
 #include <glad/glad.h>
 #include <cmath>
 
+namespace {
+/// Estimated pixel width of numChars average alphanumeric characters
+unsigned getAverageTextWidth(unsigned numChars, FontSize fontsize)
+{
+    const std::string sample = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const auto sampleLen = static_cast<unsigned>(sample.size());
+    return (numChars * CFont::getTextWidth(sample, fontsize) + sampleLen / 2) / sampleLen;
+}
+} // namespace
+
 CTextfield::CTextfield(Position pos, Uint16 cols, Uint16 rows, FontSize fontsize, FontColor text_color, int bg_color,
                        bool button_style)
 {
     active = false;
     this->cols = (cols < 1 ? 1 : cols);
     this->rows = (rows < 1 ? 1 : rows);
-    // calc width by maximum number of chiffres (cols) + one blinking chiffre * average pixel_width of a chiffre
-    // (fontsize-3) + tolerance for borders
-    this->size_.x = (this->cols + 1) * (static_cast<unsigned>(fontsize) - 3) + 4;
-    // calc height ----------------| this is the row_separator from CFont.cpp    |----        + tolerance for borders
+    // Width for cols characters + blinking cursor + border padding
+    this->size_.x = getAverageTextWidth(this->cols + 1, fontsize) + 4;
+    // Height for rows lines + border padding
     this->size_.y = this->rows * getLineHeight(fontsize) + 4;
     setColor(bg_color);
     // allocate memory for the text: chiffres (cols) + '\n' for each line * rows + blinking chiffre + '\0'

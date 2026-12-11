@@ -364,9 +364,10 @@ void callback::EditorHelpMenu(int Param)
         case INITIALIZING_CALL:
             if(WNDHelp)
                 break;
-            WNDHelp = global::s2->RegisterWindow(
-              std::make_unique<CWindow>(EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(640, 380), "Hilfe",
-                                        WINDOW_GREEN2, WINDOW_CLOSE | WINDOW_MOVE | WINDOW_RESIZE | WINDOW_MINIMIZE));
+            // Wide enough for the longest help line, but never wider than the screen
+            WNDHelp = global::s2->RegisterWindow(std::make_unique<CWindow>(
+              EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(std::min(760u, global::s2->getRes().x), 380),
+              "Hilfe", WINDOW_GREEN2, WINDOW_CLOSE | WINDOW_MOVE | WINDOW_RESIZE | WINDOW_MINIMIZE));
 
             SelectBoxHelp = WNDHelp->addSelectBox(Position(0, 0), Extent(WNDHelp->getSize() - WNDHelp->getBorderSize()),
                                                   FontSize::Medium, FontColor::Yellow, BUTTON_GREEN1);
@@ -1616,7 +1617,8 @@ void callback::EditorCursorMenu(int Param)
     static CMap* MapObj = nullptr;
     static int trianglePictureArrowUp = -1;
     static int trianglePictureArrowDown = -1;
-    static int trianglePictureRandom = -1;
+    static bool triangleRandom = false;
+    static CButton* TriangleButton = nullptr;
     static CButton* CursorModeButton = nullptr;
     static CButton* CursorRandomButton = nullptr;
     static Position Pos{0, 0};
@@ -1646,7 +1648,8 @@ void callback::EditorCursorMenu(int Param)
                                                     BUTTON_GREY, "Hexagon");
             CursorRandomButton = WNDCursor->addButton(EditorCursorMenu, CURSORRANDOM, Position(2, 34), Extent(196, 32),
                                                       BUTTON_GREY, "Cursor-Activity: static");
-            WNDCursor->addButton(EditorCursorMenu, TRIANGLE, Position(2, 66), Extent(32, 32), BUTTON_GREY, nullptr);
+            TriangleButton =
+              WNDCursor->addButton(EditorCursorMenu, TRIANGLE, Position(2, 66), Extent(32, 32), BUTTON_GREY, nullptr);
             trianglePictureArrowUp = WNDCursor->addStaticPicture(Position(8, 74), CURSOR_SYMBOL_ARROW_UP);
             trianglePictureArrowDown = WNDCursor->addStaticPicture(Position(17, 77), CURSOR_SYMBOL_ARROW_DOWN);
             if(MapObj)
@@ -1670,13 +1673,15 @@ void callback::EditorCursorMenu(int Param)
                 WNDCursor->delStaticPicture(trianglePictureArrowDown);
                 trianglePictureArrowDown = -1;
                 // add random if necessary
-                if(trianglePictureRandom == -1)
-                    trianglePictureRandom =
-                      WNDCursor->addStaticPicture(Position(14, 76), FONT14_SPACE + 31 * 7 + 5); // Interrogation point
+                if(!triangleRandom)
+                {
+                    TriangleButton->setButtonText("?");
+                    triangleRandom = true;
+                }
                 MapObj->setVertexFillRSU(false);
                 MapObj->setVertexFillUSD(false);
                 MapObj->setVertexFillRandom(true);
-            } else if(trianglePictureArrowUp == -1 && trianglePictureRandom == -1)
+            } else if(trianglePictureArrowUp == -1 && !triangleRandom)
             {
                 // only arrow down is shown, so upgrade to both arrows
                 // add arrow up
@@ -1687,7 +1692,7 @@ void callback::EditorCursorMenu(int Param)
                 MapObj->setVertexFillRSU(true);
                 MapObj->setVertexFillUSD(true);
                 MapObj->setVertexFillRandom(false);
-            } else if(trianglePictureArrowDown == -1 && trianglePictureRandom == -1)
+            } else if(trianglePictureArrowDown == -1 && !triangleRandom)
             {
                 // only arrow up is shown, so delete arrow up and add arrow down
                 // delete arrow up if necessary
@@ -1703,8 +1708,8 @@ void callback::EditorCursorMenu(int Param)
             } else
             {
                 // the interrogation point is shown, so set to arrow up
-                WNDCursor->delStaticPicture(trianglePictureRandom);
-                trianglePictureRandom = -1;
+                TriangleButton->setButtonText(nullptr);
+                triangleRandom = false;
                 // add arrow up if necessary
                 if(trianglePictureArrowUp == -1)
                     trianglePictureArrowUp = WNDCursor->addStaticPicture(Position(8, 74), CURSOR_SYMBOL_ARROW_UP);
@@ -1771,7 +1776,8 @@ void callback::EditorCursorMenu(int Param)
             MapObj = nullptr;
             trianglePictureArrowUp = -1;
             trianglePictureArrowDown = -1;
-            trianglePictureRandom = -1;
+            triangleRandom = false;
+            TriangleButton = nullptr;
             CursorModeButton = nullptr;
             CursorRandomButton = nullptr;
             break;

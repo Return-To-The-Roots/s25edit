@@ -194,7 +194,7 @@ bool CFile::read_lst(FILE* fp)
                 break;
 
             case BOBTYPE03:
-                if(!read_bob03(fp))
+                if(!skip_bob03(fp))
                     return false;
                 break;
 
@@ -291,7 +291,7 @@ bool CFile::open_idx(const boost::filesystem::path& filepath)
                 break;
 
             case BOBTYPE03:
-                if(!read_bob03(*fh_dat))
+                if(!skip_bob03(*fh_dat))
                     return false;
                 break;
 
@@ -1128,43 +1128,28 @@ bool CFile::read_bob02(FILE* fp)
     return true;
 }
 
-bool CFile::read_bob03(FILE* fp)
+bool CFile::skip_bob03(FILE* fp)
 {
-    // temporary skip x- and y-spacing (2x 1 Byte) --> we will handle this later
+    // skip x- and y-spacing (2x 1 Byte)
     fseek(fp, 2, SEEK_CUR);
 
-    // read bobtype04 115 times (for 115 ansi chars)
+    // one bobtype04 picture for each of the 115 font characters
     for(int i = 1; i <= 115; i++)
     {
-        // bobtype of the entry
         Uint16 bobtype;
-        // following data blocks are bobtype04 for some ascii chars, bobtype is repeated at the beginning of each data
-        // block
         CHECK_READ(libendian::le_read_us(&bobtype, fp));
 
-        // bobtype should be 04. if not, it's possible that there are a lot of zeros till the next block begins
+        // pictures may be separated by zero padding
+        while(bobtype == 0)
+            CHECK_READ(libendian::le_read_us(&bobtype, fp));
         if(bobtype != BOBTYPE04)
-        {
-            // read the zeros (2 Bytes for each zero)
-            while(bobtype == 0)
-                CHECK_READ(libendian::le_read_us(&bobtype, fp));
+            return false;
 
-            // at the end of all the zeros --> if bobtype is STILL NOT 04, an error has occured
-            if(bobtype != BOBTYPE04)
-                return false;
-        }
-
-        // now read the picture for each player color
-        const auto offset = ftell(fp);
-        constexpr std::array<int, 7> player_colors{
-          PLAYER_BLUE, PLAYER_RED, PLAYER_ORANGE, PLAYER_GREEN, PLAYER_MINTGREEN, PLAYER_YELLOW, PLAYER_RED_BRIGHT,
-        };
-        for(const int player_color : player_colors)
-        {
-            fseek(fp, offset, SEEK_SET);
-            if(!read_bob04(fp, player_color))
-                return false;
-        }
+        // skip zeropoint, unknown data, width, height and unknown data (14 Bytes) up to the length of the pixel data
+        fseek(fp, 14, SEEK_CUR);
+        Uint32 length;
+        CHECK_READ(libendian::le_read_ui(&length, fp));
+        fseek(fp, static_cast<long>(length), SEEK_CUR);
     }
 
     return true;
