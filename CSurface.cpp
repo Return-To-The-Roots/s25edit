@@ -324,7 +324,7 @@ void CSurface::DrawTriangleField(SDL_Surface* display, const DisplayRectangle& d
         for(int y = rowStart; y <= rowEnd; y++)
         {
             // The two vertices below vertex x are in columns x - 1 and x if this row is even, x and x + 1 if it is odd,
-            // because even rows are shifted half a triangle to the left
+            // because odd rows are shifted half a triangle to the right
             const int shift = positiveModulo(y, 2);
             for(int x = colStart; x <= colEnd; x++)
             {
@@ -976,8 +976,9 @@ void CSurface::get_nodeVectors(bobMAP& myMap)
     {
         if(j % 2 == 0)
         {
-            // vector of first triangle
-            tempP2.x = 0;
+            // vector of first triangle, whose lower left vertex is the last vertex of the next row in the map copy
+            // to the left
+            tempP2.x = myMap.getVertex(width - 1, j + 1).x - myMap.width_pixel;
             tempP2.y = myMap.getVertex(width - 1, j + 1).y;
             tempP2.z = myMap.getVertex(width - 1, j + 1).z;
             myMap.getVertex(0, j).flatVector = get_flatVector(myMap.getVertex(0, j), tempP2, myMap.getVertex(0, j + 1));
