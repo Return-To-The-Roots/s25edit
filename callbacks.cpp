@@ -21,6 +21,7 @@
 #include "globals.h"
 #include "helpers/MaxEnumValue.h"
 #include "helpers/format.hpp"
+#include "s25util/fileFuncs.h"
 #include "s25util/strAlgos.h"
 #include <glad/glad.h>
 #include <boost/filesystem.hpp>
@@ -114,35 +115,33 @@ void callback::PleaseWait(int Param)
 void callback::ShowStatus(int Param)
 {
     static CWindow* WND = nullptr;
-    static CFont* txt = nullptr;
 
     enum
     {
         WINDOWQUIT
     };
 
+    // Show the message in a new dialog, because an older one could be hidden behind other windows
+    const auto openDialog = [](const std::string& text, FontColor color) {
+        if(WND)
+            WND->setWaste();
+        WND = global::s2->RegisterWindow(std::make_unique<CWindow>(ShowStatus, WINDOWQUIT, WindowPos::Center,
+                                                                   Extent(250, 110), "Status", WINDOW_GREEN1,
+                                                                   WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
+        const int innerWidth = static_cast<int>(WND->getSize().x - WND->getBorderSize().x);
+        const int textWidth = static_cast<int>(CFont::getTextWidth(text, FontSize::Large));
+        WND->addText(text, Position((innerWidth - textWidth) / 2, 20), FontSize::Large, color);
+        const Extent buttonSize(90, 20);
+        WND->addButton(ShowStatus, WINDOWQUIT, Position((innerWidth - static_cast<int>(buttonSize.x)) / 2, 50),
+                       buttonSize, BUTTON_GREY, "OK");
+    };
+
     switch(Param)
     {
-        case INITIALIZING_CALL:
-            // An older message could be hidden behind other windows
-            if(WND)
-                WND->setWaste();
-            WND = global::s2->RegisterWindow(std::make_unique<CWindow>(ShowStatus, WINDOWQUIT, WindowPos::Center,
-                                                                       Extent(250, 90), "Status", WINDOW_GREEN1,
-                                                                       WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
-            txt = WND->addText("", Position(26, 20), FontSize::Large, FontColor::Yellow);
-            break;
-        case SHOW_SAVED:
-            assert(txt);
-            txt->setText("Map saved!");
-            txt->setColor(FontColor::Green);
-            break;
-        case SHOW_SAVING_FAILED:
-        case SHOW_LOADING_FAILED:
-            assert(txt);
-            txt->setText(Param == SHOW_SAVING_FAILED ? "Saving failed!" : "Loading failed!");
-            txt->setColor(FontColor::BrightRed);
-            break;
+        case SHOW_SAVED: openDialog("Map saved!", FontColor::Green); break;
+        case SHOW_SAVING_FAILED: openDialog("Saving failed!", FontColor::BrightRed); break;
+        case SHOW_LOADING_FAILED: openDialog("Loading failed!", FontColor::BrightRed); break;
+        case SHOW_INVALID_FILENAME: openDialog("Invalid filename!", FontColor::BrightRed); break;
 
         case WINDOWQUIT:
         case MAP_QUIT:
@@ -621,7 +620,6 @@ void callback::EditorLoadMenu(int Param)
             auto newMap = CMap::loadMap(filepath);
             if(!newMap)
             {
-                ShowStatus(INITIALIZING_CALL);
                 ShowStatus(SHOW_LOADING_FAILED);
                 break;
             }
@@ -670,6 +668,10 @@ void callback::EditorSaveMenu(int Param)
     static CTextfield* TXTF_Mapname = nullptr;
     static CTextfield* TXTF_Author = nullptr;
     static CMap* MapObj = nullptr;
+    // Keep loaded filename and displayed text so saving unchanged overwrites the original file even if
+    // truncated or converted from non-UTF-8 by the textfield
+    static bfs::path initialFilename;
+    static std::string initialFilenameText;
 
     enum
     {
@@ -691,7 +693,9 @@ void callback::EditorSaveMenu(int Param)
                 WNDSave->addText("Filename", Position(100, 2), FontSize::Small);
                 TXTF_Filename = WNDSave->addTextfield(Position(10, 13), 21, 1);
                 const bfs::path filePath = MapObj->getFilepath().empty() ? "MyMap" : MapObj->getFilepath();
-                TXTF_Filename->setText(filePath.filename().string());
+                initialFilename = filePath.filename();
+                TXTF_Filename->setText(initialFilename.string());
+                initialFilenameText = TXTF_Filename->getText();
                 WNDSave->addText("Mapname", Position(100, 38), FontSize::Small);
                 TXTF_Mapname = WNDSave->addTextfield(Position(10, 50), 21, 1);
                 TXTF_Mapname->setText(MapObj->getMapname());
@@ -717,17 +721,28 @@ void callback::EditorSaveMenu(int Param)
 
         case SAVEMAP:
         {
+            const std::string filenameText = TXTF_Filename->getText();
+            const bool unchangedFilename = filenameText == initialFilenameText;
+            // Validate new filenames for cross-platform compatibility; keep unchanged loaded names as-is
+            if(!unchangedFilename && !isValidFileName(filenameText))
+            {
+                ShowStatus(SHOW_INVALID_FILENAME);
+                break;
+            }
+            bfs::path filename = unchangedFilename ? initialFilename : bfs::path(filenameText);
+            // Map loaders only recognize .swd and .wld
+            const std::string ext = s25util::toLower(filename.extension().string());
+            if(ext != ".swd" && ext != ".wld")
+                filename += ".SWD";
+
             PleaseWait(INITIALIZING_CALL);
 
             MapObj->setMapname(TXTF_Mapname->getText());
             MapObj->setAuthor(TXTF_Author->getText());
-            bfs::path filepath = global::userMapsPath / TXTF_Filename->getText();
-            if(!filepath.has_extension())
-                filepath.replace_extension("SWD");
+            const bfs::path filepath = global::userMapsPath / filename;
             MapObj->setFilepath(filepath);
             bool result = CFile::save_file(filepath, WLD, MapObj->getMap());
 
-            ShowStatus(INITIALIZING_CALL);
             ShowStatus(result ? SHOW_SAVED : SHOW_SAVING_FAILED);
 
             PleaseWait(WINDOW_QUIT_MESSAGE);

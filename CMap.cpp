@@ -638,7 +638,6 @@ void CMap::onLeftMouseDown(const Point32& pos)
         auto newMap = loadMap(filepath);
         if(!newMap)
         {
-            callback::ShowStatus(INITIALIZING_CALL);
             callback::ShowStatus(callback::SHOW_LOADING_FAILED);
             return;
         }
@@ -666,10 +665,7 @@ void CMap::onLeftMouseDown(const Point32& pos)
         callback::PleaseWait(INITIALIZING_CALL);
         callback::ShowStatus(MAP_QUIT);
         if(!CFile::save_file(global::userMapsPath / "quicksave.swd", SWD, getMap()))
-        {
-            callback::ShowStatus(INITIALIZING_CALL);
             callback::ShowStatus(callback::SHOW_SAVING_FAILED);
-        }
         callback::PleaseWait(WINDOW_QUIT_MESSAGE);
     } else if(pos.x >= (displaySize.x - 37) && pos.x <= (displaySize.x) && pos.y >= (displaySize.y / 2 - 239)
               && pos.y <= (displaySize.y / 2 - 202))
