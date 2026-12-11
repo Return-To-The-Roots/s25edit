@@ -1187,6 +1187,12 @@ void CSurface::update_flatVectors(bobMAP& myMap, Position pos)
 
     Pmiddle = &myMap.getVertex(pos.x, pos.y);
 
+    // Position of a vertex in the map copy closest to Pmiddle, so that triangles crossing the map edge keep their shape
+    const auto nearPmiddle = [&](const MapNode& node) {
+        const Point32 nearestPos = myMap.nearestCopy(Point32(node.x, node.y), Point32(Pmiddle->x, Pmiddle->y));
+        return IntVector{nearestPos.x, nearestPos.y, node.z};
+    };
+
     // update first triangle left upside
     P1x = pos.x - (even ? 1 : 0);
     if(P1x < 0)
@@ -1201,7 +1207,7 @@ void CSurface::update_flatVectors(bobMAP& myMap, Position pos)
     P2y = pos.y;
     P2 = &myMap.getVertex(P2x, P2y);
     P3 = Pmiddle;
-    P1->flatVector = get_flatVector(*P1, *P2, *P3);
+    P1->flatVector = get_flatVector(nearPmiddle(*P1), nearPmiddle(*P2), nearPmiddle(*P3));
 
     // update second triangle right upside
     P1x = pos.x + (even ? 0 : 1);
@@ -1217,7 +1223,7 @@ void CSurface::update_flatVectors(bobMAP& myMap, Position pos)
         P3x -= myMap.width;
     P3y = pos.y;
     P3 = &myMap.getVertex(P3x, P3y);
-    P1->flatVector = get_flatVector(*P1, *P2, *P3);
+    P1->flatVector = get_flatVector(nearPmiddle(*P1), nearPmiddle(*P2), nearPmiddle(*P3));
 
     // update third triangle down middle
     P1 = Pmiddle;
@@ -1235,7 +1241,7 @@ void CSurface::update_flatVectors(bobMAP& myMap, Position pos)
     if(P3y >= myMap.height)
         P3y -= myMap.height;
     P3 = &myMap.getVertex(P3x, P3y);
-    P1->flatVector = get_flatVector(*P1, *P2, *P3);
+    P1->flatVector = get_flatVector(nearPmiddle(*P1), nearPmiddle(*P2), nearPmiddle(*P3));
 }
 
 void CSurface::update_nodeVector(bobMAP& myMap, Position pos)
