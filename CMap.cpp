@@ -13,6 +13,7 @@
 #include "globals.h"
 #include "gameData/LandscapeDesc.h"
 #include "gameData/TerrainDesc.h"
+#include "s25util/utf8.h"
 #include <algorithm>
 #include <cassert>
 #include <iostream>
@@ -24,17 +25,24 @@ static constexpr void updateTerrain(uint8_t& texture, uint8_t sourceTexture)
     texture = (texture & ~0x3F) | (sourceTexture & 0x3F);
 }
 
+namespace {
+/// Truncate a map name or author to the length that fits into the map file
+std::string limitMapText(const std::string& text)
+{
+    std::u32string chars = s25util::utf8to32(s25util::ansiToUTF8(text));
+    if(chars.size() > bobMAP::MAX_NAME_LENGTH)
+        chars.resize(bobMAP::MAX_NAME_LENGTH);
+    return s25util::utf32to8(chars);
+}
+} // namespace
+
 void bobMAP::setName(const std::string& newName)
 {
-    name = newName;
-    if(name.size() > 20)
-        name.resize(20u);
+    name = limitMapText(newName);
 }
 void bobMAP::setAuthor(const std::string& newAuthor)
 {
-    author = newAuthor;
-    if(author.size() > 20)
-        author.resize(20);
+    author = limitMapText(newAuthor);
 }
 
 void bobMAP::initVertexCoords()

@@ -266,6 +266,9 @@ enum MapType
 // map strutcture
 struct bobMAP
 {
+    /// Maximum number of characters in the name and the author, given by the map file format
+    static constexpr std::size_t MAX_NAME_LENGTH = 20;
+
     Uint16 height;
     Uint16 height_old;
     unsigned height_pixel;

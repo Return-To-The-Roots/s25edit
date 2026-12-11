@@ -16,12 +16,12 @@ Header Information
 
 Offset	Length	Content
 0	10	WORLD_V1.0
-10	20	name of the map --> incl. the ending '\0'
+10	20	name of the map in CP437 (DOS code page), padded with '\0'; not terminated if all 20 bytes are used
 30	2	width of the map, but this value is not necessarily the "right" width, it can be zero, so don't trust this data
 32	2	height of the map, but this value is not necessarily the "right" height, it can be zero, so don't trust this data
 34	1	type of the map: 0 = greenland, 1 = wasteland, 2 = winterland
 35	1	number of players, reaches from 1 to 7
-36	20	name of the author --> incl. the ending '\0'
+36	20	name of the author in CP437 (DOS code page), padded with '\0'; not terminated if all 20 bytes are used
 56	14	seven "two-byte" values for x-positions of the players headquarters, if 'FFFF', player is not in game
 70	14	seven "two-byte" values for y-positions of the players headquarters, if 'FFFF', player is not in game
 84	8	unknown
