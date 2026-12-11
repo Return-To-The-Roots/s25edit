@@ -238,8 +238,10 @@ void callback::submenuOptions(int Param)
             if(TextResolution)
                 SubMenu->delText(TextResolution);
             TextResolution = SubMenu->addText(
-              helpers::format("Game Resolution: %d*%d / %s", global::s2->GameResolution.x, global::s2->GameResolution.y,
-                              (global::s2->fullscreen ? "Fullscreen" : "Window")),
+              // Avoid locale-dependent thousands separators from helpers::format
+              "Game Resolution: " + std::to_string(global::s2->GameResolution.x) + "*"
+                + std::to_string(global::s2->GameResolution.y) + " / "
+                + (global::s2->fullscreen ? "Fullscreen" : "Window"),
               Position(global::s2->GameResolution.x / 2 - 110, 50), FontSize::Medium);
             if(ButtonFullscreen)
                 SubMenu->delButton(ButtonFullscreen);
@@ -288,12 +290,13 @@ void callback::submenuOptions(int Param)
                     if(res.first < 800 && res.second < 600)
                         continue;
                     auto ratio = getAspectRatio(res.first, res.second);
-                    std::string label = helpers::format("%dx%d", res.first, res.second);
+                    // Avoid locale-dependent thousands separators from helpers::format
+                    std::string label = std::to_string(res.first) + "x" + std::to_string(res.second);
                     // Pad to 9 chars (4+1+4 = "1234x5678") for alignment
                     int padding = 9 - static_cast<int>(label.size());
                     if(padding > 0)
                         label.append(padding, ' ');
-                    label += helpers::format(" (%d:%d)", ratio.first, ratio.second);
+                    label += " (" + std::to_string(ratio.first) + ":" + std::to_string(ratio.second) + ")";
                     SelectBoxRes->addOption(label, [res](int) {
                         global::s2->GameResolution.x = res.first;
                         global::s2->GameResolution.y = res.second;
