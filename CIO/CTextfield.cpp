@@ -8,10 +8,16 @@
 #include "../globals.h"
 #include "CFont.h"
 #include "CollisionDetection.h"
+#include "s25util/utf8.h"
 #include <glad/glad.h>
 #include <cmath>
 
 namespace {
+bool isUtf8ContinuationByte(char c)
+{
+    return (static_cast<unsigned char>(c) & 0xC0) == 0x80;
+}
+
 /// Estimated pixel width of numChars average alphanumeric characters
 unsigned getAverageTextWidth(unsigned numChars, FontSize fontsize)
 {
@@ -32,8 +38,8 @@ CTextfield::CTextfield(Position pos, Uint16 cols, Uint16 rows, FontSize fontsize
     // Height for rows lines + border padding
     this->size_.y = this->rows * getLineHeight(fontsize) + 4;
     setColor(bg_color);
-    // allocate memory for the text: chiffres (cols) + '\n' for each line * rows + blinking chiffre + '\0'
-    text_.resize((this->cols + 1) * this->rows + 2);
+    // Buffer: up to 4 UTF-8 bytes per char + '\n' per row + 1 spare byte + '\0'
+    text_.resize((this->cols * 4 + 1) * this->rows + 2);
 
     this->button_style = button_style;
     textObj = std::make_unique<CFont>("", pos, fontsize, text_color);
@@ -100,25 +106,29 @@ void CTextfield::setText(const std::string& text)
     char* txtPtr = this->text_.data();
     int col_ctr = 1, row_ctr = 1;
 
-    for(char c : text)
+    for(char c : s25util::ansiToUTF8(text))
     {
         if(txtPtr >= &this->text_.back() - 2)
             break;
 
-        if(col_ctr > cols)
+        // Count columns per UTF-8 code point, not per byte
+        if(!isUtf8ContinuationByte(c))
         {
-            if(row_ctr < rows)
+            if(col_ctr > cols)
             {
-                *txtPtr = '\n';
-                txtPtr++;
-                row_ctr++;
-            } else
-                break;
-            col_ctr = 1;
+                if(row_ctr < rows)
+                {
+                    *txtPtr = '\n';
+                    txtPtr++;
+                    row_ctr++;
+                } else
+                    break;
+                col_ctr = 1;
+            }
+            col_ctr++;
         }
 
         *txtPtr++ = c;
-        col_ctr++;
     }
     *txtPtr = '\0';
 }
@@ -150,7 +160,8 @@ void CTextfield::setKeyboardData(const SDL_KeyboardEvent& key)
         // go to '\0'
         while(*txtPtr != '\0')
         {
-            col_ctr++;
+            if(!isUtf8ContinuationByte(*txtPtr))
+                col_ctr++;
             if(*txtPtr == '\n')
             {
                 row_ctr++;
@@ -174,7 +185,10 @@ void CTextfield::setKeyboardData(const SDL_KeyboardEvent& key)
             case SDLK_BACKSPACE:
                 if(txtPtr > text_.data())
                 {
-                    txtPtr--;
+                    // Erase the full last UTF-8 code point
+                    do
+                        txtPtr--;
+                    while(txtPtr > text_.data() && isUtf8ContinuationByte(*txtPtr));
                     *txtPtr = '\0';
                 }
                 break;
