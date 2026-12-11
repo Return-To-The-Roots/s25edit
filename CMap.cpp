@@ -51,11 +51,10 @@ void bobMAP::updateVertexCoords()
     Sint32 b = 0;
     for(unsigned j = 0; j < height; j++)
     {
-        Sint32 a;
-        if(j % 2u == 0u)
-            a = triangleWidth / 2u;
-        else
-            a = triangleWidth;
+        // Odd rows are shifted half a triangle to the right
+        Sint32 a = 0;
+        if(j % 2u == 1u)
+            a += triangleWidth / 2u;
 
         for(unsigned i = 0; i < width; i++)
         {
@@ -993,10 +992,12 @@ void CMap::storeVerticesFromMouse(Position mousePos, Uint8 /*MouseState*/)
 
     lastMousePos_ = mousePos;
 
-    // Columns of the nearest vertex in odd and even rows (even rows are shifted half a triangle to the left)
+    // Columns of the nearest vertex in odd and even rows: Dividing rounds down, which gives the nearest vertex in odd
+    // rows because they are shifted half a triangle to the right.
+    // Even rows add half a triangle first to round to the nearest vertex.
     // Important: Divide AFTER positiveModulo, because dividing a negative value rounds towards 0 instead of down.
-    xInOddRows = positiveModulo(mousePos.x + displayRect.left - triangleWidth / 2, map->width_pixel) / triangleWidth;
-    xInEvenRows = positiveModulo(mousePos.x + displayRect.left, map->width_pixel) / triangleWidth;
+    xInOddRows = positiveModulo(mousePos.x + displayRect.left, map->width_pixel) / triangleWidth;
+    xInEvenRows = positiveModulo(mousePos.x + displayRect.left + triangleWidth / 2, map->width_pixel) / triangleWidth;
 
     MousePosY = positiveModulo(mousePos.y + displayRect.top, map->height_pixel);
 
