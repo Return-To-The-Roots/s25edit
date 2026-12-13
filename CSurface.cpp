@@ -15,7 +15,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <initializer_list>
 
 // Disable SGE's internal surface locking once at startup; terrain drawing is
 // the only remaining consumer of SGE functions and the caller already handles
@@ -1134,10 +1133,16 @@ void CSurface::update_shading(bobMAP& myMap, Position pos)
     const int diagRightX = pos.x + (even ? 0 : 1);
 
     // The normals of the six surrounding vertices change as well
-    for(const Position neighbor :
-        {Position(diagLeftX, pos.y - 1), Position(diagRightX, pos.y - 1), Position(pos.x - 1, pos.y),
-         Position(pos.x + 1, pos.y), Position(diagLeftX, pos.y + 1), Position(diagRightX, pos.y + 1)})
+    // clang-format off
+    for(const Position neighbor : {
+              Position(diagLeftX, pos.y - 1), Position(diagRightX, pos.y - 1),
+              Position(pos.x - 1, pos.y),     Position(pos.x + 1, pos.y),
+              Position(diagLeftX, pos.y + 1), Position(diagRightX, pos.y + 1)
+          })
+    {
         update_nodeVector(myMap, wrapIntoMap(myMap, neighbor));
+    }
+    // clang-format on
 }
 
 void CSurface::update_flatVectors(bobMAP& myMap, Position pos)
