@@ -33,6 +33,13 @@ const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
     }
     return nullptr;
 }
+
+/// Returns the position inside the map that shows the same point of the repeated map as `pos`, which may lie up to one
+/// map size outside the map.
+Position wrapIntoMap(const bobMAP& map, Position pos)
+{
+    return Position((pos.x + map.width) % map.width, (pos.y + map.height) % map.height);
+}
 } // namespace
 
 namespace {
@@ -1118,125 +1125,54 @@ vector CSurface::get_flatVector(const IntVector& P1, const IntVector& P2, const 
 
 void CSurface::update_shading(bobMAP& myMap, Position pos)
 {
-    // vertex count for the points
-    int X, Y;
-
-    bool even = false;
-    if(pos.y % 2 == 0)
-        even = true;
-
     update_flatVectors(myMap, pos);
     update_nodeVector(myMap, pos);
 
-    // now update all nodeVectors around pos
-    // update first vertex left upside
-    X = pos.x - (even ? 1 : 0);
-    if(X < 0)
-        X += myMap.width;
-    Y = pos.y - 1;
-    if(Y < 0)
-        Y += myMap.height;
-    update_nodeVector(myMap, Position(X, Y));
-    // update second vertex right upside
-    X = pos.x + (even ? 0 : 1);
-    if(X >= myMap.width)
-        X -= myMap.width;
-    Y = pos.y - 1;
-    if(Y < 0)
-        Y += myMap.height;
-    update_nodeVector(myMap, Position(X, Y));
-    // update third point bottom left
-    X = pos.x - 1;
-    if(X < 0)
-        X += myMap.width;
-    Y = pos.y;
-    update_nodeVector(myMap, Position(X, Y));
-    // update fourth point bottom right
-    X = pos.x + 1;
-    if(X >= myMap.width)
-        X -= myMap.width;
-    Y = pos.y;
-    update_nodeVector(myMap, Position(X, Y));
-    // update fifth point down left
-    X = pos.x - (even ? 1 : 0);
-    if(X < 0)
-        X += myMap.width;
-    Y = pos.y + 1;
-    if(Y >= myMap.height)
-        Y -= myMap.height;
-    update_nodeVector(myMap, Position(X, Y));
-    // update sixth point down right
-    X = pos.x + (even ? 0 : 1);
-    if(X >= myMap.width)
-        X -= myMap.width;
-    Y = pos.y + 1;
-    if(Y >= myMap.height)
-        Y -= myMap.height;
-    update_nodeVector(myMap, Position(X, Y));
+    // Rows above and below are shifted by half a triangle, so the x of the diagonal neighbors depends on the row
+    const bool even = (pos.y % 2 == 0);
+    const int diagLeftX = pos.x - (even ? 1 : 0);
+    const int diagRightX = pos.x + (even ? 0 : 1);
+
+    // The normals of the six surrounding vertices change as well
+    // clang-format off
+    for(const Position neighbor : {
+              Position(diagLeftX, pos.y - 1), Position(diagRightX, pos.y - 1),
+              Position(pos.x - 1, pos.y),     Position(pos.x + 1, pos.y),
+              Position(diagLeftX, pos.y + 1), Position(diagRightX, pos.y + 1)
+          })
+    {
+        update_nodeVector(myMap, wrapIntoMap(myMap, neighbor));
+    }
+    // clang-format on
 }
 
 void CSurface::update_flatVectors(bobMAP& myMap, Position pos)
 {
-    // point structures for the triangles, Pmiddle is the point in the middle of the hexagon we will update
-    MapNode *P1, *P2, *P3, *Pmiddle;
-    // vertex count for the points
-    int P1x, P1y, P2x, P2y, P3x, P3y;
+    MapNode& middle = myMap.getVertex(pos.x, pos.y);
 
-    bool even = false;
-    if(pos.y % 2 == 0)
-        even = true;
+    // Position of a vertex in the map copy closest to the middle vertex, so that triangles crossing the map edge keep
+    // their shape
+    const auto nearMiddle = [&](const MapNode& node) {
+        const Point32 nearestPos = myMap.nearestCopy(Point32(node.x, node.y), Point32(middle.x, middle.y));
+        return IntVector{nearestPos.x, nearestPos.y, node.z};
+    };
+    // Each vertex stores the normal of the triangle below it, which has this vertex as its top corner
+    const auto updateTriangle = [&](MapNode& top, const MapNode& lowerLeft, const MapNode& lowerRight) {
+        top.flatVector = get_flatVector(nearMiddle(top), nearMiddle(lowerLeft), nearMiddle(lowerRight));
+    };
+    const auto vertexAt = [&](int x, int y) -> MapNode& { return myMap.getVertex(wrapIntoMap(myMap, Position(x, y))); };
 
-    Pmiddle = &myMap.getVertex(pos.x, pos.y);
+    // Rows above and below are shifted by half a triangle, so the x of the diagonal neighbors depends on the row
+    const bool even = (pos.y % 2 == 0);
+    const int diagLeftX = pos.x - (even ? 1 : 0);
+    const int diagRightX = pos.x + (even ? 0 : 1);
 
-    // update first triangle left upside
-    P1x = pos.x - (even ? 1 : 0);
-    if(P1x < 0)
-        P1x += myMap.width;
-    P1y = pos.y - 1;
-    if(P1y < 0)
-        P1y += myMap.height;
-    P1 = &myMap.getVertex(P1x, P1y);
-    P2x = pos.x - 1;
-    if(P2x < 0)
-        P2x += myMap.width;
-    P2y = pos.y;
-    P2 = &myMap.getVertex(P2x, P2y);
-    P3 = Pmiddle;
-    P1->flatVector = get_flatVector(*P1, *P2, *P3);
-
-    // update second triangle right upside
-    P1x = pos.x + (even ? 0 : 1);
-    if(P1x >= myMap.width)
-        P1x -= myMap.width;
-    P1y = pos.y - 1;
-    if(P1y < 0)
-        P1y += myMap.height;
-    P1 = &myMap.getVertex(P1x, P1y);
-    P2 = Pmiddle;
-    P3x = pos.x + 1;
-    if(P3x >= myMap.width)
-        P3x -= myMap.width;
-    P3y = pos.y;
-    P3 = &myMap.getVertex(P3x, P3y);
-    P1->flatVector = get_flatVector(*P1, *P2, *P3);
-
-    // update third triangle down middle
-    P1 = Pmiddle;
-    P2x = pos.x - (even ? 1 : 0);
-    if(P2x < 0)
-        P2x += myMap.width;
-    P2y = pos.y + 1;
-    if(P2y >= myMap.height)
-        P2y -= myMap.height;
-    P2 = &myMap.getVertex(P2x, P2y);
-    P3x = pos.x + (even ? 0 : 1);
-    if(P3x >= myMap.width)
-        P3x -= myMap.width;
-    P3y = pos.y + 1;
-    if(P3y >= myMap.height)
-        P3y -= myMap.height;
-    P3 = &myMap.getVertex(P3x, P3y);
-    P1->flatVector = get_flatVector(*P1, *P2, *P3);
+    // Triangle to the upper left
+    updateTriangle(vertexAt(diagLeftX, pos.y - 1), vertexAt(pos.x - 1, pos.y), middle);
+    // Triangle to the upper right
+    updateTriangle(vertexAt(diagRightX, pos.y - 1), middle, vertexAt(pos.x + 1, pos.y));
+    // Triangle below
+    updateTriangle(middle, vertexAt(diagLeftX, pos.y + 1), vertexAt(diagRightX, pos.y + 1));
 }
 
 void CSurface::update_nodeVector(bobMAP& myMap, Position pos)
