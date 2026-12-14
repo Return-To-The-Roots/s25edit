@@ -73,8 +73,6 @@ private:
     std::vector<void (*)(int)> Callbacks;
     // Object for the Map
     std::unique_ptr<CMap> MapObj;
-    /// Position of the last mouse motion delivered
-    Position lastMousePos_ = Position::invalid();
 
     void SetAppIcon();
     void setGLViewport();
@@ -99,9 +97,6 @@ public:
     void UpdateDisplaySize(const Extent& newSize);
 
     void EventHandling(SDL_Event* Event);
-
-    /// Move the cursor back to `pos` and return how far it was away from there
-    Position warpMouseBack(Position pos);
 
     void GameLoop();
 

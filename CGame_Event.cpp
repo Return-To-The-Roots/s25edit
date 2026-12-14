@@ -67,15 +67,6 @@ void resetZoom(CMap* mapObj, Position cursorPos)
 }
 } // namespace
 
-Position CGame::warpMouseBack(Position pos)
-{
-    const Position offset = lastMousePos_ - pos;
-    SDL_WarpMouseInWindow(window_.get(), pos.x, pos.y);
-    // The motion event of this warp is then ignored as a duplicate
-    lastMousePos_ = pos;
-    return offset;
-}
-
 bool CGame::isMapCursorFrozen() const
 {
     return MapObj && MapObj->isActive() && MapObj->isCursorFrozen();
@@ -184,39 +175,11 @@ void CGame::EventHandling(SDL_Event* Event)
 
         case SDL_MOUSEMOTION:
         {
-            // Avoid duplicate events especially when warping the mouse back while scrolling the map
-            {
-                const Position newPos(Event->motion.x, Event->motion.y);
-                if(newPos == lastMousePos_)
-                    break;
-                lastMousePos_ = newPos;
-            }
-
             if(MapObj)
                 MapObj->onMouseMotion(Event->motion);
             // setup mouse cursor data (it stays at the start position while scrolling the map)
             if(!isMapCursorFrozen())
                 Cursor.pos = Position(Event->motion.x, Event->motion.y);
-            /*
-                        //NOTE: we will now deliver the data to menus, windows, map etc., sometimes we have to break the
-               switch and stop
-                        //      delivering earlier, for doing this we make use of a variable showing us the deliver
-               status int delivered = false;
-                        //deliver mouse motion data to the active window
-                        for (int i = 0; i < MAXWINDOWS; i++)
-                        {
-                            if (Windows[i] != nullptr && Windows[i]->isActive() && !Windows[i]->isWaste())
-                            {
-                                Windows[i]->setMouseData(Event->motion);
-                                if ( (Event->motion.x >= Windows[i]->getX()) && (Event->motion.x < Windows[i]->getX() +
-               Windows[i]->getW())
-               && (Event->motion.y >= Windows[i]->getY()) && (Event->motion.y < Windows[i]->getY() + Windows[i]->getH())
-               ) delivered = true;
-                            }
-                        }
-                        if (delivered)
-                            break;
-            */
 
             // Keep scrolling the map when the cursor moves over a window.
             if(MapObj && MapObj->isActive() && MapObj->isScrolling())

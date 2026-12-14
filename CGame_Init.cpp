@@ -131,6 +131,10 @@ bool CGame::Init()
     std::cout << "Return to the Roots Map editor\n";
 
     SDL_ShowCursor(SDL_DISABLE);
+    // Scrolling the map uses the relative mouse mode. With this hint SDL moves the cursor back after every movement on
+    // all systems. Without it, SDL reads the raw mouse input on Windows and X11, which ignores the mouse speed set in
+    // the system, so the map scrolls too slowly.
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_MODE_WARP, "1");
 
     std::cout << "Create Window...";
     if(!CreateWindowAndGLContext())

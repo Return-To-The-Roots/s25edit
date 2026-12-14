@@ -27,10 +27,9 @@ data directory:
 - `[editor]`
   - `width`, `height`: Resolution of the window
   - `fullscreen`: `1` for fullscreen
-- `[interface]` (same section and name as in the settings of the game, `CONFIG.INI`)
-  - `map_scroll_mode`: How the map scrolls with the right mouse button: `1` keeps the cursor in place, which moves the
+  - `drag_scrolling`: How the map scrolls with the right mouse button: `0` keeps the cursor in place, which moves the
     cursor back to its position after every movement. This doesn't work with graphics tablets or VMs with mouse
-    integration, which report the position of the device. `2` drags the map with the cursor instead.
+    integration, which report the position of the device. `1` drags the map with the cursor instead.
 
 
 ## License

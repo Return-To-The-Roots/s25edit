@@ -83,6 +83,8 @@ CMap::CMap(const boost::filesystem::path& filepath)
 
 CMap::~CMap()
 {
+    // Make sure the cursor is unstuck
+    stopScrolling();
     destructMap();
 }
 
@@ -489,10 +491,20 @@ void CMap::startScrolling(Position pos)
 {
     startScrollPos = pos;
     dragScrolling_ = global::s2->dragScrolling;
+    // The cursor stays in place while the mouse motion moves the map
+    if(!dragScrolling_)
+        SDL_SetRelativeMouseMode(SDL_TRUE);
 }
 
 void CMap::stopScrolling()
 {
+    if(startScrollPos && !dragScrolling_)
+    {
+        SDL_SetRelativeMouseMode(SDL_FALSE);
+        // SDL moved the cursor while the map was scrolled. When another window has the focus, the cursor belongs to it.
+        if(SDL_GetKeyboardFocus())
+            SDL_WarpMouseInWindow(nullptr, startScrollPos->x, startScrollPos->y);
+    }
     startScrollPos = std::nullopt;
 }
 
@@ -514,11 +526,9 @@ void CMap::setMouseData(const SDL_MouseMotionEvent& motion)
     {
         // The map moves by the mouse motion while the cursor stays at the start position.
         // When dragging, the map follows the cursor instead, so the part of the map under it stays there.
-        Position offset;
+        Position offset(motion.xrel, motion.yrel);
         if(dragScrolling_)
-            offset = Position(-motion.xrel, -motion.yrel);
-        else
-            offset = global::s2->warpMouseBack(*startScrollPos);
+            offset = -offset;
         if(HorizontalMovementLocked)
             offset.x = 0;
         if(VerticalMovementLocked)

@@ -123,7 +123,9 @@ public:
 
     void moveMap(Position offset);
     bool isScrolling() const { return startScrollPos.has_value(); }
-    /// The cursor stays at the start position while scrolling (unless dragging the map)
+    /// While scrolling (unless dragging the map), the cursor stays at the start position. SDL moves the real cursor to
+    /// the center of the window after each movement, so only the movements in the mouse events are used, not their
+    /// positions.
     bool isCursorFrozen() const { return isScrolling() && !dragScrolling_; }
     void stopScrolling();
     /// Called for every mouse motion, even over windows
