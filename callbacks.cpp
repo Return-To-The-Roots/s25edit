@@ -783,8 +783,8 @@ void callback::EditorTextureMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
-            if(WNDTexture)
-                break;
+            if(WNDTexture) // already open, so only return to its selected tool
+                return EditorTextureMenu(WINDOW_CLICKED_CALL);
             WNDTexture = global::s2->RegisterWindow(
               std::make_unique<CWindow>(EditorTextureMenu, WINDOWQUIT, Pos, Extent(220, 133), "Terrain", WINDOW_GREEN1,
                                         WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
@@ -914,8 +914,8 @@ void callback::EditorTreeMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
-            if(WNDTree)
-                break;
+            if(WNDTree) // already open, so only return to its selected tool
+                return EditorTreeMenu(WINDOW_CLICKED_CALL);
             WNDTree = global::s2->RegisterWindow(
               std::make_unique<CWindow>(EditorTreeMenu, WINDOWQUIT, Pos, Extent(148, 140), "Trees", WINDOW_GREEN1,
                                         WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
@@ -1103,8 +1103,8 @@ void callback::EditorResourceMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
-            if(WNDResource)
-                break;
+            if(WNDResource) // already open, so only return to its selected tool
+                return EditorResourceMenu(WINDOW_CLICKED_CALL);
             WNDResource = global::s2->RegisterWindow(
               std::make_unique<CWindow>(EditorResourceMenu, WINDOWQUIT, Pos, Extent(148, 55), "Resources",
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
@@ -1205,8 +1205,8 @@ void callback::EditorLandscapeMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
-            if(WNDLandscape)
-                break;
+            if(WNDLandscape) // already open, so only return to its selected tool
+                return EditorLandscapeMenu(WINDOW_CLICKED_CALL);
             WNDLandscape = global::s2->RegisterWindow(
               std::make_unique<CWindow>(EditorLandscapeMenu, WINDOWQUIT, Pos, Extent(112, 174), "Landscape",
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
@@ -1406,8 +1406,8 @@ void callback::EditorAnimalMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
-            if(WNDAnimal)
-                break;
+            if(WNDAnimal) // already open, so only return to its selected tool
+                return EditorAnimalMenu(WINDOW_CLICKED_CALL);
             WNDAnimal = global::s2->RegisterWindow(
               std::make_unique<CWindow>(EditorAnimalMenu, WINDOWQUIT, Pos, Extent(116, 106), "Animals", WINDOW_GREEN1,
                                         WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
@@ -1511,8 +1511,8 @@ void callback::EditorPlayerMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
-            if(WNDPlayer)
-                break;
+            if(WNDPlayer) // already open, so only return to its selected tool
+                return EditorPlayerMenu(WINDOW_CLICKED_CALL);
             WNDPlayer = global::s2->RegisterWindow(
               std::make_unique<CWindow>(EditorPlayerMenu, WINDOWQUIT, Pos, Extent(100, 80), "Players", WINDOW_GREEN1,
                                         WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));

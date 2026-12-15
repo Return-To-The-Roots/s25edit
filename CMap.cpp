@@ -519,37 +519,31 @@ void CMap::onLeftMouseDown(const Point32& pos)
               && pos.y <= (displaySize.y - 3))
     {
         // the texture-mode picture was clicked
-        mode = EDITOR_MODE_TEXTURE;
         callback::EditorTextureMenu(INITIALIZING_CALL);
     } else if(pos.x >= (displaySize.x / 2 - 162) && pos.x <= (displaySize.x / 2 - 125) && pos.y >= (displaySize.y - 35)
               && pos.y <= (displaySize.y - 3))
     {
         // the tree-mode picture was clicked
-        mode = EDITOR_MODE_TREE;
         callback::EditorTreeMenu(INITIALIZING_CALL);
     } else if(pos.x >= (displaySize.x / 2 - 125) && pos.x <= (displaySize.x / 2 - 88) && pos.y >= (displaySize.y - 35)
               && pos.y <= (displaySize.y - 3))
     {
         // the resource-mode picture was clicked
-        mode = EDITOR_MODE_RESOURCE_RAISE;
         callback::EditorResourceMenu(INITIALIZING_CALL);
     } else if(pos.x >= (displaySize.x / 2 - 88) && pos.x <= (displaySize.x / 2 - 51) && pos.y >= (displaySize.y - 35)
               && pos.y <= (displaySize.y - 3))
     {
         // the landscape-mode picture was clicked
-        mode = EDITOR_MODE_LANDSCAPE;
         callback::EditorLandscapeMenu(INITIALIZING_CALL);
     } else if(pos.x >= (displaySize.x / 2 - 51) && pos.x <= (displaySize.x / 2 - 14) && pos.y >= (displaySize.y - 35)
               && pos.y <= (displaySize.y - 3))
     {
         // the animal-mode picture was clicked
-        mode = EDITOR_MODE_ANIMAL;
         callback::EditorAnimalMenu(INITIALIZING_CALL);
     } else if(pos.x >= (displaySize.x / 2 - 14) && pos.x <= (displaySize.x / 2 + 23) && pos.y >= (displaySize.y - 35)
               && pos.y <= (displaySize.y - 3))
     {
         // the player-mode picture was clicked
-        mode = EDITOR_MODE_FLAG;
         ChangeSection_ = 0;
         setupVerticesActivity();
         callback::EditorPlayerMenu(INITIALIZING_CALL);
