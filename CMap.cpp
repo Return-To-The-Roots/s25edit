@@ -2029,8 +2029,7 @@ void CMap::modifyAnimal(Position pos)
     }
 }
 
-/// Returns whether a landscape object of this type prevents building on its vertex
-static bool isBlockingLandscapeObject(Uint8 objectType)
+bool isBlockingLandscapeObject(Uint8 objectType)
 {
     return objectType == 0x0B                             // big rock
            || (objectType >= 0x15 && objectType <= 0x21)  // ship, gates, stalagmites, big dead trees and rib cage

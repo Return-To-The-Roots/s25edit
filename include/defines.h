@@ -1017,6 +1017,9 @@ enum
     MIS5BOBS_VIKING,
     // END: /DATA/MIS*BOBS.LST
 
+    // Crossed-out house for objects that prevent building, from RTTR/editor/not_removable.bmp
+    PICTURE_NOT_REMOVABLE,
+
     // BEGIN: /DATA/MAP00.LST (ONLY IF A MAP IS ACTIVE)
     MAPPIC_FIRST,
     MAPPIC_ARROWCROSS_YELLOW = MAPPIC_FIRST,

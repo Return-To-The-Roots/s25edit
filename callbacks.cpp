@@ -1205,6 +1205,18 @@ void callback::EditorResourceMenu(int Param)
     }
 }
 
+static void addNotRemovablePicture(CWindow& window, Position pos, Extent size, Uint8 objectType)
+{
+    if(!isBlockingLandscapeObject(objectType))
+        return;
+    // Don't show the icon if its file doesn't exist
+    if(!global::bmpArray[PICTURE_NOT_REMOVABLE].surface)
+        return;
+    // Keep a small distance to the right, as the frame of the landscape window covers the edge of its last column
+    const int distance = global::bmpArray[PICTURE_NOT_REMOVABLE].w + 3;
+    window.addStaticPicture(pos + Position(static_cast<int>(size.x) - distance, 0), PICTURE_NOT_REMOVABLE);
+}
+
 void callback::EditorLandscapeMenu(int Param)
 {
     static CWindow* WNDLandscape = nullptr;
@@ -1276,6 +1288,7 @@ void callback::EditorLandscapeMenu(int Param)
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICSTONE, Position(70, 2), PICTURE_LANDSCAPE_STONE);
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICSTALAGMITE, Position(2, 36),
                                              PICTURE_LANDSCAPE_STALAGMITE);
+                    addNotRemovablePicture(*WNDLandscape, Position(2, 36), iconSize, 0x18);
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICPEBBLE, Position(36, 36),
                                              PICTURE_LANDSCAPE_PEBBLE);
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICBUSH, Position(70, 36), PICTURE_LANDSCAPE_BUSH);
@@ -1309,6 +1322,9 @@ void callback::EditorLandscapeMenu(int Param)
             WNDLandscape->addPicture(EditorLandscapeMenu, PICRIBCAGE, Position(36, 138), MIS1BOBS_SKELETON, iconSize);
             WNDLandscape->addPicture(EditorLandscapeMenu, PICGRASS, Position(70, 138), MAPPIC_SHRUB5, iconSize);
             WNDLandscape->addPicture(EditorLandscapeMenu, PICSNOWMAN, Position(2, 172), MAPPIC_SNOWMAN, iconSize);
+            addNotRemovablePicture(*WNDLandscape, Position(36, 104), iconSize, 0x0B);
+            addNotRemovablePicture(*WNDLandscape, Position(70, 104), iconSize, 0x1F);
+            addNotRemovablePicture(*WNDLandscape, Position(36, 138), iconSize, 0x21);
             MapObj->setMode(EDITOR_MODE_LANDSCAPE);
             MapObj->setModeContent(0x01);
             MapObj->setModeContent2(0xCC);
@@ -1499,27 +1515,39 @@ void callback::EditorSpecialObjectsMenu(int Param)
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICGUARDHOUSERUIN, Position(2, 2),
                                           MIS2BOBS_GUARDHOUSE, iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(2, 2), iconSize, 0x2D);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICTOWERRUIN, Position(66, 2), MIS2BOBS_GUARDTOWER,
                                           iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(66, 2), iconSize, 0x2E);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICCASTLERUIN, Position(130, 2), MIS2BOBS_FORTRESS,
                                           iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(130, 2), iconSize, 0x2F);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICTENT, Position(194, 2), MIS2BOBS_TENT, iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(194, 2), iconSize, 0x2C);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICGATECLOSED, Position(2, 60), MAPPIC_GATE,
                                           iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(2, 60), iconSize, 0x16);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICGATEOPEN, Position(66, 60), MAPPIC_GATE_OPEN,
                                           iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(66, 60), iconSize, 0x17);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICCAVE, Position(130, 60), MIS5BOBS_CAVE,
                                           iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(130, 60), iconSize, 0x35);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICSHIP, Position(194, 60), MIS0BOBS_SHIP,
                                           iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(194, 60), iconSize, 0x15);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICVIKING, Position(2, 118), MIS3BOBS_VIKING,
                                           iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(2, 118), iconSize, 0x31);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICWHALESKELETON, Position(66, 118),
                                           MIS5BOBS_SKELETON1, iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(66, 118), iconSize, 0x33);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICDOLL, Position(130, 118), MIS2BOBS_PUPPY,
                                           iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(130, 118), iconSize, 0x30);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICSCROLLS, Position(194, 118), MIS4BOBS_SCROLLS,
                                           iconSize);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(194, 118), iconSize, 0x32);
             lastContent = 0x2D;
             EditorSpecialObjectsMenu(WINDOW_CLICKED_CALL);
             WNDSpecialObjects->initToolPictures(PICGUARDHOUSERUIN, cellSize);

@@ -249,3 +249,5 @@ private:
 
 /// Returns the terrain of a texture value from the map, or nullptr if the map's landscape has no such terrain.
 const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId);
+/// Returns whether a landscape object of this type prevents building on its vertex
+bool isBlockingLandscapeObject(Uint8 objectType);
