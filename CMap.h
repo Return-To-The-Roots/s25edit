@@ -147,6 +147,15 @@ public:
     void setModeContent2(int modeContent2) { this->modeContent2 = modeContent2; }
     int getModeContent() const { return modeContent; }
     int getModeContent2() const { return modeContent2; }
+    /// Return the mode and its contents, which define what a click on the map does
+    std::array<int, 3> getTool() const
+    {
+        // Shift only changes the direction, the selected resource stays the same
+        const int toolMode = (mode == EDITOR_MODE_RESOURCE_REDUCE) ? EDITOR_MODE_RESOURCE_RAISE : mode;
+        // Only trees and landscape objects use the second value, for the other modes it can have any value
+        const bool usesContent2 = (mode == EDITOR_MODE_TREE || mode == EDITOR_MODE_LANDSCAPE);
+        return {toolMode, modeContent, usesContent2 ? modeContent2 : 0};
+    }
     bobMAP* getMap() { return map.get(); }
     SDL_Surface* getSurface()
     {

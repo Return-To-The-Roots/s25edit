@@ -45,7 +45,7 @@ void CPicture::setMouseData(const SDL_MouseMotionEvent& motion)
     }
 }
 
-void CPicture::setMouseData(const SDL_MouseButtonEvent& button)
+bool CPicture::setMouseData(const SDL_MouseButtonEvent& button)
 {
     // left button is pressed
     if(button.button == SDL_BUTTON_LEFT)
@@ -60,9 +60,13 @@ void CPicture::setMouseData(const SDL_MouseButtonEvent& button)
             clicked = false;
             // if mouse button is released ON the PICTURE (marked = true), then do the callback
             if(marked && callback)
+            {
                 callback(clickedParam);
+                return true;
+            }
         }
     }
+    return false;
 }
 
 void CPicture::draw(Position parentOrigin) const

@@ -789,7 +789,7 @@ void callback::EditorTextureMenu(int Param)
             if(WNDTexture) // already open, so only return to its selected tool
                 return EditorTextureMenu(WINDOW_CLICKED_CALL);
             WNDTexture = global::s2->RegisterWindow(
-              std::make_unique<CWindow>(EditorTextureMenu, WINDOWQUIT, Pos, Extent(220, 133), "Terrain", WINDOW_GREEN1,
+              std::make_unique<CWindow>(EditorTextureMenu, WINDOWQUIT, Pos, Extent(220, 135), "Terrain", WINDOW_GREEN1,
                                         WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             MapObj = global::s2->getMapObj();
             map = MapObj->getMap();
@@ -821,7 +821,7 @@ void callback::EditorTextureMenu(int Param)
             WNDTexture->addPicture(EditorTextureMenu, PICLAVA, Position(104, 70), textureIndex++);
             if(map->type != MAP_WASTELAND)
                 WNDTexture->addPicture(EditorTextureMenu, PICMEADOW_MIXED, Position(138, 70), textureIndex);
-            WNDTexture->initToolPictures(toolCellSize);
+            WNDTexture->initToolPictures(toolCellSize, PICSNOW);
             break;
 
         case PICSNOW: MapObj->setModeContent(TRIANGLE_TEXTURE_SNOW); break;
@@ -921,7 +921,7 @@ void callback::EditorTreeMenu(int Param)
             if(WNDTree) // already open, so only return to its selected tool
                 return EditorTreeMenu(WINDOW_CLICKED_CALL);
             WNDTree = global::s2->RegisterWindow(
-              std::make_unique<CWindow>(EditorTreeMenu, WINDOWQUIT, Pos, Extent(148, 140), "Trees", WINDOW_GREEN1,
+              std::make_unique<CWindow>(EditorTreeMenu, WINDOWQUIT, Pos, Extent(150, 140), "Trees", WINDOW_GREEN1,
                                         WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             MapObj = global::s2->getMapObj();
             map = MapObj->getMap();
@@ -961,7 +961,7 @@ void callback::EditorTreeMenu(int Param)
             MapObj->setModeContent2(0xC4);
             lastContent = 0x30;
             lastContent2 = 0xC4;
-            WNDTree->initToolPictures(toolCellSize);
+            WNDTree->initToolPictures(toolCellSize, map->type == MAP_WASTELAND ? PICSPIDER : PICPINE);
             break;
 
         case PICPINE:
@@ -1111,7 +1111,7 @@ void callback::EditorResourceMenu(int Param)
             if(WNDResource) // already open, so only return to its selected tool
                 return EditorResourceMenu(WINDOW_CLICKED_CALL);
             WNDResource = global::s2->RegisterWindow(
-              std::make_unique<CWindow>(EditorResourceMenu, WINDOWQUIT, Pos, Extent(148, 55), "Resources",
+              std::make_unique<CWindow>(EditorResourceMenu, WINDOWQUIT, Pos, Extent(150, 67), "Resources",
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             MapObj = global::s2->getMapObj();
 
@@ -1123,7 +1123,7 @@ void callback::EditorResourceMenu(int Param)
             MapObj->setMode(EDITOR_MODE_RESOURCE_RAISE);
             MapObj->setModeContent(0x51);
             lastContent = 0x51;
-            WNDResource->initToolPictures(toolCellSize);
+            WNDResource->initToolPictures(toolCellSize, PICGOLD);
             break;
 
         case PICGOLD:
@@ -1214,7 +1214,7 @@ void callback::EditorLandscapeMenu(int Param)
             if(WNDLandscape) // already open, so only return to its selected tool
                 return EditorLandscapeMenu(WINDOW_CLICKED_CALL);
             WNDLandscape = global::s2->RegisterWindow(
-              std::make_unique<CWindow>(EditorLandscapeMenu, WINDOWQUIT, Pos, Extent(112, 174), "Landscape",
+              std::make_unique<CWindow>(EditorLandscapeMenu, WINDOWQUIT, Pos, Extent(116, 174), "Landscape",
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             MapObj = global::s2->getMapObj();
             map = MapObj->getMap();
@@ -1276,7 +1276,7 @@ void callback::EditorLandscapeMenu(int Param)
             MapObj->setModeContent2(0xCC);
             lastContent = 0x01;
             lastContent2 = 0xCC;
-            WNDLandscape->initToolPictures(toolCellSize);
+            WNDLandscape->initToolPictures(toolCellSize, PICGRANITE);
             break;
 
         case PICGRANITE:
@@ -1429,7 +1429,7 @@ void callback::EditorAnimalMenu(int Param)
             MapObj->setMode(EDITOR_MODE_ANIMAL);
             MapObj->setModeContent(0x01);
             lastContent = 0x01;
-            WNDAnimal->initToolPictures(toolCellSize);
+            WNDAnimal->initToolPictures(toolCellSize, PICRABBIT);
             break;
 
         case PICRABBIT:
@@ -1503,7 +1503,7 @@ void callback::EditorPlayerMenu(int Param)
     static DisplayRectangle tempRect;
     static Uint16* PlayerHQx = nullptr;
     static Uint16* PlayerHQy = nullptr;
-    static Position Pos{0, 200};
+    static Position Pos{0, 210};
 
     enum
     {
