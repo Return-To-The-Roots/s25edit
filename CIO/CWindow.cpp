@@ -262,10 +262,8 @@ CWindow::ToolId CWindow::getActiveTool(const CMap& map)
     return {toolMode, map.getModeContent(), usesContent2 ? map.getModeContent2() : 0};
 }
 
-void CWindow::initToolPictures(int selectedParam)
+void CWindow::initToolPictures(int selectedParam, Extent cellSize)
 {
-    // Distance between the pictures in the tool menus
-    constexpr Extent cellSize(34, 34);
     // Leave space for the frame around the selected picture
     const Position origin(getBorderSizes().left + 1, getBorderSizes().top + 1);
     for(const auto& picture : getPictures())

@@ -638,6 +638,7 @@ void CMap::onLeftMouseDown(const Point32& pos)
         callback::EditorTextureMenu(MAP_QUIT);
         callback::EditorTreeMenu(MAP_QUIT);
         callback::EditorLandscapeMenu(MAP_QUIT);
+        callback::EditorSpecialObjectsMenu(MAP_QUIT);
         callback::MinimapMenu(MAP_QUIT);
         callback::EditorResourceMenu(MAP_QUIT);
         callback::EditorAnimalMenu(MAP_QUIT);
@@ -665,6 +666,11 @@ void CMap::onLeftMouseDown(const Point32& pos)
     {
         // the cursor picture was clicked
         callback::EditorCursorMenu(INITIALIZING_CALL);
+    } else if(pos.x >= (displaySize.x - 37) && pos.x <= (displaySize.x) && pos.y >= (displaySize.y / 2 - 202)
+              && pos.y <= (displaySize.y / 2 - 165))
+    {
+        // the special-objects picture was clicked
+        callback::EditorSpecialObjectsMenu(INITIALIZING_CALL);
     } else
     {
         // no picture was clicked
@@ -944,6 +950,7 @@ void CMap::setKeyboardData(const SDL_KeyboardEvent& key)
                 callback::EditorTextureMenu(MAP_QUIT);
                 callback::EditorTreeMenu(MAP_QUIT);
                 callback::EditorLandscapeMenu(MAP_QUIT);
+                callback::EditorSpecialObjectsMenu(MAP_QUIT);
                 callback::MinimapMenu(MAP_QUIT);
                 callback::EditorResourceMenu(MAP_QUIT);
                 callback::EditorAnimalMenu(MAP_QUIT);
@@ -963,6 +970,7 @@ void CMap::setKeyboardData(const SDL_KeyboardEvent& key)
                 callback::EditorTextureMenu(MAP_QUIT);
                 callback::EditorTreeMenu(MAP_QUIT);
                 callback::EditorLandscapeMenu(MAP_QUIT);
+                callback::EditorSpecialObjectsMenu(MAP_QUIT);
                 callback::MinimapMenu(MAP_QUIT);
                 callback::EditorResourceMenu(MAP_QUIT);
                 callback::EditorAnimalMenu(MAP_QUIT);
@@ -982,6 +990,7 @@ void CMap::setKeyboardData(const SDL_KeyboardEvent& key)
                 callback::EditorTextureMenu(MAP_QUIT);
                 callback::EditorTreeMenu(MAP_QUIT);
                 callback::EditorLandscapeMenu(MAP_QUIT);
+                callback::EditorSpecialObjectsMenu(MAP_QUIT);
                 callback::MinimapMenu(MAP_QUIT);
                 callback::EditorResourceMenu(MAP_QUIT);
                 callback::EditorAnimalMenu(MAP_QUIT);
@@ -1894,6 +1903,18 @@ void CMap::modifyObject(Position pos)
         }
     } else if(mode == EDITOR_MODE_LANDSCAPE)
     {
+        if(modeContent == 0x2F)
+        {
+            // the castle ruin also needs the vertices to its left, upper left and upper right
+            std::array<Point32, 7> verticesAround;
+            calculateVerticesAround(verticesAround, pos);
+            for(int i = 1; i < 4; i++)
+            {
+                if(map->getVertex(verticesAround[i]).objectInfo != 0x00)
+                    return;
+            }
+        }
+
         if(modeContent == 0x01)
         {
             int newContent = modeContent + rand() % 6;
@@ -1904,26 +1925,18 @@ void CMap::modifyObject(Position pos)
 
             // now set up the buildings around the granite
             modifyBuild(pos);
-        } else if(modeContent == 0x05)
+        } else if(modeContent == 0x05 || modeContent == 0x07 || modeContent == 0x0C || modeContent == 0x1F
+                  || modeContent == 0x23 || modeContent == 0x33)
         {
+            // Each of these objects has a second variant with the next number: dead tree, bone, cactus, big dead tree,
+            // single stone and whale skeleton
             int newContent = modeContent + rand() % 2;
 
             curVertex.objectType = newContent;
             curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x02)
+        } else if(modeContent == 0x02 || modeContent == 0x25)
         {
-            int newContent = modeContent + rand() % 3;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x0C)
-        {
-            int newContent = modeContent + rand() % 2;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x25)
-        {
+            // Each of these objects has two more variants with the next numbers: stone and pebble
             int newContent = modeContent + rand() % 3;
 
             curVertex.objectType = newContent;
@@ -1956,12 +1969,6 @@ void CMap::modifyObject(Position pos)
 
             curVertex.objectType = newContent;
             curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x07)
-        {
-            int newContent = modeContent + rand() % 2;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
         } else if(modeContent == 0x00)
         {
             int newContent = rand() % 3;
@@ -1980,7 +1987,20 @@ void CMap::modifyObject(Position pos)
 
             curVertex.objectType = newContent;
             curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x09)
+        } else if(modeContent == 0x28)
+        {
+            // 10% blue flowers, 30% big grass and 60% small grass
+            int newContent = rand() % 10;
+            if(newContent == 0)
+                newContent = 0x29;
+            else if(newContent <= 3)
+                newContent = 0x28;
+            else
+                newContent = 0x2A;
+
+            curVertex.objectType = newContent;
+            curVertex.objectInfo = modeContent2;
+        } else
         {
             curVertex.objectType = modeContent;
             curVertex.objectInfo = modeContent2;

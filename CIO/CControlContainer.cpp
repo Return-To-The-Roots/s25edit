@@ -115,11 +115,11 @@ bool CControlContainer::delText(CFont* TextToDelete)
     return eraseElement(texts, TextToDelete);
 }
 
-CPicture* CControlContainer::addPicture(void callback(int), int clickedParam, Position pos, int picture)
+CPicture* CControlContainer::addPicture(void callback(int), int clickedParam, Position pos, int picture, Extent maxSize)
 {
     pos = pos + Position(border.left, border.top);
 
-    pictures.emplace_back(std::make_unique<CPicture>(callback, clickedParam, pos, picture));
+    pictures.emplace_back(std::make_unique<CPicture>(callback, clickedParam, pos, picture, maxSize));
     return pictures.back().get();
 }
 

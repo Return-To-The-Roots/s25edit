@@ -67,10 +67,11 @@ public:
             int color = WINDOW_GREEN1, Uint8 flags = 0);
     CWindow(void callback(int), int callbackQuitMessage, WindowPos pos, Extent size, const char* title = nullptr,
             int color = WINDOW_GREEN1, Uint8 flags = 0);
+    static constexpr Extent defaultCellSize{34, 34};
     /// Let each picture react to the mouse in the whole cell of the tool menu grid that contains its center. This
     /// avoids gaps between small pictures. Each cell must contain only one picture.
     /// Also select the picture with the given parameter. Its tool must already be active.
-    void initToolPictures(int selectedParam);
+    void initToolPictures(int selectedParam, Extent cellSize = defaultCellSize);
     // Access
     Position getPos() const { return pos_; }
     Extent getSize() const { return size_; }

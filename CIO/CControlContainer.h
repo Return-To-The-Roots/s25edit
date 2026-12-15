@@ -88,7 +88,7 @@ public:
     bool delButton(CButton* ButtonToDelete);
     CFont* addText(std::string string, Position pos, FontSize fontsize, FontColor color = FontColor::Yellow);
     bool delText(CFont* TextToDelete);
-    CPicture* addPicture(void callback(int), int clickedParam, Position pos, int picture);
+    CPicture* addPicture(void callback(int), int clickedParam, Position pos, int picture, Extent maxSize = {0, 0});
     bool delPicture(CPicture* PictureToDelete);
     int addStaticPicture(Position pos, int picture);
     bool delStaticPicture(int picId);

@@ -820,6 +820,7 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
                     case 0x11: objIdx = MAPPIC_BUSH3; break;
                     case 0x12: objIdx = MAPPIC_BUSH4; break;
 
+                    case 0x0B: objIdx = MAPPIC_ROCK4; break;
                     case 0x0C: objIdx = MAPPIC_CACTUS1; break;
                     case 0x0D: objIdx = MAPPIC_CACTUS2; break;
                     case 0x0E: objIdx = MAPPIC_SHRUB1; break;
@@ -828,9 +829,17 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
                     case 0x13: objIdx = MAPPIC_SHRUB3; break;
                     case 0x14: objIdx = MAPPIC_SHRUB4; break;
 
+                    case 0x15:
+                        objIdx = MIS0BOBS_SHIP;
+                        shadowIdx = MIS0BOBS_SHIP_SHADOW;
+                        break;
                     case 0x16:
-                        objIdx = MAPPIC_DOOR;
-                        shadowIdx = MAPPIC_DOOR_SHADOW;
+                        objIdx = MAPPIC_GATE;
+                        shadowIdx = MAPPIC_GATE_SHADOW;
+                        break;
+                    case 0x17:
+                        objIdx = MAPPIC_GATE_OPEN;
+                        shadowIdx = MAPPIC_GATE_OPEN_SHADOW;
                         break;
 
                     case 0x18:
@@ -861,12 +870,27 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
                         objIdx = MIS1BOBS_STONE7;
                         shadowIdx = MIS1BOBS_STONE7_SHADOW;
                         break;
-
+                    case 0x1F:
+                        objIdx = MIS1BOBS_TREE1;
+                        shadowIdx = MIS1BOBS_TREE1_SHADOW;
+                        break;
+                    case 0x20:
+                        objIdx = MIS1BOBS_TREE2;
+                        shadowIdx = MIS1BOBS_TREE2_SHADOW;
+                        break;
+                    case 0x21:
+                        objIdx = MIS1BOBS_SKELETON;
+                        shadowIdx = MIS1BOBS_SKELETON_SHADOW;
+                        break;
                     case 0x22:
                         objIdx = MAPPIC_MUSHROOM3;
                         shadowIdx = MAPPIC_MUSHROOM3_SHADOW;
                         break;
-
+                    case 0x23: objIdx = MAPPIC_STONE4; break;
+                    case 0x24:
+                        objIdx = MAPPIC_STONE5;
+                        shadowIdx = MAPPIC_STONE5_SHADOW;
+                        break;
                     case 0x25:
                         objIdx = MAPPIC_PEBBLE1;
                         shadowIdx = MAPPIC_PEBBLE1_SHADOW;
@@ -878,6 +902,62 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
                     case 0x27:
                         objIdx = MAPPIC_PEBBLE3;
                         shadowIdx = MAPPIC_PEBBLE3_SHADOW;
+                        break;
+                    case 0x28:
+                        objIdx = MAPPIC_SHRUB5;
+                        shadowIdx = MAPPIC_SHRUB5_SHADOW;
+                        break;
+                    case 0x29:
+                        objIdx = MAPPIC_SHRUB6;
+                        shadowIdx = MAPPIC_SHRUB6_SHADOW;
+                        break;
+                    case 0x2A:
+                        objIdx = MAPPIC_SHRUB7;
+                        shadowIdx = MAPPIC_SHRUB7_SHADOW;
+                        break;
+                    case 0x2B:
+                        objIdx = MAPPIC_SNOWMAN;
+                        shadowIdx = MAPPIC_SNOWMAN_SHADOW;
+                        break;
+                    case 0x2C:
+                        objIdx = MIS2BOBS_TENT;
+                        shadowIdx = MIS2BOBS_TENT_SHADOW;
+                        break;
+                    case 0x2D:
+                        objIdx = MIS2BOBS_GUARDHOUSE;
+                        shadowIdx = MIS2BOBS_GUARDHOUSE_SHADOW;
+                        break;
+                    case 0x2E:
+                        objIdx = MIS2BOBS_GUARDTOWER;
+                        shadowIdx = MIS2BOBS_GUARDTOWER_SHADOW;
+                        break;
+                    case 0x2F:
+                        objIdx = MIS2BOBS_FORTRESS;
+                        shadowIdx = MIS2BOBS_FORTRESS_SHADOW;
+                        break;
+                    case 0x30:
+                        objIdx = MIS2BOBS_PUPPY;
+                        shadowIdx = MIS2BOBS_PUPPY_SHADOW;
+                        break;
+                    case 0x31:
+                        objIdx = MIS3BOBS_VIKING;
+                        shadowIdx = MIS3BOBS_VIKING_SHADOW;
+                        break;
+                    case 0x32:
+                        objIdx = MIS4BOBS_SCROLLS;
+                        shadowIdx = MIS4BOBS_SCROLLS_SHADOW;
+                        break;
+                    case 0x33:
+                        objIdx = MIS5BOBS_SKELETON1;
+                        shadowIdx = MIS5BOBS_SKELETON1_SHADOW;
+                        break;
+                    case 0x34:
+                        objIdx = MIS5BOBS_SKELETON2;
+                        shadowIdx = MIS5BOBS_SKELETON2_SHADOW;
+                        break;
+                    case 0x35:
+                        objIdx = MIS5BOBS_CAVE;
+                        shadowIdx = MIS5BOBS_CAVE_SHADOW;
                         break;
                     default: break;
                 }
@@ -897,7 +977,8 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
         // Alpha-blended shadows only work on the 32bpp map surface (not the experimental 8bpp paletted mode)
         if(objIdx >= 0)
         {
-            if(shadowIdx < 0 && objIdx >= MAPPIC_FIRST_ENV)
+            // Only the pictures up to SHRUB4 have their shadow at the same position in the list of shadows
+            if(shadowIdx < 0 && objIdx >= MAPPIC_FIRST_ENV && objIdx <= MAPPIC_SHRUB4)
                 shadowIdx = objIdx - MAPPIC_FIRST_ENV + MAPPIC_FIRST_ENV_SHADOW;
             if(shadowIdx >= 0 && display->format->BitsPerPixel == 32)
             {

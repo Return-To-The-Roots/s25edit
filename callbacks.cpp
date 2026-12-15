@@ -603,6 +603,7 @@ void callback::EditorLoadMenu(int Param)
             EditorTextureMenu(MAP_QUIT);
             EditorTreeMenu(MAP_QUIT);
             EditorLandscapeMenu(MAP_QUIT);
+            EditorSpecialObjectsMenu(MAP_QUIT);
             MinimapMenu(MAP_QUIT);
             EditorResourceMenu(MAP_QUIT);
             EditorAnimalMenu(MAP_QUIT);
@@ -746,6 +747,7 @@ void callback::EditorQuitMenu(int Param)
             EditorTextureMenu(MAP_QUIT);
             EditorTreeMenu(MAP_QUIT);
             EditorLandscapeMenu(MAP_QUIT);
+            EditorSpecialObjectsMenu(MAP_QUIT);
             MinimapMenu(MAP_QUIT);
             EditorCursorMenu(MAP_QUIT);
             EditorResourceMenu(MAP_QUIT);
@@ -1225,8 +1227,15 @@ void callback::EditorLandscapeMenu(int Param)
         PICBONE,
         PICMUSHROOM,
         PICSTALAGMITE,
-        PICFLOWERS
+        PICFLOWERS,
+        PICBIGROCK,
+        PICBIGTREEDEAD,
+        PICSINGLESTONE,
+        PICRIBCAGE,
+        PICGRASS,
+        PICSNOWMAN
     };
+    constexpr Extent iconSize = CWindow::defaultCellSize - Extent(2, 2);
 
     if(Param != INITIALIZING_CALL && Param != MAP_QUIT)
         assert(WNDLandscape && MapObj && map);
@@ -1237,7 +1246,7 @@ void callback::EditorLandscapeMenu(int Param)
             if(WNDLandscape) // already open, so only return to its selected tool
                 return EditorLandscapeMenu(WINDOW_CLICKED_CALL);
             WNDLandscape = global::s2->RegisterWindow(
-              std::make_unique<CWindow>(EditorLandscapeMenu, WINDOWQUIT, Pos, Extent(116, 174), "Landscape",
+              std::make_unique<CWindow>(EditorLandscapeMenu, WINDOWQUIT, Pos, Extent(116, 242), "Landscape",
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             MapObj = global::s2->getMapObj();
             map = MapObj->getMap();
@@ -1294,6 +1303,12 @@ void callback::EditorLandscapeMenu(int Param)
                 default: // should not happen
                     break;
             }
+            WNDLandscape->addPicture(EditorLandscapeMenu, PICBIGROCK, Position(36, 104), MAPPIC_ROCK4, iconSize);
+            WNDLandscape->addPicture(EditorLandscapeMenu, PICBIGTREEDEAD, Position(70, 104), MIS1BOBS_TREE2, iconSize);
+            WNDLandscape->addPicture(EditorLandscapeMenu, PICSINGLESTONE, Position(2, 138), MAPPIC_STONE5, iconSize);
+            WNDLandscape->addPicture(EditorLandscapeMenu, PICRIBCAGE, Position(36, 138), MIS1BOBS_SKELETON, iconSize);
+            WNDLandscape->addPicture(EditorLandscapeMenu, PICGRASS, Position(70, 138), MAPPIC_SHRUB5, iconSize);
+            WNDLandscape->addPicture(EditorLandscapeMenu, PICSNOWMAN, Position(2, 172), MAPPIC_SNOWMAN, iconSize);
             MapObj->setMode(EDITOR_MODE_LANDSCAPE);
             MapObj->setModeContent(0x01);
             MapObj->setModeContent2(0xCC);
@@ -1368,6 +1383,42 @@ void callback::EditorLandscapeMenu(int Param)
             lastContent = 0x09;
             lastContent2 = 0xC8;
             break;
+        case PICBIGROCK:
+            MapObj->setModeContent(0x0B);
+            MapObj->setModeContent2(0xC8);
+            lastContent = 0x0B;
+            lastContent2 = 0xC8;
+            break;
+        case PICBIGTREEDEAD:
+            MapObj->setModeContent(0x1F);
+            MapObj->setModeContent2(0xC8);
+            lastContent = 0x1F;
+            lastContent2 = 0xC8;
+            break;
+        case PICSINGLESTONE:
+            MapObj->setModeContent(0x23);
+            MapObj->setModeContent2(0xC8);
+            lastContent = 0x23;
+            lastContent2 = 0xC8;
+            break;
+        case PICRIBCAGE:
+            MapObj->setModeContent(0x21);
+            MapObj->setModeContent2(0xC8);
+            lastContent = 0x21;
+            lastContent2 = 0xC8;
+            break;
+        case PICGRASS:
+            MapObj->setModeContent(0x28);
+            MapObj->setModeContent2(0xC8);
+            lastContent = 0x28;
+            lastContent2 = 0xC8;
+            break;
+        case PICSNOWMAN:
+            MapObj->setModeContent(0x2B);
+            MapObj->setModeContent2(0xC8);
+            lastContent = 0x2B;
+            lastContent2 = 0xC8;
+            break;
 
         case WINDOW_CLICKED_CALL:
             if(MapObj)
@@ -1406,6 +1457,107 @@ void callback::EditorLandscapeMenu(int Param)
             lastContent2 = 0x00;
             MapObj = nullptr;
             map = nullptr;
+            break;
+
+        default: break;
+    }
+}
+
+void callback::EditorSpecialObjectsMenu(int Param)
+{
+    static CWindow* WNDSpecialObjects = nullptr;
+    static int lastContent = 0x00;
+    static Position Pos{480, 245};
+
+    enum
+    {
+        WINDOWQUIT,
+        PICGUARDHOUSERUIN,
+        PICTOWERRUIN,
+        PICCASTLERUIN,
+        PICTENT,
+        PICGATECLOSED,
+        PICGATEOPEN,
+        PICCAVE,
+        PICSHIP,
+        PICVIKING,
+        PICWHALESKELETON,
+        PICDOLL,
+        PICSCROLLS
+    };
+    constexpr Extent cellSize(64, 58);
+    constexpr Extent iconSize = cellSize - Extent(2, 2);
+    CMap* MapObj = global::s2->getMapObj();
+
+    switch(Param)
+    {
+        case INITIALIZING_CALL:
+            if(WNDSpecialObjects) // already open, so only return to its selected tool
+                return EditorSpecialObjectsMenu(WINDOW_CLICKED_CALL);
+            WNDSpecialObjects = global::s2->RegisterWindow(
+              std::make_unique<CWindow>(EditorSpecialObjectsMenu, WINDOWQUIT, Pos, Extent(280, 210), "Special objects",
+                                        WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICGUARDHOUSERUIN, Position(2, 2),
+                                          MIS2BOBS_GUARDHOUSE, iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICTOWERRUIN, Position(66, 2), MIS2BOBS_GUARDTOWER,
+                                          iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICCASTLERUIN, Position(130, 2), MIS2BOBS_FORTRESS,
+                                          iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICTENT, Position(194, 2), MIS2BOBS_TENT, iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICGATECLOSED, Position(2, 60), MAPPIC_GATE,
+                                          iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICGATEOPEN, Position(66, 60), MAPPIC_GATE_OPEN,
+                                          iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICCAVE, Position(130, 60), MIS5BOBS_CAVE,
+                                          iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICSHIP, Position(194, 60), MIS0BOBS_SHIP,
+                                          iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICVIKING, Position(2, 118), MIS3BOBS_VIKING,
+                                          iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICWHALESKELETON, Position(66, 118),
+                                          MIS5BOBS_SKELETON1, iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICDOLL, Position(130, 118), MIS2BOBS_PUPPY,
+                                          iconSize);
+            WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICSCROLLS, Position(194, 118), MIS4BOBS_SCROLLS,
+                                          iconSize);
+            lastContent = 0x2D;
+            EditorSpecialObjectsMenu(WINDOW_CLICKED_CALL);
+            WNDSpecialObjects->initToolPictures(PICGUARDHOUSERUIN, cellSize);
+            break;
+
+        // The WINDOW_CLICKED_CALL that follows each click selects the object for the map
+        case PICGUARDHOUSERUIN: lastContent = 0x2D; break;
+        case PICTOWERRUIN: lastContent = 0x2E; break;
+        case PICCASTLERUIN: lastContent = 0x2F; break;
+        case PICTENT: lastContent = 0x2C; break;
+        case PICGATECLOSED: lastContent = 0x16; break;
+        case PICGATEOPEN: lastContent = 0x17; break;
+        case PICCAVE: lastContent = 0x35; break;
+        case PICSHIP: lastContent = 0x15; break;
+        case PICVIKING: lastContent = 0x31; break;
+        case PICWHALESKELETON: lastContent = 0x33; break;
+        case PICDOLL: lastContent = 0x30; break;
+        case PICSCROLLS: lastContent = 0x32; break;
+
+        case WINDOW_CLICKED_CALL:
+            MapObj->setMode(EDITOR_MODE_LANDSCAPE);
+            MapObj->setModeContent(lastContent);
+            MapObj->setModeContent2(0xC8);
+            break;
+
+        case WINDOWQUIT:
+            MapObj->setMode(EDITOR_MODE_HEIGHT_RAISE);
+            MapObj->setModeContent(0x00);
+            MapObj->setModeContent2(0x00);
+            [[fallthrough]];
+
+        case MAP_QUIT:
+            if(WNDSpecialObjects)
+            {
+                Pos = WNDSpecialObjects->getPos();
+                WNDSpecialObjects->setWaste();
+                WNDSpecialObjects = nullptr;
+            }
             break;
 
         default: break;
@@ -2503,6 +2655,7 @@ void callback::EditorCreateMenu(int Param)
             EditorTextureMenu(MAP_QUIT);
             EditorTreeMenu(MAP_QUIT);
             EditorLandscapeMenu(MAP_QUIT);
+            EditorSpecialObjectsMenu(MAP_QUIT);
             MinimapMenu(MAP_QUIT);
             EditorResourceMenu(MAP_QUIT);
             EditorAnimalMenu(MAP_QUIT);

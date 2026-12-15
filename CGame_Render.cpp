@@ -12,6 +12,7 @@
 #include "Texture.h"
 #include "globals.h"
 #include <glad/glad.h>
+#include <array>
 #ifdef _WIN32
 #    include "s25editResource.h"
 #    ifndef WIN32_LEAN_AND_MEAN
@@ -38,6 +39,23 @@ void CGame::SetAppIcon()
 #endif // _WIN32
 }
 
+/// Animate the glow of the gates on the map like in the game. Their menu icons deliberately stay still.
+/// MAP0x.LST has water colors for the glow. They are replaced with the real colors from the game palette PAL5.BBM,
+/// copied here for simplicity.
+static void animateGates()
+{
+    constexpr SDL_Color dark{167, 59, 11, 255}, medium{191, 103, 7, 255}, bright{215, 159, 0, 255};
+    constexpr std::array<SDL_Color, 7> glow = {dark, medium, bright, medium, dark, medium, bright};
+    constexpr unsigned duration = 787; // in ms, for all 4 steps
+    const unsigned step = SDL_GetTicks() % duration * 4 / duration;
+
+    for(const int gate : {MAPPIC_GATE, MAPPIC_GATE_OPEN})
+    {
+        if(auto* surface = global::bmpArray[gate].surface.get())
+            SDL_SetPaletteColors(surface->format->palette, &glow[step], 248, 4);
+    }
+}
+
 void CGame::Render()
 {
     glClear(GL_COLOR_BUFFER_BIT);
@@ -55,6 +73,7 @@ void CGame::Render()
     // render the map if active
     if(MapObj && MapObj->isActive())
     {
+        animateGates();
         if(auto* mapSurf = MapObj->getSurface())
         {
             std::array<char, 100> textBuffer;
@@ -76,6 +95,8 @@ void CGame::Render()
 
             mapTex_.load(mapSurf);
             mapTex_.draw(Rect(0, 0, GameResolution.x, GameResolution.y));
+            // The game files contain no icon for the special objects menu, so draw a small copy of the tent
+            getBmpTexture(MIS2BOBS_TENT, true).draw(Rect(GameResolution.x - 36, GameResolution.y / 2 - 193, 32, 18));
         }
     }
 

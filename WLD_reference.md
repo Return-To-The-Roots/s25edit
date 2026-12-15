@@ -206,12 +206,16 @@ move synchronous and that would look boring too. So the editor sets random value
 0x11		bush3
 0x12		bush4
 0x0A		bush1
+0x0B		big rock
 0x0C		cactus1
 0x0D		cactus2
 0x0E		shrub1
 0x0F		shrub2
 0x13		shrub3
 0x14		shrub4
+0x15		stranded ship
+0x16		closed gate
+0x17		open gate
 0x18		stalagmite1
 0x19		stalagmite2
 0x1A		stalagmite3
@@ -219,10 +223,29 @@ move synchronous and that would look boring too. So the editor sets random value
 0x1C		stalagmite5
 0x1D		stalagmite6
 0x1E		stalagmite7
+0x1F		big dead tree1
+0x20		big dead tree2
+0x21		rib cage
 0x22		mushroom3
+0x23		stone4
+0x24		stone5
 0x25		pebble1
 0x26		pebble2
 0x27		pebble3
+0x28		shrub5
+0x29		shrub6 (blue flowers)
+0x2A		shrub7
+0x2B		snowman
+0x2C		tent
+0x2D		guardhouse ruin
+0x2E		guard tower ruin
+0x2F		castle ruin
+0x30		doll
+0x31		viking with boat
+0x32		scrolls
+0x33		whale skeleton1
+0x34		whale skeleton2
+0x35		cave
 
 If we have a 0x80 in the block 6 "object info", then we have the player number here, from 0x00 to 0x06.
 
@@ -235,7 +258,7 @@ object info
 0xC6	fir
 Wasteland and winterland have the same values, but other names.
 
-0xC8	landscape objects, see list in block 5 beginning with mushroom1 (0x00) and ending with pebble3 (0x27)
+0xC8	landscape objects, see list in block 5 beginning with mushroom1 (0x00) and ending with cave (0x35)
 0xCC	granite
 0xCD	granite
 
