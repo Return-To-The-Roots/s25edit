@@ -2103,7 +2103,8 @@ void CMap::modifyBuild(Position pos)
         // the flag of a building is at the lower right
         if(blocking == Blocking::Granite || (i == 6 && blocking != Blocking::None))
             building = 0x01;
-        else if(blocking == Blocking::Tree)
+        // mines are possible next to trees
+        else if(blocking == Blocking::Tree && building != 0x05)
             building = 0x02;
         // a castle also covers the vertices to its left, upper left and upper right
         else if(blocking == Blocking::Single && building == 0x04 && i <= 3)
