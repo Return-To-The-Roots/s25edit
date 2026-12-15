@@ -31,6 +31,7 @@ public:
     static bobPAL* get_palArray() { return palArray; }
     static void set_palArray(bobPAL* Array) { palArray = Array; }
     static void set_bmpArray(bobBMP* new_bmpArray) { bmpArray = new_bmpArray; }
+    static void set_shadowArray(bobSHADOW* new_shadowArray) { shadowArray = new_shadowArray; }
 
 private:
     // Methods

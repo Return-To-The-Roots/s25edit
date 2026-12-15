@@ -474,6 +474,8 @@ void CMap::unloadMapPics()
     }
     // set back bmpArray-pointer, cause MAP0x.LST is no longer needed
     CFile::set_bmpArray(&global::bmpArray[MAPPIC_ARROWCROSS_YELLOW]);
+    // Otherwise the shadows of all loaded maps add up until the array overflows
+    CFile::set_shadowArray(&global::shadowArray[MIS5BOBS_VIKING_SHADOW + 1]);
     // set back palArray-pointer, cause PALx.BBM is no longer needed
     CFile::set_palActual(&global::palArray[PAL_IO]);
     CFile::set_palArray(&global::palArray[PAL_IO + 1]);
