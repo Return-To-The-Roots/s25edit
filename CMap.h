@@ -222,6 +222,8 @@ private:
     void modifyTextureMakeHarbour(Position pos);
     void modifyObject(Position pos);
     void modifyAnimal(Position pos);
+    /// Returns whether the vertex is covered by a castle ruin that stands on another vertex
+    bool isCoveredByCastleRuin(Position pos);
     void modifyBuild(Position pos);
     void modifyResource(Position pos);
     void modifyPlayer(Position pos);
