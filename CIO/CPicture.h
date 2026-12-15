@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Point.h"
+#include "Rect.h"
 #include "defines.h"
 
 class CPicture
@@ -15,6 +16,8 @@ class CPicture
 private:
     Position pos_;
     Extent size_;
+    /// Area in which the picture reacts to the mouse, can be larger than the picture
+    Rect mouseArea_;
     int picture_;
     bool marked;
     bool clicked;
@@ -30,8 +33,7 @@ public:
     int getY() const { return pos_.y; };
     Position getPos() const { return pos_; }
     Extent getSize() const { return size_; };
-    void setX(int x) { pos_.x = x; };
-    void setY(int y) { pos_.y = y; };
+    void setMouseArea(const Rect& area) { mouseArea_ = area; }
     void setMouseData(const SDL_MouseMotionEvent& motion);
     void setMouseData(const SDL_MouseButtonEvent& button);
     void draw(Position parentOrigin) const;

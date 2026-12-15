@@ -231,7 +231,7 @@ void CWindow::setMouseData(SDL_MouseButtonEvent button)
     }
 
     // deliver mouse data to the content objects of the window (if mouse cursor is inside the window)
-    if(isPointInRect(button.x, button.y, Rect(getPos(), getSize())))
+    if(!minimized && isPointInRect(button.x, button.y, Rect(getPos(), getSize())))
     {
         // IMPORTANT: we use the left upper corner of the window as (x,y)=(0,0), so we have to manipulate
         //           the motion-structure before give it to buttons, pictures....: x_absolute - x_window, y_absolute -
@@ -243,6 +243,17 @@ void CWindow::setMouseData(SDL_MouseButtonEvent button)
 
     // at least call the callback
     callback_(WINDOW_CLICKED_CALL);
+}
+
+void CWindow::initToolPictures(Extent cellSize)
+{
+    const Position origin(getBorderSizes().left + 1, getBorderSizes().top + 1);
+    const Position distance(cellSize);
+    for(const auto& picture : getPictures())
+    {
+        const Position center = picture->getPos() + Position(picture->getSize()) / 2;
+        picture->setMouseArea(Rect(origin + (center - origin) / distance * distance, cellSize));
+    }
 }
 
 void CWindow::draw(Position /*parentOrigin*/)
