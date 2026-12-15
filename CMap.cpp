@@ -916,6 +916,7 @@ void CMap::setKeyboardData(const SDL_KeyboardEvent& key)
                 unloadMapPics();
                 loadMapPics();
 
+                callback::PleaseWait(WINDOW_QUIT_MESSAGE);
                 break;
             case SDLK_w: // convert map to winterland
                 callback::PleaseWait(INITIALIZING_CALL);
