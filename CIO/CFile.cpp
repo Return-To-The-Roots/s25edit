@@ -946,7 +946,8 @@ bool CFile::save_wld(FILE* fp, void* data)
     temp = char(0xFF);
     libendian::write(&temp, 1, fp);
 
-    return true;
+    // Write the buffered data now, so that errors like a full disk are noticed
+    return fflush(fp) == 0 && !ferror(fp);
 }
 
 bool CFile::save_swd(FILE* fp, void* data)
