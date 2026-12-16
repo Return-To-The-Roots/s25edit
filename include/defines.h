@@ -103,16 +103,6 @@ struct bobPAL
     std::array<SDL_Color, 256> colors;
 };
 
-// Structure for Bobtype 7 (Shadow-Bitmaps)
-struct bobSHADOW
-{
-    Uint16 nx;
-    Uint16 ny;
-    Uint16 w;
-    Uint16 h;
-    SdlSurface surface;
-};
-
 // Datatypes for the Map
 // vector structure
 struct vector
@@ -1110,34 +1100,6 @@ enum
     // END: /DATA/MAP00.LST
 };
 
-// enumeration for BobtypeSHADOW (shadows for the pics)
-enum
-{
-    MIS0BOBS_SHIP_SHADOW = 0,
-    MIS0BOBS_TENT_SHADOW,
-    MIS1BOBS_STONE1_SHADOW,
-    MIS1BOBS_STONE2_SHADOW,
-    MIS1BOBS_STONE3_SHADOW,
-    MIS1BOBS_STONE4_SHADOW,
-    MIS1BOBS_STONE5_SHADOW,
-    MIS1BOBS_STONE6_SHADOW,
-    MIS1BOBS_STONE7_SHADOW,
-    MIS1BOBS_TREE1_SHADOW,
-    MIS1BOBS_TREE2_SHADOW,
-    MIS1BOBS_SKELETON_SHADOW,
-    MIS2BOBS_TENT_SHADOW,
-    MIS2BOBS_GUARDHOUSE_SHADOW,
-    MIS2BOBS_GUARDTOWER_SHADOW,
-    MIS2BOBS_FORTRESS_SHADOW,
-    MIS2BOBS_PUPPY_SHADOW,
-    MIS3BOBS_VIKING_SHADOW,
-    MIS4BOBS_SCROLLS_SHADOW,
-    MIS5BOBS_SKELETON1_SHADOW,
-    MIS5BOBS_SKELETON2_SHADOW,
-    MIS5BOBS_CAVE_SHADOW,
-    MIS5BOBS_VIKING_SHADOW
-};
-
 // enumeration for BobtypePAL (palettes for the pics)
 enum
 {
@@ -1217,8 +1179,6 @@ constexpr auto MAX_CHANGE_SECTION = 10;
 // maximum values for global arrays
 // maximum pics
 constexpr auto MAXBOBBMP = 5000;
-// maximum shadows
-constexpr auto MAXBOBSHADOW = 5000;
 // maximum palettes
 constexpr auto MAXBOBPAL = 100;
 

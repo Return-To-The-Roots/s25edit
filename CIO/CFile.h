@@ -13,7 +13,6 @@
 #include <string>
 
 struct bobBMP;
-struct bobSHADOW;
 struct bobPAL;
 struct bobMAP;
 
@@ -22,7 +21,6 @@ class CFile
 private:
     static bool loadPAL;
     static bobBMP* bmpArray;
-    static bobSHADOW* shadowArray;
     static bobPAL* palArray;
     static bobPAL* palActual; // surfaces for new pictures will use this palette
 public:
@@ -31,7 +29,6 @@ public:
     static bobPAL* get_palArray() { return palArray; }
     static void set_palArray(bobPAL* Array) { palArray = Array; }
     static void set_bmpArray(bobBMP* new_bmpArray) { bmpArray = new_bmpArray; }
-    static void set_shadowArray(bobSHADOW* new_shadowArray) { shadowArray = new_shadowArray; }
 
 private:
     // Methods
@@ -55,7 +52,7 @@ private:
     static bool read_bob03(FILE* fp);
     static bool read_bob04(FILE* fp, int player_color = PLAYER_BLUE);
     static bool read_bob05(FILE* fp);
-    static bool read_bob07(FILE* fp);
+    static void skip_bob07(FILE* fp);
     static bool read_bob14(FILE* fp);
 
 public:

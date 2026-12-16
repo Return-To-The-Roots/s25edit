@@ -39,7 +39,6 @@ CGame::CGame(Extent GameResolution_, bool fullscreen_)
       lastFps("", Position{0, 0}, FontSize::Medium)
 {
     global::bmpArray.resize(MAXBOBBMP);
-    global::shadowArray.resize(MAXBOBSHADOW);
     global::s2 = this;
 }
 
