@@ -508,9 +508,11 @@ bool CFile::read_gou(FILE* fp)
 bobMAP* CFile::read_wld(FILE* fp)
 {
     auto myMap = std::make_unique<bobMAP>();
+    std::array<char, 10> map_version;
     std::array<char, 20> tmpNameAuthor;
 
-    fseek(fp, 10, SEEK_SET);
+    CHECK_READ(libendian::read(map_version, fp));
+    CHECK_READ(std::string(map_version.begin(), map_version.end()) == "WORLD_V1.0");
     tmpNameAuthor.fill('\0');
     CHECK_READ(libendian::read(tmpNameAuthor, fp));
     myMap->setName(tmpNameAuthor.data());
@@ -518,6 +520,7 @@ bobMAP* CFile::read_wld(FILE* fp)
     CHECK_READ(libendian::le_read_us(&myMap->height_old, fp));
     uint8_t mapType;
     CHECK_READ(libendian::read(&mapType, 1, fp));
+    CHECK_READ(mapType <= MAP_WINTERLAND);
     myMap->type = MapType(mapType);
     CHECK_READ(libendian::read(&myMap->player, 1, fp));
     tmpNameAuthor.fill('\0');

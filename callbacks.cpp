@@ -167,7 +167,7 @@ void callback::mainmenu(int Param)
             global::s2->Running = false;
             break;
 
-        case STARTEDITOR: global::s2->enterEditor(""); break;
+        case STARTEDITOR: global::s2->enterEditor(CMap::generateMap()); break;
 
         case LOADMAP: EditorLoadMenu(INITIALIZING_CALL); break;
 
@@ -565,6 +565,14 @@ void callback::EditorLoadMenu(int Param)
         {
             if(curFilename.empty())
                 return;
+            const bfs::path filepath = global::userMapsPath / curFilename;
+            auto newMap = CMap::loadMap(filepath);
+            if(!newMap)
+            {
+                ShowStatus(INITIALIZING_CALL);
+                ShowStatus(2);
+                break;
+            }
             PleaseWait(INITIALIZING_CALL);
 
             // we have to close the windows and initialize them again to prevent failures
@@ -579,15 +587,7 @@ void callback::EditorLoadMenu(int Param)
             EditorSaveMenu(MAP_QUIT);
             EditorCreateMenu(MAP_QUIT);
 
-            bfs::path filepath = global::userMapsPath / curFilename;
-            if(!filepath.has_extension())
-                filepath.replace_extension("SWD");
-            if(!bfs::exists(filepath))
-                filepath.replace_extension("WLD");
-            if(!bfs::exists(filepath))
-                filepath.replace_extension("SWD");
-
-            global::s2->enterEditor(filepath);
+            global::s2->enterEditor(std::move(newMap), filepath);
 
             // we need to check which of these windows was active before
             /*
@@ -2480,8 +2480,8 @@ void callback::EditorCreateMenu(int Param)
             EditorPlayerMenu(MAP_QUIT);
 
             MapObj->destructMap();
-            MapObj->constructMap("", width, height, MapType(LandscapeType), TriangleTerrainType(texture), border,
-                                 border_texture);
+            MapObj->constructMap(CMap::generateMap(width, height, MapType(LandscapeType), TriangleTerrainType(texture),
+                                                   border, border_texture));
 
             // we need to check which of these windows was active before
             /*
