@@ -169,6 +169,8 @@ void CGame::enterEditor(const boost::filesystem::path& filepath)
 {
     for(auto& menu : Menus)
         menu->setWaste();
+    // Close the old map first. Closing it later would delete the pictures of the new map.
+    delMapObj();
     setMapObj(std::make_unique<CMap>(filepath));
 }
 
