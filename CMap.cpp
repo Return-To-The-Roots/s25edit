@@ -1787,11 +1787,12 @@ void CMap::modifyObject(Position pos)
             curVertex.objectType = 0x00;
             curVertex.objectInfo = 0x00;
         }
-    } else if(mode == EDITOR_MODE_TREE)
+    }
+    // Don't replace other objects or place new ones on vertices covered by a castle ruin
+    else if(curVertex.objectInfo != 0x00 || isCoveredByCastleRuin(pos))
+        return;
+    else if(mode == EDITOR_MODE_TREE)
     {
-        // if there is another object at the vertex, return
-        if(curVertex.objectInfo != 0x00)
-            return;
         if(modeContent == 0xFF)
         {
             // mixed wood
@@ -1837,10 +1838,6 @@ void CMap::modifyObject(Position pos)
         }
     } else if(mode == EDITOR_MODE_LANDSCAPE)
     {
-        // if there is another object at the vertex, return
-        if(curVertex.objectInfo != 0x00)
-            return;
-
         if(modeContent == 0x01)
         {
             int newContent = modeContent + rand() % 6;
@@ -1933,11 +1930,11 @@ void CMap::modifyObject(Position pos)
             curVertex.objectInfo = modeContent2;
         }
     }
-    // at least setup the possible building at the vertex and 1 section around
-    std::array<Point32, 7> tempVertices;
+    // The castle ruin affects buildings up to 2 vertices away
+    std::array<Point32, 19> tempVertices;
     calculateVerticesAround(tempVertices, pos);
-    for(int i = 0; i < 7; i++)
-        modifyBuild(tempVertices[i]);
+    for(const Point32& vertex : tempVertices)
+        modifyBuild(vertex);
 }
 
 void CMap::modifyAnimal(Position pos)
@@ -1954,6 +1951,29 @@ void CMap::modifyAnimal(Position pos)
         if(modeContent > 0x00 && modeContent <= 0x06)
             map->getVertex(pos.x, pos.y).animal = modeContent;
     }
+}
+
+/// Returns whether a landscape object of this type prevents building on its vertex
+static bool isBlockingLandscapeObject(Uint8 objectType)
+{
+    return objectType == 0x0B                             // big rock
+           || (objectType >= 0x15 && objectType <= 0x21)  // ship, gates, stalagmites, big dead trees and rib cage
+           || (objectType >= 0x2C && objectType <= 0x35); // tent, ruins, doll, viking, scrolls, whales, cave
+}
+
+bool CMap::isCoveredByCastleRuin(Position pos)
+{
+    // The castle ruin also covers the vertices to its left, upper left and upper right, so look for it in the opposite
+    // directions
+    std::array<Point32, 7> verticesAround;
+    calculateVerticesAround(verticesAround, pos);
+    for(int i = 4; i < 7; i++)
+    {
+        const MapNode& neighbor = map->getVertex(verticesAround[i]);
+        if(neighbor.objectInfo == 0xC8 && neighbor.objectType == 0x2F)
+            return true;
+    }
+    return false;
 }
 
 void CMap::modifyBuild(Position pos)
@@ -2052,46 +2072,43 @@ void CMap::modifyBuild(Position pos)
             building = 0x01;
     }
 
-    // test if there is an object AROUND the vertex (trees or granite)
-    if(building > 0x01)
+    enum class Blocking
     {
-        for(int i = 1; i < 7; i++)
+        None,
+        Single, // blocks only its own vertex
+        Tree,
+        Granite
+    };
+    const auto getBlocking = [&](unsigned i) {
+        // The game removes trees and granite covered by a castle ruin, so check for the ruin first
+        if(isCoveredByCastleRuin(tempVertices[i]))
+            return Blocking::Single;
+        switch(mapVertices[i]->objectInfo)
         {
-            const MapNode& vertexI = *mapVertices[i];
-            if(vertexI.objectInfo == 0xC4    // tree
-               || vertexI.objectInfo == 0xC5 // tree
-               || vertexI.objectInfo == 0xC6 // tree
-            )
-            {
-                // if lower right
-                if(i == 6)
-                {
-                    building = 0x01;
-                    break;
-                } else
-                    building = 0x02;
-            } else if(vertexI.objectInfo == 0xCC    // granite
-                      || vertexI.objectInfo == 0xCD // granite
-            )
-            {
-                building = 0x01;
-                break;
-            }
+            case 0xC4:
+            case 0xC5:
+            case 0xC6: return Blocking::Tree;
+            case 0xCC:
+            case 0xCD: return Blocking::Granite;
+            case 0xC8: return isBlockingLandscapeObject(mapVertices[i]->objectType) ? Blocking::Single : Blocking::None;
+            default: return Blocking::None;
         }
-    }
+    };
 
-    // test if there is an object AT the vertex (trees or granite)
-    if(building > 0x00)
+    if(getBlocking(0) != Blocking::None)
+        building = 0x00;
+    for(unsigned i = 1; i < 7 && building > 0x01; i++)
     {
-        if(curVertex.objectInfo == 0xC4    // tree
-           || curVertex.objectInfo == 0xC5 // tree
-           || curVertex.objectInfo == 0xC6 // tree
-           || curVertex.objectInfo == 0xCC // granite
-           || curVertex.objectInfo == 0xCD // granite
-        )
-        {
-            building = 0x00;
-        }
+        const Blocking blocking = getBlocking(i);
+        // the flag of a building is at the lower right
+        if(blocking == Blocking::Granite || (i == 6 && blocking != Blocking::None))
+            building = 0x01;
+        // mines are possible next to trees
+        else if(blocking == Blocking::Tree && building != 0x05)
+            building = 0x02;
+        // a castle also covers the vertices to its left, upper left and upper right
+        else if(blocking == Blocking::Single && building == 0x04 && i <= 3)
+            building = 0x03;
     }
 
     // test for headquarters around the point
