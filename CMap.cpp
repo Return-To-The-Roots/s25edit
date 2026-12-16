@@ -136,6 +136,8 @@ void CMap::constructMap(const boost::filesystem::path& filepath, int width, int 
 
     CSurface::get_nodeVectors(*map);
 
+    // If the resource tool stayed active, it would change the resources of the whole map
+    mode = EDITOR_MODE_HEIGHT_RAISE;
     // for safety recalculate build and shadow data and test if fishes and water is correct
     for(int i = 0; i < map->height; i++)
     {
@@ -174,7 +176,6 @@ void CMap::constructMap(const boost::filesystem::path& filepath, int width, int 
     Vertices.resize(VertexCounter);
     calculateVertices();
     setupVerticesActivity();
-    mode = EDITOR_MODE_HEIGHT_RAISE;
     lastMode = EDITOR_MODE_HEIGHT_RAISE;
     modeContent = 0x00;
     modeContent2 = 0x00;
