@@ -1788,7 +1788,7 @@ void CMap::modifyObject(Position pos)
             curVertex.objectInfo = 0x00;
         }
     }
-    // Keep existing objects. s25client removes objects that are covered by a castle ruin.
+    // Don't replace other objects or place new ones on vertices covered by a castle ruin
     else if(curVertex.objectInfo != 0x00 || isCoveredByCastleRuin(pos))
         return;
     else if(mode == EDITOR_MODE_TREE)
@@ -1953,7 +1953,7 @@ void CMap::modifyAnimal(Position pos)
     }
 }
 
-/// Returns whether s25client forbids building on a landscape object of this type
+/// Returns whether a landscape object of this type prevents building on its vertex
 static bool isBlockingLandscapeObject(Uint8 objectType)
 {
     return objectType == 0x0B                             // big rock
@@ -2080,7 +2080,7 @@ void CMap::modifyBuild(Position pos)
         Granite
     };
     const auto getBlocking = [&](unsigned i) {
-        // s25client removes objects that are covered by a castle ruin
+        // The game removes trees and granite covered by a castle ruin, so check for the ruin first
         if(isCoveredByCastleRuin(tempVertices[i]))
             return Blocking::Single;
         switch(mapVertices[i]->objectInfo)
