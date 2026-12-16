@@ -1247,7 +1247,8 @@ void CMap::render()
 
 static const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
 {
-    const Uint8 s2Id = rawTextureId & ~0x40;
+    // Lower 6 bits: terrain, upper 2 bits: flags (RSU: 0x40 harbor, USD: 0x40 mountain road, 0x80 border)
+    const Uint8 s2Id = rawTextureId & 0x3F;
     if(s2Id < map.s2IdToTerrain.size())
     {
         const auto idx = map.s2IdToTerrain[s2Id];

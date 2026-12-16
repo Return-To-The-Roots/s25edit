@@ -24,7 +24,8 @@ static bool sgeLockOff = (sge_Lock_OFF(), true);
 namespace {
 const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
 {
-    const Uint8 s2Id = rawTextureId & ~0x40;
+    // Lower 6 bits: terrain, upper 2 bits: flags (RSU: 0x40 harbor, USD: 0x40 mountain road, 0x80 border)
+    const Uint8 s2Id = rawTextureId & 0x3F;
     if(s2Id < map.s2IdToTerrain.size())
     {
         const auto idx = map.s2IdToTerrain[s2Id];
@@ -618,7 +619,7 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
         // upper2, ..... are for special use in winterland.
         Point16 upper, left, right, upper2, left2, right2;
         auto const texture =
-          TriangleTerrainType((isRSU ? P1.rsuTexture : P2.usdTexture) & ~0x40); // Mask out harbor bit
+          TriangleTerrainType((isRSU ? P1.rsuTexture : P2.usdTexture) & 0x3F); // Mask out the flags, e.g. for harbors
         GetTerrainTextureCoords(type, texture, isRSU, texture_move, upper, left, right, upper2, left2, right2);
 
         // draw the triangle
