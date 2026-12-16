@@ -576,6 +576,8 @@ void callback::EditorLoadMenu(int Param)
             EditorResourceMenu(MAP_QUIT);
             EditorAnimalMenu(MAP_QUIT);
             EditorPlayerMenu(MAP_QUIT);
+            EditorSaveMenu(MAP_QUIT);
+            EditorCreateMenu(MAP_QUIT);
 
             bfs::path filepath = global::userMapsPath / curFilename;
             if(!filepath.has_extension())
