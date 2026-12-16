@@ -604,6 +604,7 @@ void CMap::onLeftMouseDown(const Point32& pos)
         callback::EditorResourceMenu(MAP_QUIT);
         callback::EditorAnimalMenu(MAP_QUIT);
         callback::EditorPlayerMenu(MAP_QUIT);
+        callback::EditorSaveMenu(MAP_QUIT);
 
         destructMap();
         constructMap(std::move(newMap), filepath);

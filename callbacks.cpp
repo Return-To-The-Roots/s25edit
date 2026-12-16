@@ -2478,6 +2478,7 @@ void callback::EditorCreateMenu(int Param)
             EditorResourceMenu(MAP_QUIT);
             EditorAnimalMenu(MAP_QUIT);
             EditorPlayerMenu(MAP_QUIT);
+            EditorSaveMenu(MAP_QUIT);
 
             MapObj->destructMap();
             MapObj->constructMap(CMap::generateMap(width, height, MapType(LandscapeType), TriangleTerrainType(texture),
