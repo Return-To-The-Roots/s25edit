@@ -326,15 +326,8 @@ void CMap::rotateMap()
     std::swap(map->vertex, new_vertex);
 
     // permute width and height
-    Uint16 tmp_height = map->height;
-    Uint16 tmp_height_old = map->height_old;
-    Uint16 tmp_width = map->width;
-    Uint16 tmp_width_old = map->width_old;
-
-    map->height = tmp_width;
-    map->height_old = tmp_width_old;
-    map->width = tmp_height;
-    map->width_old = tmp_height_old;
+    std::swap(map->width, map->height);
+    std::swap(map->width_old, map->height_old);
 
     // permute player positions
     // at first the internal array
