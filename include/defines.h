@@ -184,10 +184,10 @@ struct bobMAP
 {
     Uint16 height;
     Uint16 height_old;
-    Uint16 height_pixel;
+    Sint32 height_pixel;
     Uint16 width;
     Uint16 width_old;
-    Uint16 width_pixel;
+    Sint32 width_pixel;
     MapType type;
     Uint8 player;
     // these are the original values

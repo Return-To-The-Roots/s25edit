@@ -328,17 +328,13 @@ void CMap::rotateMap()
     // permute width and height
     Uint16 tmp_height = map->height;
     Uint16 tmp_height_old = map->height_old;
-    Uint16 tmp_height_pixel = map->height_pixel;
     Uint16 tmp_width = map->width;
     Uint16 tmp_width_old = map->width_old;
-    Uint16 tmp_width_pixel = map->width_pixel;
 
     map->height = tmp_width;
     map->height_old = tmp_width_old;
-    map->height_pixel = tmp_width_pixel;
     map->width = tmp_height;
     map->width_old = tmp_height_old;
-    map->width_pixel = tmp_height_pixel;
 
     // permute player positions
     // at first the internal array
