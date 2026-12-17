@@ -545,6 +545,8 @@ bobMAP* CFile::read_wld(FILE* fp)
     fseek(fp, 2348, SEEK_SET);
     CHECK_READ(libendian::le_read_us(&myMap->width, fp));
     CHECK_READ(libendian::le_read_us(&myMap->height, fp));
+    CHECK_READ(myMap->width >= MIN_MAP_SIZE && myMap->width <= MAX_MAP_SIZE);
+    CHECK_READ(myMap->height >= MIN_MAP_SIZE && myMap->height <= MAX_MAP_SIZE);
 
     myMap->vertex.resize(myMap->width * myMap->height);
 
