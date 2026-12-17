@@ -591,7 +591,7 @@ void CMap::onLeftMouseDown(const Point32& pos)
         if(!newMap)
         {
             callback::ShowStatus(INITIALIZING_CALL);
-            callback::ShowStatus(2);
+            callback::ShowStatus(callback::SHOW_LOADING_FAILED);
             return;
         }
         callback::PleaseWait(INITIALIZING_CALL);
@@ -605,6 +605,7 @@ void CMap::onLeftMouseDown(const Point32& pos)
         callback::EditorAnimalMenu(MAP_QUIT);
         callback::EditorPlayerMenu(MAP_QUIT);
         callback::EditorSaveMenu(MAP_QUIT);
+        callback::ShowStatus(MAP_QUIT);
 
         destructMap();
         constructMap(std::move(newMap), filepath);
@@ -614,10 +615,11 @@ void CMap::onLeftMouseDown(const Point32& pos)
     {
         // the bugkill picture was clicked for quicksave
         callback::PleaseWait(INITIALIZING_CALL);
+        callback::ShowStatus(MAP_QUIT);
         if(!CFile::save_file(global::userMapsPath / "quicksave.swd", SWD, getMap()))
         {
             callback::ShowStatus(INITIALIZING_CALL);
-            callback::ShowStatus(2);
+            callback::ShowStatus(callback::SHOW_SAVING_FAILED);
         }
         callback::PleaseWait(WINDOW_QUIT_MESSAGE);
     } else if(pos.x >= (displaySize.x - 37) && pos.x <= (displaySize.x) && pos.y >= (displaySize.y / 2 - 239)

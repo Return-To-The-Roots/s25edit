@@ -8,6 +8,7 @@
 #include "CIO/CWindow.h"
 #include "CMap.h"
 #include "RttrConfig.h"
+#include "callbacks.h"
 #include "files.h"
 #include "globals.h"
 #include "s25util/file_handle.h"
@@ -169,6 +170,7 @@ void CGame::enterEditor(std::unique_ptr<bobMAP> newMap, const boost::filesystem:
 {
     for(auto& menu : Menus)
         menu->setWaste();
+    callback::ShowStatus(MAP_QUIT);
     // Close the old map first. Closing it later would delete the pictures of the new map.
     delMapObj();
     setMapObj(std::make_unique<CMap>(std::move(newMap), filepath));
