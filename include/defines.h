@@ -1224,12 +1224,11 @@ constexpr auto MAXBOBPAL = 100;
 
 // maximum players for a map
 constexpr auto MAXPLAYERS = 16;
-// maximum size of new maps
-constexpr auto MAXMAPWIDTH = 1024;
-constexpr auto MAXMAPHEIGHT = 1024;
-// allowed width and height when loading a map: smaller maps can crash the editor, the game rejects bigger ones
-constexpr auto MIN_MAP_SIZE = 32;
-constexpr auto MAX_MAP_SIZE = 2048;
+// minimum and maximum map size: smaller maps can crash the editor, the game rejects bigger ones
+constexpr auto MINMAPWIDTH = 32;
+constexpr auto MINMAPHEIGHT = 32;
+constexpr auto MAXMAPWIDTH = 2048;
+constexpr auto MAXMAPHEIGHT = 2048;
 
 enum TriangleTerrainType
 {
