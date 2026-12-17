@@ -294,9 +294,9 @@ void CSurface::DrawTriangleField(SDL_Surface* display, const DisplayRectangle& d
     if(width < 8 || height < 8)
         return;
 
-    assert(displayRect.left < myMap.width_pixel);
+    assert(displayRect.left < static_cast<int>(myMap.width_pixel));
     assert(displayRect.right > 0);
-    assert(displayRect.top < myMap.height_pixel);
+    assert(displayRect.top < static_cast<int>(myMap.height_pixel));
     assert(displayRect.bottom > 0);
 
     Uint8 maxH = 0;
