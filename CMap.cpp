@@ -359,6 +359,12 @@ void CMap::rotateMap()
     displayRect.top = 0;
 }
 
+/// Sets the terrain of a texture value to that of another one. The flags stay, because they belong to the node.
+static void copyTerrain(Uint8& texture, Uint8 sourceTexture)
+{
+    texture = (texture & ~0x3F) | (sourceTexture & 0x3F);
+}
+
 void CMap::MirrorMapOnXAxis()
 {
     for(int y = 1; y < map->height / 2; y++)
@@ -388,8 +394,19 @@ void CMap::MirrorMapOnYAxis()
     for(int y = 0; y < map->height; y++)
     {
         // Odd rows are shifted half a triangle to the right, so their mirror image starts one node further left
-        for(int left = 0, right = map->width - 1 - y % 2; left < right; left++, right--)
-            map->getVertex(right, y) = map->getVertex(left, y);
+        const int shift = y % 2;
+        for(int left = 0, right = map->width - 1 - shift; left < right; left++, right--)
+        {
+            MapNode& node = map->getVertex(right, y);
+            const Uint8 usdTexture = node.usdTexture;
+            node = map->getVertex(left, y);
+            copyTerrain(node.usdTexture, usdTexture);
+        }
+        // The triangle pointing down reaches from its node to the right neighbor, so its mirror image belongs to the
+        // left neighbor of the mirrored node
+        for(int left = -shift, right = map->width - 2; left < right; left++, right--)
+            copyTerrain(map->getVertex(right, y).usdTexture,
+                        map->getVertex(positiveModulo(left, map->width), y).usdTexture);
     }
 
     // recalculate some values
