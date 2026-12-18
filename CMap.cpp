@@ -374,6 +374,20 @@ void CMap::MirrorMapOnXAxis()
             map->getVertex(x, map->height - y) = map->getVertex(x, y);
         }
     }
+    // The triangles below a row turn upside down and lie above the mirrored row: the one pointing up belongs to the
+    // upper left neighbor of the mirrored node, the one pointing down to the upper right neighbor
+    for(int y = 0; y < map->height / 2; y++)
+    {
+        const int mirroredY = map->height - 1 - y;
+        const int shift = y % 2;
+        for(int x = 0; x < map->width; x++)
+        {
+            const MapNode& node = map->getVertex(x, y);
+            copyTerrain(map->getVertex(positiveModulo(x - 1 + shift, map->width), mirroredY).usdTexture,
+                        node.rsuTexture);
+            copyTerrain(map->getVertex((x + shift) % map->width, mirroredY).rsuTexture, node.usdTexture);
+        }
+    }
 
     // recalculate some values
     map->initVertexCoords();
