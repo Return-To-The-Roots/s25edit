@@ -387,15 +387,9 @@ void CMap::MirrorMapOnYAxis()
 {
     for(int y = 0; y < map->height; y++)
     {
-        for(int x = 0; x < map->width / 2; x++)
-        {
-            if(y % 2 != 0)
-            {
-                if(x != map->width / 2 - 1)
-                    map->getVertex(map->width - 2 - x, y) = map->getVertex(x, y);
-            } else
-                map->getVertex(map->width - 1 - x, y) = map->getVertex(x, y);
-        }
+        // Odd rows are shifted half a triangle to the right, so their mirror image starts one node further left
+        for(int left = 0, right = map->width - 1 - y % 2; left < right; left++, right--)
+            map->getVertex(right, y) = map->getVertex(left, y);
     }
 
     // recalculate some values
