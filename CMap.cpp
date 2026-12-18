@@ -216,8 +216,6 @@ void CMap::constructMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem:
     VerticalMovementLocked = false;
 }
 
-static const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId);
-
 std::unique_ptr<bobMAP> CMap::loadMap(const boost::filesystem::path& filepath)
 {
     std::unique_ptr<bobMAP> newMap(static_cast<bobMAP*>(CFile::open_file(filepath, WLD)));
@@ -1252,9 +1250,9 @@ void CMap::render()
     CFont::writeText(Surf_Map, "Save", Position(rightMenubarPos.x - 35, rightMenubarPos.y + 231));
 }
 
-static const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
+const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
 {
-    // Lower 6 bits: terrain, upper 2 bits: flags (RSU: 0x40 harbor, USD: 0x40 mountain road, 0x80 border)
+    // The lower 6 bits are the terrain, the upper 2 bits are flags
     const Uint8 s2Id = rawTextureId & 0x3F;
     if(s2Id < map.s2IdToTerrain.size())
     {

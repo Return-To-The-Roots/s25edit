@@ -547,6 +547,8 @@ bobMAP* CFile::read_wld(FILE* fp)
     CHECK_READ(libendian::le_read_us(&myMap->height, fp));
     CHECK_READ(myMap->width >= MINMAPWIDTH && myMap->width <= MAXMAPWIDTH);
     CHECK_READ(myMap->height >= MINMAPHEIGHT && myMap->height <= MAXMAPHEIGHT);
+    // Every other row is shifted by half a triangle, so only a map with an even height repeats without a seam
+    CHECK_READ(myMap->height % 2 == 0);
 
     myMap->vertex.resize(myMap->width * myMap->height);
 

@@ -233,3 +233,6 @@ private:
     void MirrorMapOnYAxis();
     void onLeftMouseDown(const Point32& pos);
 };
+
+/// Returns the terrain of a texture value from the map, or nullptr if the map's landscape has no such terrain.
+const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId);
