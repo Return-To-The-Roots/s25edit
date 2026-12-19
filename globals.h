@@ -12,14 +12,11 @@
 
 class CGame;
 struct bobBMP;
-struct bobSHADOW;
 struct bobPAL;
 
 namespace global {
 // array for all pictures
 extern std::vector<bobBMP> bmpArray;
-// array for all shadows
-extern std::vector<bobSHADOW> shadowArray;
 // array for all palettes
 extern std::vector<bobPAL> palArray;
 // the game object

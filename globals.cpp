@@ -8,8 +8,6 @@
 
 // array for all pictures
 std::vector<bobBMP> global::bmpArray(MAXBOBBMP);
-// array for all shadows
-std::vector<bobSHADOW> global::shadowArray(MAXBOBSHADOW);
 // array for all palettes
 std::vector<bobPAL> global::palArray(MAXBOBPAL);
 // the game object
