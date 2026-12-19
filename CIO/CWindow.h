@@ -6,6 +6,7 @@
 #pragma once
 
 #include "CControlContainer.h"
+#include <array>
 
 enum class WindowPos
 {
@@ -43,6 +44,11 @@ private:
     int priority = 0; // for register, blit, event
     void (*callback_)(int);
     int callbackQuitMessage;
+    /// Tool of the map editor that belongs to the selected picture
+    std::array<int, 3> selectedTool_{};
+
+    /// Draw a frame around the selected picture if its tool is currently used
+    void drawSelection() const;
 
 public:
     /// Draw the window (frame and children).
@@ -52,6 +58,10 @@ public:
             int color = WINDOW_GREEN1, Uint8 flags = 0);
     CWindow(void callback(int), int callbackQuitMessage, WindowPos pos, Extent size, const char* title = nullptr,
             int color = WINDOW_GREEN1, Uint8 flags = 0);
+    /// Let each picture react to the mouse in the whole cell of the grid that contains its center. This avoids gaps
+    /// between small pictures. Each cell must contain only one picture.
+    /// Also select the picture with the given parameter. Its tool must already be active.
+    void initToolPictures(Extent cellSize, int selectedParam);
     // Access
     Position getPos() const { return pos_; }
     Extent getSize() const { return size_; }

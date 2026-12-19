@@ -5,6 +5,7 @@
 
 #include "CWindow.h"
 #include "../CGame.h"
+#include "../CMap.h"
 #include "../Texture.h"
 #include "../globals.h"
 #include "CButton.h"
@@ -231,7 +232,7 @@ void CWindow::setMouseData(SDL_MouseButtonEvent button)
     }
 
     // deliver mouse data to the content objects of the window (if mouse cursor is inside the window)
-    if(isPointInRect(button.x, button.y, Rect(getPos(), getSize())))
+    if(!minimized && isPointInRect(button.x, button.y, Rect(getPos(), getSize())))
     {
         // IMPORTANT: we use the left upper corner of the window as (x,y)=(0,0), so we have to manipulate
         //           the motion-structure before give it to buttons, pictures....: x_absolute - x_window, y_absolute -
@@ -241,8 +242,48 @@ void CWindow::setMouseData(SDL_MouseButtonEvent button)
         CControlContainer::setMouseData(button);
     }
 
+    // Releasing the mouse button may select another picture, so activating the tool when the button is pressed would
+    // briefly show the frame around the previously selected picture
+    if(selectedPicture_ && button.state == SDL_PRESSED)
+        return;
+
     // at least call the callback
     callback_(WINDOW_CLICKED_CALL);
+    // A click anywhere in the window activates the tool of its selected picture
+    if(const CMap* map = global::s2->getMapObj())
+        selectedTool_ = map->getTool();
+}
+
+void CWindow::initToolPictures(Extent cellSize, int selectedParam)
+{
+    // Leave space for the frame around the selected picture
+    const Position origin(getBorderSizes().left + 1, getBorderSizes().top + 1);
+    const Position distance(cellSize);
+    for(const auto& picture : getPictures())
+    {
+        const Position center = picture->getPos() + Position(picture->getSize()) / 2;
+        picture->setMouseArea(Rect(origin + (center - origin) / distance * distance, cellSize));
+        if(picture->getClickedParam() == selectedParam)
+            selectedPicture_ = picture.get();
+    }
+    selectedTool_ = global::s2->getMapObj()->getTool();
+}
+
+void CWindow::drawSelection() const
+{
+    const CMap* map = global::s2->getMapObj();
+    if(!selectedPicture_ || !map || map->getTool() != selectedTool_)
+        return;
+
+    // Thin frame around the area of the picture with the same colors as in the original editor
+    constexpr unsigned colorLeftTop = 0xFFFFFF00;
+    constexpr unsigned colorRightBottom = 0xFFFFDB14;
+    const Position pos = pos_ + selectedPicture_->getMouseArea().getOrigin() - Position(1, 1);
+    const Extent size = selectedPicture_->getMouseArea().getSize() + Extent(2, 2);
+    drawRect(Rect(pos, 1, size.y), colorLeftTop);
+    drawRect(Rect(pos + Position(size.x - 1, 0), 1, size.y), colorRightBottom);
+    drawRect(Rect(pos, size.x, 1), colorLeftTop);
+    drawRect(Rect(pos + Position(0, size.y - 1), size.x, 1), colorRightBottom);
 }
 
 void CWindow::draw(Position /*parentOrigin*/)
@@ -264,6 +305,7 @@ void CWindow::draw(Position /*parentOrigin*/)
             glScissor(contentOrigin.x, viewH - (contentOrigin.y + static_cast<int>(contentSize.y)),
                       static_cast<int>(contentSize.x), static_cast<int>(contentSize.y));
             drawChildren(pos_);
+            drawSelection();
             glDisable(GL_SCISSOR_TEST);
         }
     }

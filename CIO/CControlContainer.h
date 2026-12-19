@@ -51,6 +51,9 @@ private:
     bool eraseElement(T& collection, const U* element);
 
 protected:
+    /// Picture that was clicked last or selected by default
+    const CPicture* selectedPicture_ = nullptr;
+
     /// Draw the container's background and child elements
     /// @param parentOrigin  Absolute position of the parent container.
     virtual void draw(Position parentOrigin) = 0;
@@ -59,6 +62,7 @@ protected:
 
     auto& getTextFields() { return textfields; }
     const auto& getTextFields() const { return textfields; }
+    const auto& getPictures() const { return pictures; }
     int getBackground() const { return pic_background; }
 
 public:

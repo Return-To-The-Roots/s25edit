@@ -45,7 +45,8 @@ void CControlContainer::setMouseData(const SDL_MouseButtonEvent button)
 {
     for(const auto& picture : pictures)
     {
-        picture->setMouseData(button);
+        if(picture->setMouseData(button))
+            selectedPicture_ = picture.get();
     }
     for(const auto& i : buttons)
     {
@@ -124,6 +125,8 @@ CPicture* CControlContainer::addPicture(void callback(int), int clickedParam, Po
 
 bool CControlContainer::delPicture(CPicture* PictureToDelete)
 {
+    if(selectedPicture_ == PictureToDelete)
+        selectedPicture_ = nullptr;
     return eraseElement(pictures, PictureToDelete);
 }
 
