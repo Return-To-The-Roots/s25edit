@@ -24,6 +24,8 @@ class CGame
 public:
     Extent GameResolution;
     bool fullscreen;
+    /// Scroll the map by dragging it with the cursor instead of keeping the cursor in place
+    bool dragScrolling = false;
 
     bool Running;
     bool showLoadScreen;
@@ -76,6 +78,9 @@ private:
     void SetAppIcon();
     void setGLViewport();
     bool CreateWindowAndGLContext();
+    bool isMapCursorFrozen() const;
+    /// The position of button events may differ slightly from the frozen cursor
+    void useFrozenCursorPos(SDL_MouseButtonEvent& button) const;
 
 public:
     // Apply current GameResolution and fullscreen settings to the window/display.
