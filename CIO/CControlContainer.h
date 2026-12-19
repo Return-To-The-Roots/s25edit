@@ -62,7 +62,7 @@ protected:
 
     auto& getTextFields() { return textfields; }
     const auto& getTextFields() const { return textfields; }
-    const auto& getPictures() const { return pictures; }
+    auto& getPictures() { return pictures; }
     int getBackground() const { return pic_background; }
 
 public:

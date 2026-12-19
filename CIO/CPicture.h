@@ -39,6 +39,8 @@ public:
     void setMouseData(const SDL_MouseMotionEvent& motion);
     /// Return true if the picture was clicked
     bool setMouseData(const SDL_MouseButtonEvent& button);
+    /// Forget a press on the picture, so that a later release over it is no click
+    void cancelPress() { clicked = false; }
     void draw(Position parentOrigin) const;
     void setMotionParams(int entry, int leave)
     {

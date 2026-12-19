@@ -57,9 +57,10 @@ bool CPicture::setMouseData(const SDL_MouseButtonEvent& button)
             clicked = true;
         } else if(button.state == SDL_RELEASED)
         {
+            const bool pressedHere = clicked;
             clicked = false;
-            // if mouse button is released ON the PICTURE (marked = true), then do the callback
-            if(marked && callback)
+            // Click only if the button was pressed and released over the picture
+            if(marked && pressedHere && callback)
             {
                 callback(clickedParam);
                 return true;

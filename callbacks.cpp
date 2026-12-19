@@ -30,9 +30,6 @@
 
 namespace bfs = boost::filesystem;
 
-/// Distance between the pictures in the tool menus
-constexpr Extent toolCellSize(34, 34);
-
 void callback::PleaseWait(int Param)
 {
     // NOTE: This "Please wait"-window is shown until the PleaseWait-callback is called with 'WINDOW_QUIT_MESSAGE'.
@@ -821,7 +818,7 @@ void callback::EditorTextureMenu(int Param)
             WNDTexture->addPicture(EditorTextureMenu, PICLAVA, Position(104, 70), textureIndex++);
             if(map->type != MAP_WASTELAND)
                 WNDTexture->addPicture(EditorTextureMenu, PICMEADOW_MIXED, Position(138, 70), textureIndex);
-            WNDTexture->initToolPictures(toolCellSize, PICSNOW);
+            WNDTexture->initToolPictures(PICSNOW);
             break;
 
         case PICSNOW: MapObj->setModeContent(TRIANGLE_TEXTURE_SNOW); break;
@@ -961,7 +958,7 @@ void callback::EditorTreeMenu(int Param)
             MapObj->setModeContent2(0xC4);
             lastContent = 0x30;
             lastContent2 = 0xC4;
-            WNDTree->initToolPictures(toolCellSize, map->type == MAP_WASTELAND ? PICSPIDER : PICPINE);
+            WNDTree->initToolPictures(map->type == MAP_WASTELAND ? PICSPIDER : PICPINE);
             break;
 
         case PICPINE:
@@ -1123,7 +1120,7 @@ void callback::EditorResourceMenu(int Param)
             MapObj->setMode(EDITOR_MODE_RESOURCE_RAISE);
             MapObj->setModeContent(0x51);
             lastContent = 0x51;
-            WNDResource->initToolPictures(toolCellSize, PICGOLD);
+            WNDResource->initToolPictures(PICGOLD);
             break;
 
         case PICGOLD:
@@ -1276,7 +1273,7 @@ void callback::EditorLandscapeMenu(int Param)
             MapObj->setModeContent2(0xCC);
             lastContent = 0x01;
             lastContent2 = 0xCC;
-            WNDLandscape->initToolPictures(toolCellSize, PICGRANITE);
+            WNDLandscape->initToolPictures(PICGRANITE);
             break;
 
         case PICGRANITE:
@@ -1429,7 +1426,7 @@ void callback::EditorAnimalMenu(int Param)
             MapObj->setMode(EDITOR_MODE_ANIMAL);
             MapObj->setModeContent(0x01);
             lastContent = 0x01;
-            WNDAnimal->initToolPictures(toolCellSize, PICRABBIT);
+            WNDAnimal->initToolPictures(PICRABBIT);
             break;
 
         case PICRABBIT:

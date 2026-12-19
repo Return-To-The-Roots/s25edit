@@ -8,6 +8,8 @@
 #include "CControlContainer.h"
 #include <array>
 
+class CMap;
+
 enum class WindowPos
 {
     Center
@@ -44,8 +46,15 @@ private:
     int priority = 0; // for register, blit, event
     void (*callback_)(int);
     int callbackQuitMessage;
+    /// Mode and contents of the map editor that tell the tools of the menus apart. They do not exactly describe what a
+    /// click on the map does: raising and reducing a resource give the same value, because Shift only switches the
+    /// direction. The second content is only kept for trees and landscape objects, because the other modes ignore it.
+    using ToolId = std::array<int, 3>;
     /// Tool of the map editor that belongs to the selected picture
-    std::array<int, 3> selectedTool_{};
+    ToolId selectedTool_{};
+
+    /// Return the tool that is currently active in the map editor
+    static ToolId getActiveTool(const CMap& map);
 
     /// Draw a frame around the selected picture if its tool is currently used
     void drawSelection() const;
@@ -58,10 +67,10 @@ public:
             int color = WINDOW_GREEN1, Uint8 flags = 0);
     CWindow(void callback(int), int callbackQuitMessage, WindowPos pos, Extent size, const char* title = nullptr,
             int color = WINDOW_GREEN1, Uint8 flags = 0);
-    /// Let each picture react to the mouse in the whole cell of the grid that contains its center. This avoids gaps
-    /// between small pictures. Each cell must contain only one picture.
+    /// Let each picture react to the mouse in the whole cell of the tool menu grid that contains its center. This
+    /// avoids gaps between small pictures. Each cell must contain only one picture.
     /// Also select the picture with the given parameter. Its tool must already be active.
-    void initToolPictures(Extent cellSize, int selectedParam);
+    void initToolPictures(int selectedParam);
     // Access
     Position getPos() const { return pos_; }
     Extent getSize() const { return size_; }
