@@ -353,6 +353,12 @@ void CMap::rotateMap()
     displayRect.top = 0;
 }
 
+/// Sets the terrain of a texture value to that of another one. The flags stay, because they belong to the node.
+static void copyTerrain(Uint8& texture, Uint8 sourceTexture)
+{
+    texture = (texture & ~0x3F) | (sourceTexture & 0x3F);
+}
+
 void CMap::MirrorMapOnXAxis()
 {
     for(int y = 1; y < map->height / 2; y++)
@@ -360,6 +366,20 @@ void CMap::MirrorMapOnXAxis()
         for(int x = 0; x < map->width; x++)
         {
             map->getVertex(x, map->height - y) = map->getVertex(x, y);
+        }
+    }
+    // Mirrored, the triangles below a row turn upside down and lie above the mirrored row: the one that pointed up
+    // belongs to the upper left neighbor of the mirrored node, the one that pointed down to the upper right neighbor
+    for(int y = 0; y < map->height / 2; y++)
+    {
+        const int mirroredY = map->height - 1 - y;
+        const int shift = y % 2;
+        for(int x = 0; x < map->width; x++)
+        {
+            const MapNode& node = map->getVertex(x, y);
+            copyTerrain(map->getVertex(positiveModulo(x - 1 + shift, map->width), mirroredY).usdTexture,
+                        node.rsuTexture);
+            copyTerrain(map->getVertex((x + shift) % map->width, mirroredY).rsuTexture, node.usdTexture);
         }
     }
 
@@ -381,15 +401,22 @@ void CMap::MirrorMapOnYAxis()
 {
     for(int y = 0; y < map->height; y++)
     {
-        for(int x = 0; x < map->width / 2; x++)
+        // Odd rows are shifted half a triangle to the right, so their mirror image starts one node further left
+        const int shift = y % 2;
+        for(int left = 0, right = map->width - 1 - shift; left < right; left++, right--)
         {
-            if(y % 2 != 0)
-            {
-                if(x != map->width / 2 - 1)
-                    map->getVertex(map->width - 2 - x, y) = map->getVertex(x, y);
-            } else
-                map->getVertex(map->width - 1 - x, y) = map->getVertex(x, y);
+            MapNode& node = map->getVertex(right, y);
+            const Uint8 usdTexture = node.usdTexture;
+            node = map->getVertex(left, y);
+            // The triangles pointing down are mirrored below, so keep their terrain here
+            copyTerrain(node.usdTexture, usdTexture);
         }
+        // The triangle pointing down reaches from its node to the right neighbor, so its mirror image belongs to the
+        // left neighbor of the mirrored node. In odd rows the last node's triangle reaches over the map edge into the
+        // left half.
+        for(int left = -shift, right = map->width - 2; left < right; left++, right--)
+            copyTerrain(map->getVertex(right, y).usdTexture,
+                        map->getVertex(positiveModulo(left, map->width), y).usdTexture);
     }
 
     // recalculate some values
