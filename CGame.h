@@ -15,6 +15,7 @@
 class CWindow;
 class CMap;
 class CMenu;
+struct bobMAP;
 
 class CGame
 {
@@ -108,6 +109,6 @@ public:
     void setMapObj(std::unique_ptr<CMap> MapObj);
     CMap* getMapObj();
     void delMapObj();
-    void enterEditor(const boost::filesystem::path& filepath);
+    void enterEditor(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath = {});
     auto getRes() const { return GameResolution; }
 };

@@ -184,10 +184,10 @@ struct bobMAP
 {
     Uint16 height;
     Uint16 height_old;
-    Uint16 height_pixel;
+    unsigned height_pixel;
     Uint16 width;
     Uint16 width_old;
-    Uint16 width_pixel;
+    unsigned width_pixel;
     MapType type;
     Uint8 player;
     // these are the original values
@@ -1224,9 +1224,11 @@ constexpr auto MAXBOBPAL = 100;
 
 // maximum players for a map
 constexpr auto MAXPLAYERS = 16;
-// maximum map size
-constexpr auto MAXMAPWIDTH = 1024;
-constexpr auto MAXMAPHEIGHT = 1024;
+// minimum and maximum map size: smaller maps can crash the editor, the game rejects bigger ones
+constexpr auto MINMAPWIDTH = 32;
+constexpr auto MINMAPHEIGHT = 32;
+constexpr auto MAXMAPWIDTH = 2048;
+constexpr auto MAXMAPHEIGHT = 2048;
 
 enum TriangleTerrainType
 {

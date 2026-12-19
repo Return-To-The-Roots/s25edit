@@ -75,9 +75,9 @@ Point32 bobMAP::nearestCopy(Point32 pos, Point32 ref) const
     return pos + Point32(floorDiv(offset.x, size.x), floorDiv(offset.y, size.y)) * size;
 }
 
-CMap::CMap(const boost::filesystem::path& filepath)
+CMap::CMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath)
 {
-    constructMap(filepath);
+    constructMap(std::move(newMap), filepath);
 }
 
 CMap::~CMap()
@@ -85,57 +85,47 @@ CMap::~CMap()
     destructMap();
 }
 
-void CMap::constructMap(const boost::filesystem::path& filepath, int width, int height, MapType type,
-                        TriangleTerrainType texture, int border, int border_texture)
+/// Assign the terrain of the landscape to the terrain IDs used in the map files
+static void initTerrainIds(bobMAP& map)
 {
-    map = nullptr;
+    DescIdx<LandscapeDesc> lt(0);
+    for(DescIdx<LandscapeDesc> i(0); i.value < global::worldDesc.landscapes.size(); i.value++)
+    {
+        if(global::worldDesc.get(i).s2Id == map.type)
+        {
+            lt = i;
+            break;
+        }
+    }
+    for(DescIdx<TerrainDesc> i(0); i.value < global::worldDesc.terrain.size(); i.value++)
+    {
+        const TerrainDesc& t = global::worldDesc.get(i);
+        if(t.landscape == lt)
+        {
+            if(map.s2IdToTerrain.size() <= t.s2Id)
+                map.s2IdToTerrain.resize(t.s2Id + 1);
+            map.s2IdToTerrain[t.s2Id] = i;
+        }
+    }
+}
+
+void CMap::constructMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath)
+{
+    map = std::move(newMap);
+    filepath_ = filepath;
     Surf_Map.reset();
     Surf_RightMenubar.reset();
     displayRect.left = 0;
     displayRect.top = 0;
     displayRect.setSize(global::s2->GameResolution);
 
-    if(!filepath.empty())
-    {
-        map.reset((bobMAP*)CFile::open_file(filepath, WLD));
-        if(map)
-            filepath_ = filepath;
-    }
-
-    if(!map)
-    {
-        filepath_.clear();
-        map = generateMap(width, height, type, texture, border, border_texture);
-    }
-
     // load the right MAP0x.LST for all pictures
     loadMapPics();
 
-    // Populate s2IdToTerrain mapping before building calculation (needed by getTerrainDesc)
-    {
-        DescIdx<LandscapeDesc> lt(0);
-        for(DescIdx<LandscapeDesc> i(0); i.value < global::worldDesc.landscapes.size(); i.value++)
-        {
-            if(global::worldDesc.get(i).s2Id == map->type)
-            {
-                lt = i;
-                break;
-            }
-        }
-        for(DescIdx<TerrainDesc> i(0); i.value < global::worldDesc.terrain.size(); i.value++)
-        {
-            const TerrainDesc& t = global::worldDesc.get(i);
-            if(t.landscape == lt)
-            {
-                if(map->s2IdToTerrain.size() <= t.s2Id)
-                    map->s2IdToTerrain.resize(t.s2Id + 1);
-                map->s2IdToTerrain[t.s2Id] = i;
-            }
-        }
-    }
-
     CSurface::get_nodeVectors(*map);
 
+    // If the resource tool stayed active, it would change the resources of the whole map
+    mode = EDITOR_MODE_HEIGHT_RAISE;
     // for safety recalculate build and shadow data and test if fishes and water is correct
     for(int i = 0; i < map->height; i++)
     {
@@ -174,7 +164,6 @@ void CMap::constructMap(const boost::filesystem::path& filepath, int width, int 
     Vertices.resize(VertexCounter);
     calculateVertices();
     setupVerticesActivity();
-    mode = EDITOR_MODE_HEIGHT_RAISE;
     lastMode = EDITOR_MODE_HEIGHT_RAISE;
     modeContent = 0x00;
     modeContent2 = 0x00;
@@ -226,6 +215,21 @@ void CMap::constructMap(const boost::filesystem::path& filepath, int width, int 
     HorizontalMovementLocked = false;
     VerticalMovementLocked = false;
 }
+
+std::unique_ptr<bobMAP> CMap::loadMap(const boost::filesystem::path& filepath)
+{
+    std::unique_ptr<bobMAP> newMap(static_cast<bobMAP*>(CFile::open_file(filepath, WLD)));
+    if(!newMap)
+        return nullptr;
+    initTerrainIds(*newMap);
+    for(const MapNode& node : newMap->vertex)
+    {
+        if(!getTerrainDesc(*newMap, node.rsuTexture) || !getTerrainDesc(*newMap, node.usdTexture))
+            return nullptr;
+    }
+    return newMap;
+}
+
 void CMap::destructMap()
 {
     // free all surfaces that MAP0x.LST needed
@@ -294,6 +298,7 @@ std::unique_ptr<bobMAP> CMap::generateMap(int width, int height, MapType type, T
         }
     }
     myMap->initVertexCoords();
+    initTerrainIds(*myMap);
 
     return myMap;
 }
@@ -319,19 +324,8 @@ void CMap::rotateMap()
     std::swap(map->vertex, new_vertex);
 
     // permute width and height
-    Uint16 tmp_height = map->height;
-    Uint16 tmp_height_old = map->height_old;
-    Uint16 tmp_height_pixel = map->height_pixel;
-    Uint16 tmp_width = map->width;
-    Uint16 tmp_width_old = map->width_old;
-    Uint16 tmp_width_pixel = map->width_pixel;
-
-    map->height = tmp_width;
-    map->height_old = tmp_width_old;
-    map->height_pixel = tmp_width_pixel;
-    map->width = tmp_height;
-    map->width_old = tmp_height_old;
-    map->width_pixel = tmp_height_pixel;
+    std::swap(map->width, map->height);
+    std::swap(map->width_old, map->height_old);
 
     // permute player positions
     // at first the internal array
@@ -579,6 +573,14 @@ void CMap::onLeftMouseDown(const Point32& pos)
             && pos.y <= (displaySize.y / 2 + 199))
     {
         // the bugkill picture was clicked for quickload
+        const auto filepath = global::userMapsPath / "quicksave.swd";
+        auto newMap = loadMap(filepath);
+        if(!newMap)
+        {
+            callback::ShowStatus(INITIALIZING_CALL);
+            callback::ShowStatus(callback::SHOW_LOADING_FAILED);
+            return;
+        }
         callback::PleaseWait(INITIALIZING_CALL);
         // we have to close the windows and initialize them again to prevent failures
         callback::EditorCursorMenu(MAP_QUIT);
@@ -589,19 +591,22 @@ void CMap::onLeftMouseDown(const Point32& pos)
         callback::EditorResourceMenu(MAP_QUIT);
         callback::EditorAnimalMenu(MAP_QUIT);
         callback::EditorPlayerMenu(MAP_QUIT);
+        callback::EditorSaveMenu(MAP_QUIT);
+        callback::ShowStatus(MAP_QUIT);
 
         destructMap();
-        constructMap(global::userMapsPath / "quicksave.swd");
+        constructMap(std::move(newMap), filepath);
         callback::PleaseWait(WINDOW_QUIT_MESSAGE);
     } else if(pos.x >= (displaySize.x - 37) && pos.x <= (displaySize.x) && pos.y >= (displaySize.y / 2 + 200)
               && pos.y <= (displaySize.y / 2 + 237))
     {
         // the bugkill picture was clicked for quicksave
         callback::PleaseWait(INITIALIZING_CALL);
+        callback::ShowStatus(MAP_QUIT);
         if(!CFile::save_file(global::userMapsPath / "quicksave.swd", SWD, getMap()))
         {
             callback::ShowStatus(INITIALIZING_CALL);
-            callback::ShowStatus(2);
+            callback::ShowStatus(callback::SHOW_SAVING_FAILED);
         }
         callback::PleaseWait(WINDOW_QUIT_MESSAGE);
     } else if(pos.x >= (displaySize.x - 37) && pos.x <= (displaySize.x) && pos.y >= (displaySize.y / 2 - 239)
@@ -1245,9 +1250,10 @@ void CMap::render()
     CFont::writeText(Surf_Map, "Save", Position(rightMenubarPos.x - 35, rightMenubarPos.y + 231));
 }
 
-static const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
+const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
 {
-    const Uint8 s2Id = rawTextureId & ~0x40;
+    // The lower 6 bits are the terrain, the upper 2 bits are flags
+    const Uint8 s2Id = rawTextureId & 0x3F;
     if(s2Id < map.s2IdToTerrain.size())
     {
         const auto idx = map.s2IdToTerrain[s2Id];

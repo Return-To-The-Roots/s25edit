@@ -106,13 +106,14 @@ private:
     std::optional<Position> startScrollPos;
 
 public:
-    CMap(const boost::filesystem::path& filepath);
+    CMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath);
     ~CMap();
-    void constructMap(const boost::filesystem::path& filepath, int width = 32, int height = 32,
-                      MapType type = MAP_GREENLAND, TriangleTerrainType texture = TRIANGLE_TEXTURE_MEADOW1,
-                      int border = 4, int border_texture = TRIANGLE_TEXTURE_WATER);
-    static std::unique_ptr<bobMAP> generateMap(int width, int height, MapType type, TriangleTerrainType texture,
-                                               int border, int border_texture);
+    void constructMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath = {});
+    static std::unique_ptr<bobMAP> generateMap(int width = 32, int height = 32, MapType type = MAP_GREENLAND,
+                                               TriangleTerrainType texture = TRIANGLE_TEXTURE_MEADOW1, int border = 4,
+                                               int border_texture = TRIANGLE_TEXTURE_WATER);
+    /// Returns nullptr if the file is missing or damaged
+    static std::unique_ptr<bobMAP> loadMap(const boost::filesystem::path& filepath);
     void destructMap();
     void loadMapPics();
     static void unloadMapPics();
@@ -232,3 +233,6 @@ private:
     void MirrorMapOnYAxis();
     void onLeftMouseDown(const Point32& pos);
 };
+
+/// Returns the terrain of a texture value from the map, or nullptr if the map's landscape has no such terrain.
+const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId);

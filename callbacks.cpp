@@ -93,29 +93,29 @@ void callback::ShowStatus(int Param)
 
     enum
     {
-        WINDOWQUIT,
-        SHOW_SUCCESS,
-        SHOW_FAILURE
+        WINDOWQUIT
     };
 
     switch(Param)
     {
         case INITIALIZING_CALL:
+            // An older message could be hidden behind other windows
             if(WND)
-                break;
+                WND->setWaste();
             WND = global::s2->RegisterWindow(std::make_unique<CWindow>(ShowStatus, WINDOWQUIT, WindowPos::Center,
                                                                        Extent(250, 90), "Status", WINDOW_GREEN1,
                                                                        WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             txt = WND->addText("", Position(26, 20), FontSize::Large, FontColor::Yellow);
             break;
-        case SHOW_SUCCESS:
+        case SHOW_SAVED:
             assert(txt);
-            txt->setText("Operation finished successfully");
+            txt->setText("Map saved!");
             txt->setColor(FontColor::Green);
             break;
-        case SHOW_FAILURE:
+        case SHOW_SAVING_FAILED:
+        case SHOW_LOADING_FAILED:
             assert(txt);
-            txt->setText("Operation failed! :(");
+            txt->setText(Param == SHOW_SAVING_FAILED ? "Saving failed!" : "Loading failed!");
             txt->setColor(FontColor::BrightRed);
             break;
 
@@ -167,7 +167,7 @@ void callback::mainmenu(int Param)
             global::s2->Running = false;
             break;
 
-        case STARTEDITOR: global::s2->enterEditor(""); break;
+        case STARTEDITOR: global::s2->enterEditor(CMap::generateMap()); break;
 
         case LOADMAP: EditorLoadMenu(INITIALIZING_CALL); break;
 
@@ -565,6 +565,14 @@ void callback::EditorLoadMenu(int Param)
         {
             if(curFilename.empty())
                 return;
+            const bfs::path filepath = global::userMapsPath / curFilename;
+            auto newMap = CMap::loadMap(filepath);
+            if(!newMap)
+            {
+                ShowStatus(INITIALIZING_CALL);
+                ShowStatus(SHOW_LOADING_FAILED);
+                break;
+            }
             PleaseWait(INITIALIZING_CALL);
 
             // we have to close the windows and initialize them again to prevent failures
@@ -576,16 +584,10 @@ void callback::EditorLoadMenu(int Param)
             EditorResourceMenu(MAP_QUIT);
             EditorAnimalMenu(MAP_QUIT);
             EditorPlayerMenu(MAP_QUIT);
+            EditorSaveMenu(MAP_QUIT);
+            EditorCreateMenu(MAP_QUIT);
 
-            bfs::path filepath = global::userMapsPath / curFilename;
-            if(!filepath.has_extension())
-                filepath.replace_extension("SWD");
-            if(!bfs::exists(filepath))
-                filepath.replace_extension("WLD");
-            if(!bfs::exists(filepath))
-                filepath.replace_extension("SWD");
-
-            global::s2->enterEditor(filepath);
+            global::s2->enterEditor(std::move(newMap), filepath);
 
             // we need to check which of these windows was active before
             /*
@@ -673,7 +675,7 @@ void callback::EditorSaveMenu(int Param)
             bool result = CFile::save_file(filepath, WLD, MapObj->getMap());
 
             ShowStatus(INITIALIZING_CALL);
-            ShowStatus(result ? 1 : 2);
+            ShowStatus(result ? SHOW_SAVED : SHOW_SAVING_FAILED);
 
             PleaseWait(WINDOW_QUIT_MESSAGE);
             EditorSaveMenu(WINDOWQUIT);
@@ -727,6 +729,7 @@ void callback::EditorQuitMenu(int Param)
             EditorAnimalMenu(MAP_QUIT);
             EditorPlayerMenu(MAP_QUIT);
             EditorCreateMenu(MAP_QUIT);
+            ShowStatus(MAP_QUIT);
             // go to main menu
             mainmenu(INITIALIZING_CALL);
             break;
@@ -2476,10 +2479,12 @@ void callback::EditorCreateMenu(int Param)
             EditorResourceMenu(MAP_QUIT);
             EditorAnimalMenu(MAP_QUIT);
             EditorPlayerMenu(MAP_QUIT);
+            EditorSaveMenu(MAP_QUIT);
+            ShowStatus(MAP_QUIT);
 
             MapObj->destructMap();
-            MapObj->constructMap("", width, height, MapType(LandscapeType), TriangleTerrainType(texture), border,
-                                 border_texture);
+            MapObj->constructMap(CMap::generateMap(width, height, MapType(LandscapeType), TriangleTerrainType(texture),
+                                                   border, border_texture));
 
             // we need to check which of these windows was active before
             /*

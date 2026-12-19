@@ -22,18 +22,6 @@
 static bool sgeLockOff = (sge_Lock_OFF(), true);
 
 namespace {
-const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
-{
-    const Uint8 s2Id = rawTextureId & ~0x40;
-    if(s2Id < map.s2IdToTerrain.size())
-    {
-        const auto idx = map.s2IdToTerrain[s2Id];
-        if(idx)
-            return &global::worldDesc.get(idx);
-    }
-    return nullptr;
-}
-
 /// Returns the position inside the map that shows the same point of the repeated map as `pos`, which may lie up to one
 /// map size outside the map.
 Position wrapIntoMap(const bobMAP& map, Position pos)
@@ -293,9 +281,9 @@ void CSurface::DrawTriangleField(SDL_Surface* display, const DisplayRectangle& d
     if(width < 8 || height < 8)
         return;
 
-    assert(displayRect.left < myMap.width_pixel);
+    assert(displayRect.left < static_cast<int>(myMap.width_pixel));
     assert(displayRect.right > 0);
-    assert(displayRect.top < myMap.height_pixel);
+    assert(displayRect.top < static_cast<int>(myMap.height_pixel));
     assert(displayRect.bottom > 0);
 
     Uint8 maxH = 0;
@@ -356,18 +344,13 @@ enum class BorderPreference
 BorderPreference CalcBorders(const bobMAP& map, Uint8 s2Id1, Uint8 s2Id2, SDL_Rect& borderRect)
 {
     // we have to decide which border to blit, "left or right" or "top or bottom"
-    s2Id1 &= ~(0x40 | 0x80);
-    s2Id2 &= ~(0x40 | 0x80);
-
-    assert(s2Id1 < map.s2IdToTerrain.size());
-    assert(s2Id2 < map.s2IdToTerrain.size());
-
-    DescIdx<TerrainDesc> idxTop = map.s2IdToTerrain[s2Id1];
-    DescIdx<TerrainDesc> idxBottom = map.s2IdToTerrain[s2Id2];
-    if(idxTop == idxBottom)
+    const TerrainDesc* top = getTerrainDesc(map, s2Id1);
+    const TerrainDesc* bottom = getTerrainDesc(map, s2Id2);
+    assert(top && bottom);
+    if(top == bottom)
         return BorderPreference::None;
-    const TerrainDesc& t1 = global::worldDesc.get(idxTop);
-    const TerrainDesc& t2 = global::worldDesc.get(idxBottom);
+    const TerrainDesc& t1 = *top;
+    const TerrainDesc& t2 = *bottom;
     if(t1.edgePriority > t2.edgePriority)
     {
         if(!t1.edgeType)
@@ -618,7 +601,7 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
         // upper2, ..... are for special use in winterland.
         Point16 upper, left, right, upper2, left2, right2;
         auto const texture =
-          TriangleTerrainType((isRSU ? P1.rsuTexture : P2.usdTexture) & ~0x40); // Mask out harbor bit
+          TriangleTerrainType((isRSU ? P1.rsuTexture : P2.usdTexture) & 0x3F); // Mask out the flags, e.g. for harbors
         GetTerrainTextureCoords(type, texture, isRSU, texture_move, upper, left, right, upper2, left2, right2);
 
         // draw the triangle
