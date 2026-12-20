@@ -367,15 +367,17 @@ static void copyTerrain(Uint8& texture, Uint8 sourceTexture)
 
 void CMap::MirrorMapOnXAxis()
 {
-    // Row 0 is its own mirror image, because the map wraps. The middle row keeps its nodes, but the triangles below it
-    // lie in the lower half and are mirrored too.
+    // Assign (objects etc. of) nodes[y] to nodes[height - y].
+    // So the nodes in the middle row and in row 0 are their own mirror images, because the map wraps.
+    // The terrain is turned upside down.
     for(int top = 1, bottom = map->height - 1; top <= bottom; top++, bottom--)
     {
         for(int x = 0; x < map->width; x++)
         {
             MapNode& node = map->getVertex(x, bottom);
             node = map->getVertex(x, top);
-            // The triangles below a mirrored node are the triangles above the original node, turned upside down
+            // Each node stores the two terrain triangles below it.
+            // The triangles below the mirrored node are the flipped triangles above the original node.
             std::array<Point32, 7> topAround;
             calculateVerticesAround(topAround, Position(x, top));
             const MapNode& upperLeft = map->getVertex(topAround[1]);
