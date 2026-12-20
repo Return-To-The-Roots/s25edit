@@ -1287,9 +1287,9 @@ bool CFile::read_bob07(FILE* fp)
     Uint8 count_trans;
 
     // coordinate for zeropoint x (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(shadowArray->nx), fp));
+    CHECK_READ(libendian::le_read_s(&(shadowArray->nx), fp));
     // coordinate for zeropoint y (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(shadowArray->ny), fp));
+    CHECK_READ(libendian::le_read_s(&(shadowArray->ny), fp));
     // skip unknown data (4x 1 Byte)
     fseek(fp, 4, SEEK_CUR);
     // width of picture (2 Bytes)
@@ -1320,9 +1320,9 @@ bool CFile::read_bob07(FILE* fp)
         CHECK_READ(libendian::le_read_us(&starts[y], fp));
 
     // now we are ready to read the picture lines and fill the surface, so lets create one
-    if((shadowArray->surface = makePalSurface(shadowArray->w, shadowArray->h, palActual->colors)) == nullptr)
+    // Use an RGBA surface so alpha values (0x40 shadow, 0x00 transparent) are preserved for blending
+    if((shadowArray->surface = makeRGBSurface(shadowArray->w, shadowArray->h, true)) == nullptr)
         return false;
-    // SDL_setAlpha(shadowArray->surface, SDL_SRCALPHA, 128);
 
     // main loop for reading picture lines
     for(Position pos{0, 0}; pos.y < shadowArray->h; pos.y++)
@@ -1345,14 +1345,9 @@ bool CFile::read_bob07(FILE* fp)
                 CSurface::DrawPixel_RGBA(shadowArray->surface.get(), pos, 0, 0, 0, 0x40);
             }
 
-            // number of transparent pixels to draw now (1 Byte)
+            // number of transparent pixels to skip (surface is zero-initialized / transparent)
             CHECK_READ(libendian::read(&count_trans, 1, fp));
-
-            // loop for drawing the transparent pixels to the surface
-            for(int k = 0; k < count_trans; k++, pos.x++)
-            {
-                CSurface::DrawPixel_RGBA(shadowArray->surface.get(), pos, 0, 0, 0, 0);
-            }
+            pos.x += count_trans;
         }
 
         // the end of line should be 0xFF, otherwise an error has occurred (1 Byte)

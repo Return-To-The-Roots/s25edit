@@ -741,126 +741,227 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
     if(!isRSU)
     {
         int objIdx = 0;
+        int shadowIdx = -1;
         switch(P2.objectInfo)
         {
             // tree
             case 0xC4:
                 if(P2.objectType >= 0x30 && P2.objectType <= 0x37)
                 {
-                    if(P2.objectType + roundCount > 0x37)
-                        objIdx = MAPPIC_TREE_PINE + (P2.objectType - 0x30) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_PINE + (P2.objectType - 0x30) + roundCount;
-
+                    const int frame =
+                      (P2.objectType - 0x30) + ((P2.objectType + roundCount > 0x37) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_PINE + frame;
+                    shadowIdx = MAPPIC_TREE_PINE_SHADOW + frame;
                 } else if(P2.objectType >= 0x70 && P2.objectType <= 0x77)
                 {
-                    if(P2.objectType + roundCount > 0x77)
-                        objIdx = MAPPIC_TREE_BIRCH + (P2.objectType - 0x70) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_BIRCH + (P2.objectType - 0x70) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0x70) + ((P2.objectType + roundCount > 0x77) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_BIRCH + frame;
+                    shadowIdx = MAPPIC_TREE_BIRCH_SHADOW + frame;
                 } else if(P2.objectType >= 0xB0 && P2.objectType <= 0xB7)
                 {
-                    if(P2.objectType + roundCount > 0xB7)
-                        objIdx = MAPPIC_TREE_OAK + (P2.objectType - 0xB0) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_OAK + (P2.objectType - 0xB0) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0xB0) + ((P2.objectType + roundCount > 0xB7) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_OAK + frame;
+                    shadowIdx = MAPPIC_TREE_OAK_SHADOW + frame;
                 } else if(P2.objectType >= 0xF0 && P2.objectType <= 0xF7)
                 {
-                    if(P2.objectType + roundCount > 0xF7)
-                        objIdx = MAPPIC_TREE_PALM1 + (P2.objectType - 0xF0) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_PALM1 + (P2.objectType - 0xF0) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0xF0) + ((P2.objectType + roundCount > 0xF7) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_PALM1 + frame;
+                    shadowIdx = MAPPIC_TREE_PALM1_SHADOW + frame;
                 }
                 break;
             // tree
             case 0xC5:
                 if(P2.objectType >= 0x30 && P2.objectType <= 0x37)
                 {
-                    if(P2.objectType + roundCount > 0x37)
-                        objIdx = MAPPIC_TREE_PALM2 + (P2.objectType - 0x30) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_PALM2 + (P2.objectType - 0x30) + roundCount;
-
+                    const int frame =
+                      (P2.objectType - 0x30) + ((P2.objectType + roundCount > 0x37) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_PALM2 + frame;
+                    shadowIdx = MAPPIC_TREE_PALM2_SHADOW + frame;
                 } else if(P2.objectType >= 0x70 && P2.objectType <= 0x77)
                 {
-                    if(P2.objectType + roundCount > 0x77)
-                        objIdx = MAPPIC_TREE_PINEAPPLE + (P2.objectType - 0x70) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_PINEAPPLE + (P2.objectType - 0x70) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0x70) + ((P2.objectType + roundCount > 0x77) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_PINEAPPLE + frame;
+                    shadowIdx = MAPPIC_TREE_PINEAPPLE_SHADOW + frame;
                 } else if(P2.objectType >= 0xB0 && P2.objectType <= 0xB7)
                 {
-                    if(P2.objectType + roundCount > 0xB7)
-                        objIdx = MAPPIC_TREE_CYPRESS + (P2.objectType - 0xB0) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_CYPRESS + (P2.objectType - 0xB0) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0xB0) + ((P2.objectType + roundCount > 0xB7) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_CYPRESS + frame;
+                    shadowIdx = MAPPIC_TREE_CYPRESS_SHADOW + frame;
                 } else if(P2.objectType >= 0xF0 && P2.objectType <= 0xF7)
                 {
-                    if(P2.objectType + roundCount > 0xF7)
-                        objIdx = MAPPIC_TREE_CHERRY + (P2.objectType - 0xF0) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_CHERRY + (P2.objectType - 0xF0) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0xF0) + ((P2.objectType + roundCount > 0xF7) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_CHERRY + frame;
+                    shadowIdx = MAPPIC_TREE_CHERRY_SHADOW + frame;
                 }
                 break;
             // tree
             case 0xC6:
                 if(P2.objectType >= 0x30 && P2.objectType <= 0x37)
                 {
-                    if(P2.objectType + roundCount > 0x37)
-                        objIdx = MAPPIC_TREE_FIR + (P2.objectType - 0x30) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_FIR + (P2.objectType - 0x30) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0x30) + ((P2.objectType + roundCount > 0x37) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_FIR + frame;
+                    shadowIdx = MAPPIC_TREE_FIR_SHADOW + frame;
                 }
                 break;
             // landscape
             case 0xC8:
                 switch(P2.objectType)
                 {
-                    case 0x00: objIdx = MAPPIC_MUSHROOM1; break;
-                    case 0x01: objIdx = MAPPIC_MUSHROOM2; break;
-                    case 0x02: objIdx = MAPPIC_STONE1; break;
-                    case 0x03: objIdx = MAPPIC_STONE2; break;
-                    case 0x04: objIdx = MAPPIC_STONE3; break;
-                    case 0x05: objIdx = MAPPIC_TREE_TRUNK_DEAD; break;
-                    case 0x06: objIdx = MAPPIC_TREE_DEAD; break;
-                    case 0x07: objIdx = MAPPIC_BONE1; break;
-                    case 0x08: objIdx = MAPPIC_BONE2; break;
-                    case 0x09: objIdx = MAPPIC_FLOWERS; break;
-                    case 0x10: objIdx = MAPPIC_BUSH2; break;
-                    case 0x11: objIdx = MAPPIC_BUSH3; break;
-                    case 0x12: objIdx = MAPPIC_BUSH4; break;
+                    case 0x00:
+                        objIdx = MAPPIC_MUSHROOM1;
+                        shadowIdx = MAPPIC_MUSHROOM1_SHADOW;
+                        break;
+                    case 0x01:
+                        objIdx = MAPPIC_MUSHROOM2;
+                        shadowIdx = MAPPIC_MUSHROOM2_SHADOW;
+                        break;
+                    case 0x02:
+                        objIdx = MAPPIC_STONE1;
+                        shadowIdx = MAPPIC_STONE1_SHADOW;
+                        break;
+                    case 0x03:
+                        objIdx = MAPPIC_STONE2;
+                        shadowIdx = MAPPIC_STONE2_SHADOW;
+                        break;
+                    case 0x04:
+                        objIdx = MAPPIC_STONE3;
+                        shadowIdx = MAPPIC_STONE3_SHADOW;
+                        break;
+                    case 0x05:
+                        objIdx = MAPPIC_TREE_TRUNK_DEAD;
+                        shadowIdx = MAPPIC_TREE_TRUNK_DEAD_SHADOW;
+                        break;
+                    case 0x06:
+                        objIdx = MAPPIC_TREE_DEAD;
+                        shadowIdx = MAPPIC_TREE_DEAD_SHADOW;
+                        break;
+                    case 0x07:
+                        objIdx = MAPPIC_BONE1;
+                        shadowIdx = MAPPIC_BONE1_SHADOW;
+                        break;
+                    case 0x08:
+                        objIdx = MAPPIC_BONE2;
+                        shadowIdx = MAPPIC_BONE2_SHADOW;
+                        break;
+                    case 0x09:
+                        objIdx = MAPPIC_FLOWERS;
+                        shadowIdx = MAPPIC_FLOWERS_SHADOW;
+                        break;
+                    case 0x10:
+                        objIdx = MAPPIC_BUSH2;
+                        shadowIdx = MAPPIC_BUSH2_SHADOW;
+                        break;
+                    case 0x11:
+                        objIdx = MAPPIC_BUSH3;
+                        shadowIdx = MAPPIC_BUSH3_SHADOW;
+                        break;
+                    case 0x12:
+                        objIdx = MAPPIC_BUSH4;
+                        shadowIdx = MAPPIC_BUSH4_SHADOW;
+                        break;
 
-                    case 0x0A: objIdx = MAPPIC_BUSH1; break;
+                    case 0x0A:
+                        objIdx = MAPPIC_BUSH1;
+                        shadowIdx = MAPPIC_BUSH1_SHADOW;
+                        break;
 
-                    case 0x0C: objIdx = MAPPIC_CACTUS1; break;
-                    case 0x0D: objIdx = MAPPIC_CACTUS2; break;
-                    case 0x0E: objIdx = MAPPIC_SHRUB1; break;
-                    case 0x0F: objIdx = MAPPIC_SHRUB2; break;
+                    case 0x0C:
+                        objIdx = MAPPIC_CACTUS1;
+                        shadowIdx = MAPPIC_CACTUS1_SHADOW;
+                        break;
+                    case 0x0D:
+                        objIdx = MAPPIC_CACTUS2;
+                        shadowIdx = MAPPIC_CACTUS2_SHADOW;
+                        break;
+                    case 0x0E:
+                        objIdx = MAPPIC_SHRUB1;
+                        shadowIdx = MAPPIC_SHRUB1_SHADOW;
+                        break;
+                    case 0x0F:
+                        objIdx = MAPPIC_SHRUB2;
+                        shadowIdx = MAPPIC_SHRUB2_SHADOW;
+                        break;
 
-                    case 0x13: objIdx = MAPPIC_SHRUB3; break;
-                    case 0x14: objIdx = MAPPIC_SHRUB4; break;
+                    case 0x13:
+                        objIdx = MAPPIC_SHRUB3;
+                        shadowIdx = MAPPIC_SHRUB3_SHADOW;
+                        break;
+                    case 0x14:
+                        objIdx = MAPPIC_SHRUB4;
+                        shadowIdx = MAPPIC_SHRUB4_SHADOW;
+                        break;
 
-                    case 0x16: objIdx = MAPPIC_DOOR; break;
+                    case 0x16:
+                        objIdx = MAPPIC_DOOR;
+                        shadowIdx = MAPPIC_DOOR_SHADOW;
+                        break;
 
-                    case 0x18: objIdx = MIS1BOBS_STONE1; break;
-                    case 0x19: objIdx = MIS1BOBS_STONE2; break;
-                    case 0x1A: objIdx = MIS1BOBS_STONE3; break;
-                    case 0x1B: objIdx = MIS1BOBS_STONE4; break;
-                    case 0x1C: objIdx = MIS1BOBS_STONE5; break;
-                    case 0x1D: objIdx = MIS1BOBS_STONE6; break;
-                    case 0x1E: objIdx = MIS1BOBS_STONE7; break;
+                    case 0x18:
+                        objIdx = MIS1BOBS_STONE1;
+                        shadowIdx = MIS1BOBS_STONE1_SHADOW;
+                        break;
+                    case 0x19:
+                        objIdx = MIS1BOBS_STONE2;
+                        shadowIdx = MIS1BOBS_STONE2_SHADOW;
+                        break;
+                    case 0x1A:
+                        objIdx = MIS1BOBS_STONE3;
+                        shadowIdx = MIS1BOBS_STONE3_SHADOW;
+                        break;
+                    case 0x1B:
+                        objIdx = MIS1BOBS_STONE4;
+                        shadowIdx = MIS1BOBS_STONE4_SHADOW;
+                        break;
+                    case 0x1C:
+                        objIdx = MIS1BOBS_STONE5;
+                        shadowIdx = MIS1BOBS_STONE5_SHADOW;
+                        break;
+                    case 0x1D:
+                        objIdx = MIS1BOBS_STONE6;
+                        shadowIdx = MIS1BOBS_STONE6_SHADOW;
+                        break;
+                    case 0x1E:
+                        objIdx = MIS1BOBS_STONE7;
+                        shadowIdx = MIS1BOBS_STONE7_SHADOW;
+                        break;
 
-                    case 0x22: objIdx = MAPPIC_MUSHROOM3; break;
+                    case 0x22:
+                        objIdx = MAPPIC_MUSHROOM3;
+                        shadowIdx = MAPPIC_MUSHROOM3_SHADOW;
+                        break;
 
-                    case 0x25: objIdx = MAPPIC_PEBBLE1; break;
-                    case 0x26: objIdx = MAPPIC_PEBBLE2; break;
-                    case 0x27: objIdx = MAPPIC_PEBBLE3; break;
+                    case 0x25:
+                        objIdx = MAPPIC_PEBBLE1;
+                        shadowIdx = MAPPIC_PEBBLE1_SHADOW;
+                        break;
+                    case 0x26:
+                        objIdx = MAPPIC_PEBBLE2;
+                        shadowIdx = MAPPIC_PEBBLE2_SHADOW;
+                        break;
+                    case 0x27:
+                        objIdx = MAPPIC_PEBBLE3;
+                        shadowIdx = MAPPIC_PEBBLE3_SHADOW;
+                        break;
                     default: break;
                 }
                 break;
             // stone
-            case 0xCC: objIdx = MAPPIC_GRANITE_1_1 + (P2.objectType - 0x01); break;
+            case 0xCC:
+                objIdx = MAPPIC_GRANITE_1_1 + (P2.objectType - 0x01);
+                shadowIdx = MAPPIC_GRANITE_1_1_SHADOW + (P2.objectType - 0x01);
+                break;
             // stone
-            case 0xCD: objIdx = MAPPIC_GRANITE_2_1 + (P2.objectType - 0x01); break;
+            case 0xCD:
+                objIdx = MAPPIC_GRANITE_2_1 + (P2.objectType - 0x01);
+                shadowIdx = MAPPIC_GRANITE_2_1_SHADOW + (P2.objectType - 0x01);
+                break;
             // headquarter
             case 0x80: // node2.objectType is the number of the player beginning with 0x00
                        //%7 cause in the original game there are only 7 players and 7 different flags
@@ -869,6 +970,10 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
 
             default: break;
         }
+        // Alpha-blended shadows only work on the 32bpp map surface (not the experimental 8bpp paletted mode)
+        if(shadowIdx >= 0 && display->format->BitsPerPixel == 32)
+            Draw(display, global::shadowArray[shadowIdx].surface, (int)(p2.x - global::shadowArray[shadowIdx].nx),
+                 (int)(p2.y - global::shadowArray[shadowIdx].ny));
         if(objIdx != 0)
             Draw(display, global::bmpArray[objIdx].surface, (int)(p2.x - global::bmpArray[objIdx].nx),
                  (int)(p2.y - global::bmpArray[objIdx].ny));
