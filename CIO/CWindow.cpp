@@ -5,6 +5,7 @@
 
 #include "CWindow.h"
 #include "../CGame.h"
+#include "../CMap.h"
 #include "../Texture.h"
 #include "../globals.h"
 #include "CButton.h"
@@ -231,7 +232,7 @@ void CWindow::setMouseData(SDL_MouseButtonEvent button)
     }
 
     // deliver mouse data to the content objects of the window (if mouse cursor is inside the window)
-    if(isPointInRect(button.x, button.y, Rect(getPos(), getSize())))
+    if(!minimized && isPointInRect(button.x, button.y, Rect(getPos(), getSize())))
     {
         // IMPORTANT: we use the left upper corner of the window as (x,y)=(0,0), so we have to manipulate
         //           the motion-structure before give it to buttons, pictures....: x_absolute - x_window, y_absolute -
@@ -241,8 +242,58 @@ void CWindow::setMouseData(SDL_MouseButtonEvent button)
         CControlContainer::setMouseData(button);
     }
 
+    // A picture is only selected when the mouse button is released over it. Activating the tool of the window when the
+    // button is pressed would show the frame around the previously selected picture until then.
+    if(selectedPicture_ && button.state == SDL_PRESSED)
+        return;
+
     // at least call the callback
     callback_(WINDOW_CLICKED_CALL);
+    // Remember the tool that the callback activated, to know when the selected picture is framed
+    if(const CMap* map = global::s2->getMapObj())
+        selectedTool_ = getActiveTool(*map);
+}
+
+CWindow::ToolId CWindow::getActiveTool(const CMap& map)
+{
+    const int mode = map.getMode();
+    const int toolMode = (mode == EDITOR_MODE_RESOURCE_REDUCE) ? EDITOR_MODE_RESOURCE_RAISE : mode;
+    const bool usesContent2 = (mode == EDITOR_MODE_TREE || mode == EDITOR_MODE_LANDSCAPE);
+    return {toolMode, map.getModeContent(), usesContent2 ? map.getModeContent2() : 0};
+}
+
+void CWindow::initToolPictures(int selectedParam)
+{
+    // Distance between the pictures in the tool menus
+    constexpr Extent cellSize(34, 34);
+    // Leave space for the frame around the selected picture
+    const Position origin(getBorderSizes().left + 1, getBorderSizes().top + 1);
+    for(const auto& picture : getPictures())
+    {
+        const Position center = picture->getPos() + picture->getSize() / 2;
+        picture->setMouseArea(Rect(origin + (center - origin) / cellSize * cellSize, cellSize));
+        if(picture->getClickedParam() == selectedParam)
+            selectedPicture_ = picture.get();
+    }
+    selectedTool_ = getActiveTool(*global::s2->getMapObj());
+}
+
+void CWindow::drawSelection() const
+{
+    const CMap* map = global::s2->getMapObj();
+    if(!selectedPicture_ || !map || getActiveTool(*map) != selectedTool_)
+        return;
+
+    // Thin frame around the area of the picture with the same colors as in the original editor
+    constexpr unsigned colorLeftTop = 0xFFFFFF00;
+    constexpr unsigned colorRightBottom = 0xFFFFDB14;
+    const Rect& area = selectedPicture_->getMouseArea();
+    const Rect frame(pos_ + area.getOrigin() - Position(1, 1), area.getSize() + Extent(2, 2));
+    const Extent size = frame.getSize();
+    drawRect(Rect(frame.left, frame.top, 1, size.y), colorLeftTop);
+    drawRect(Rect(frame.right - 1, frame.top, 1, size.y), colorRightBottom);
+    drawRect(Rect(frame.left, frame.top, size.x, 1), colorLeftTop);
+    drawRect(Rect(frame.left, frame.bottom - 1, size.x, 1), colorRightBottom);
 }
 
 void CWindow::draw(Position /*parentOrigin*/)
@@ -264,6 +315,7 @@ void CWindow::draw(Position /*parentOrigin*/)
             glScissor(contentOrigin.x, viewH - (contentOrigin.y + static_cast<int>(contentSize.y)),
                       static_cast<int>(contentSize.x), static_cast<int>(contentSize.y));
             drawChildren(pos_);
+            drawSelection();
             glDisable(GL_SCISSOR_TEST);
         }
     }
@@ -377,4 +429,7 @@ void CWindow::setInactive()
     {
         textfield->setInactive();
     }
+    // A release outside the window never reaches its pictures
+    for(const auto& picture : getPictures())
+        picture->cancelPress();
 }
