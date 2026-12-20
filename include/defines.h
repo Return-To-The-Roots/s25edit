@@ -89,8 +89,8 @@ enum
 // Structure for Bobtypes 2 (RLE-Bitmaps), 4 (specific Bitmaps), 14 (uncompressed Bitmaps)
 struct bobBMP
 {
-    Uint16 nx;
-    Uint16 ny;
+    Sint16 nx;
+    Sint16 ny;
     Uint16 w;
     Uint16 h;
     Extent16 getSize() const { return {w, h}; }

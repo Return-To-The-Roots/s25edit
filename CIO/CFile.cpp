@@ -986,9 +986,9 @@ bool CFile::read_bob02(FILE* fp)
     Uint8 color_value;
 
     // coordinate for zeropoint x (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->nx), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->nx), fp));
     // coordinate for zeropoint y (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->ny), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->ny), fp));
     // skip unknown data (4x 1 Byte)
     fseek(fp, 4, SEEK_CUR);
     // width of picture (2 Bytes)
@@ -1146,9 +1146,9 @@ bool CFile::read_bob04(FILE* fp, int player_color)
     Uint8 color_value;
 
     // coordinate for zeropoint x (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->nx), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->nx), fp));
     // coordinate for zeropoint y (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->ny), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->ny), fp));
     // skip unknown data (4x 1 Byte)
     fseek(fp, 4, SEEK_CUR);
     // width of picture (2 Bytes)
@@ -1408,9 +1408,9 @@ bool CFile::read_bob14(FILE* fp)
     // jump to first offset after data block
     fseek(fp, length, SEEK_CUR);
     // coordinate for zero point x (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->nx), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->nx), fp));
     // coordinate for zero point y (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->ny), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->ny), fp));
     // width of picture (2 Bytes)
     CHECK_READ(libendian::le_read_us(&(bmpArray->w), fp));
     // heigth of picture (2 Bytes)
