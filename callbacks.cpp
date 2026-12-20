@@ -399,6 +399,10 @@ void callback::EditorHelpMenu(int Param)
             SelectBoxHelp->addOption(
               "Convert map \"on-the-fly\"  (Greenland/Winterworld/Wasteland).................G/W/O");
             SelectBoxHelp->addOption(
+              "Mirror left half onto right half.....................................................................Y");
+            SelectBoxHelp->addOption(
+              "Mirror upper half onto lower half.................................................................X");
+            SelectBoxHelp->addOption(
               "New/Original shadows (experimental)..........................................................P");
             SelectBoxHelp->addOption(
               "Lock/Unlock horizontal movement................................................................F9");
