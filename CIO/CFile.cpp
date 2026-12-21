@@ -360,8 +360,6 @@ bool CFile::read_lbm(FILE* fp, const boost::filesystem::path& filepath)
     Uint8 compression_flag;
     // compression type
     Sint8 ctype;
-    // array for palette colors
-    std::array<SDL_Color, 256> colors;
     // color value for read pixel
     Uint8 color_value;
     // the picture read into this entry of the global picture array
@@ -421,13 +419,7 @@ bool CFile::read_lbm(FILE* fp, const boost::filesystem::path& filepath)
     // must be 768 (RGB = 3 Byte x 256 Colors)
     if(length != 3u * 256u)
         return false;
-    // palette
-    for(auto& color : colors)
-    {
-        CHECK_READ(libendian::read(&color.r, 1, fp));
-        CHECK_READ(libendian::read(&color.g, 1, fp));
-        CHECK_READ(libendian::read(&color.b, 1, fp));
-    }
+    const bobPAL colors = readPaletteData(fp);
 
     /* READ THIRD CHUNK "BODY" */
 

@@ -108,7 +108,7 @@ bool Texture::load(SDL_Surface* surface, bool filterLinear)
     if(!converted)
         return false;
 
-    // Force alpha to opaque (LBM palette entries often have alpha=0)
+    // Force alpha to opaque
     SDL_LockSurface(converted);
     for(int y = 0; y < converted->h; y++)
     {
