@@ -740,75 +740,65 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
     // blit objects
     if(!isRSU)
     {
-        int objIdx = 0;
+        int objIdx = -1;
+        int shadowIdx = -1;
         switch(P2.objectInfo)
         {
             // tree
             case 0xC4:
                 if(P2.objectType >= 0x30 && P2.objectType <= 0x37)
                 {
-                    if(P2.objectType + roundCount > 0x37)
-                        objIdx = MAPPIC_TREE_PINE + (P2.objectType - 0x30) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_PINE + (P2.objectType - 0x30) + roundCount;
-
+                    const int frame =
+                      (P2.objectType - 0x30) + ((P2.objectType + roundCount > 0x37) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_PINE + frame;
                 } else if(P2.objectType >= 0x70 && P2.objectType <= 0x77)
                 {
-                    if(P2.objectType + roundCount > 0x77)
-                        objIdx = MAPPIC_TREE_BIRCH + (P2.objectType - 0x70) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_BIRCH + (P2.objectType - 0x70) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0x70) + ((P2.objectType + roundCount > 0x77) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_BIRCH + frame;
                 } else if(P2.objectType >= 0xB0 && P2.objectType <= 0xB7)
                 {
-                    if(P2.objectType + roundCount > 0xB7)
-                        objIdx = MAPPIC_TREE_OAK + (P2.objectType - 0xB0) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_OAK + (P2.objectType - 0xB0) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0xB0) + ((P2.objectType + roundCount > 0xB7) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_OAK + frame;
                 } else if(P2.objectType >= 0xF0 && P2.objectType <= 0xF7)
                 {
-                    if(P2.objectType + roundCount > 0xF7)
-                        objIdx = MAPPIC_TREE_PALM1 + (P2.objectType - 0xF0) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_PALM1 + (P2.objectType - 0xF0) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0xF0) + ((P2.objectType + roundCount > 0xF7) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_PALM1 + frame;
                 }
                 break;
             // tree
             case 0xC5:
                 if(P2.objectType >= 0x30 && P2.objectType <= 0x37)
                 {
-                    if(P2.objectType + roundCount > 0x37)
-                        objIdx = MAPPIC_TREE_PALM2 + (P2.objectType - 0x30) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_PALM2 + (P2.objectType - 0x30) + roundCount;
-
+                    const int frame =
+                      (P2.objectType - 0x30) + ((P2.objectType + roundCount > 0x37) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_PALM2 + frame;
                 } else if(P2.objectType >= 0x70 && P2.objectType <= 0x77)
                 {
-                    if(P2.objectType + roundCount > 0x77)
-                        objIdx = MAPPIC_TREE_PINEAPPLE + (P2.objectType - 0x70) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_PINEAPPLE + (P2.objectType - 0x70) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0x70) + ((P2.objectType + roundCount > 0x77) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_PINEAPPLE + frame;
                 } else if(P2.objectType >= 0xB0 && P2.objectType <= 0xB7)
                 {
-                    if(P2.objectType + roundCount > 0xB7)
-                        objIdx = MAPPIC_TREE_CYPRESS + (P2.objectType - 0xB0) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_CYPRESS + (P2.objectType - 0xB0) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0xB0) + ((P2.objectType + roundCount > 0xB7) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_CYPRESS + frame;
                 } else if(P2.objectType >= 0xF0 && P2.objectType <= 0xF7)
                 {
-                    if(P2.objectType + roundCount > 0xF7)
-                        objIdx = MAPPIC_TREE_CHERRY + (P2.objectType - 0xF0) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_CHERRY + (P2.objectType - 0xF0) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0xF0) + ((P2.objectType + roundCount > 0xF7) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_CHERRY + frame;
                 }
                 break;
             // tree
             case 0xC6:
                 if(P2.objectType >= 0x30 && P2.objectType <= 0x37)
                 {
-                    if(P2.objectType + roundCount > 0x37)
-                        objIdx = MAPPIC_TREE_FIR + (P2.objectType - 0x30) + (roundCount - 7);
-                    else
-                        objIdx = MAPPIC_TREE_FIR + (P2.objectType - 0x30) + roundCount;
+                    const int frame =
+                      (P2.objectType - 0x30) + ((P2.objectType + roundCount > 0x37) ? (roundCount - 7) : roundCount);
+                    objIdx = MAPPIC_TREE_FIR + frame;
                 }
                 break;
             // landscape
@@ -825,11 +815,10 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
                     case 0x07: objIdx = MAPPIC_BONE1; break;
                     case 0x08: objIdx = MAPPIC_BONE2; break;
                     case 0x09: objIdx = MAPPIC_FLOWERS; break;
+                    case 0x0A: objIdx = MAPPIC_BUSH1; break;
                     case 0x10: objIdx = MAPPIC_BUSH2; break;
                     case 0x11: objIdx = MAPPIC_BUSH3; break;
                     case 0x12: objIdx = MAPPIC_BUSH4; break;
-
-                    case 0x0A: objIdx = MAPPIC_BUSH1; break;
 
                     case 0x0C: objIdx = MAPPIC_CACTUS1; break;
                     case 0x0D: objIdx = MAPPIC_CACTUS2; break;
@@ -839,21 +828,57 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
                     case 0x13: objIdx = MAPPIC_SHRUB3; break;
                     case 0x14: objIdx = MAPPIC_SHRUB4; break;
 
-                    case 0x16: objIdx = MAPPIC_DOOR; break;
+                    case 0x16:
+                        objIdx = MAPPIC_DOOR;
+                        shadowIdx = MAPPIC_DOOR_SHADOW;
+                        break;
 
-                    case 0x18: objIdx = MIS1BOBS_STONE1; break;
-                    case 0x19: objIdx = MIS1BOBS_STONE2; break;
-                    case 0x1A: objIdx = MIS1BOBS_STONE3; break;
-                    case 0x1B: objIdx = MIS1BOBS_STONE4; break;
-                    case 0x1C: objIdx = MIS1BOBS_STONE5; break;
-                    case 0x1D: objIdx = MIS1BOBS_STONE6; break;
-                    case 0x1E: objIdx = MIS1BOBS_STONE7; break;
+                    case 0x18:
+                        objIdx = MIS1BOBS_STONE1;
+                        shadowIdx = MIS1BOBS_STONE1_SHADOW;
+                        break;
+                    case 0x19:
+                        objIdx = MIS1BOBS_STONE2;
+                        shadowIdx = MIS1BOBS_STONE2_SHADOW;
+                        break;
+                    case 0x1A:
+                        objIdx = MIS1BOBS_STONE3;
+                        shadowIdx = MIS1BOBS_STONE3_SHADOW;
+                        break;
+                    case 0x1B:
+                        objIdx = MIS1BOBS_STONE4;
+                        shadowIdx = MIS1BOBS_STONE4_SHADOW;
+                        break;
+                    case 0x1C:
+                        objIdx = MIS1BOBS_STONE5;
+                        shadowIdx = MIS1BOBS_STONE5_SHADOW;
+                        break;
+                    case 0x1D:
+                        objIdx = MIS1BOBS_STONE6;
+                        shadowIdx = MIS1BOBS_STONE6_SHADOW;
+                        break;
+                    case 0x1E:
+                        objIdx = MIS1BOBS_STONE7;
+                        shadowIdx = MIS1BOBS_STONE7_SHADOW;
+                        break;
 
-                    case 0x22: objIdx = MAPPIC_MUSHROOM3; break;
+                    case 0x22:
+                        objIdx = MAPPIC_MUSHROOM3;
+                        shadowIdx = MAPPIC_MUSHROOM3_SHADOW;
+                        break;
 
-                    case 0x25: objIdx = MAPPIC_PEBBLE1; break;
-                    case 0x26: objIdx = MAPPIC_PEBBLE2; break;
-                    case 0x27: objIdx = MAPPIC_PEBBLE3; break;
+                    case 0x25:
+                        objIdx = MAPPIC_PEBBLE1;
+                        shadowIdx = MAPPIC_PEBBLE1_SHADOW;
+                        break;
+                    case 0x26:
+                        objIdx = MAPPIC_PEBBLE2;
+                        shadowIdx = MAPPIC_PEBBLE2_SHADOW;
+                        break;
+                    case 0x27:
+                        objIdx = MAPPIC_PEBBLE3;
+                        shadowIdx = MAPPIC_PEBBLE3_SHADOW;
+                        break;
                     default: break;
                 }
                 break;
@@ -869,9 +894,19 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
 
             default: break;
         }
-        if(objIdx != 0)
-            Draw(display, global::bmpArray[objIdx].surface, (int)(p2.x - global::bmpArray[objIdx].nx),
-                 (int)(p2.y - global::bmpArray[objIdx].ny));
+        // Alpha-blended shadows only work on the 32bpp map surface (not the experimental 8bpp paletted mode)
+        if(objIdx >= 0)
+        {
+            if(shadowIdx < 0 && objIdx >= MAPPIC_FIRST_ENV)
+                shadowIdx = objIdx - MAPPIC_FIRST_ENV + MAPPIC_FIRST_ENV_SHADOW;
+            if(shadowIdx >= 0 && display->format->BitsPerPixel == 32)
+            {
+                auto& shadow = global::shadowArray.at(shadowIdx);
+                Draw(display, shadow.surface, (int)(p2.x - shadow.nx), (int)(p2.y - shadow.ny));
+            }
+            auto& bmp = global::bmpArray.at(objIdx);
+            Draw(display, bmp.surface, (int)(p2.x - bmp.nx), (int)(p2.y - bmp.ny));
+        }
     }
 
     // blit resources

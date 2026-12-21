@@ -18,6 +18,7 @@
 //-V:ftell:303
 
 bobBMP* CFile::bmpArray = nullptr;
+bobSHADOW* CFile::shadowArray = nullptr;
 bobPAL* CFile::palArray = nullptr;
 bobPAL* CFile::palActual = nullptr;
 bool CFile::loadPAL = false;
@@ -32,6 +33,7 @@ bool CFile::loadPAL = false;
 void CFile::init()
 {
     bmpArray = global::bmpArray.data();
+    shadowArray = global::shadowArray.data();
     palArray = global::palArray.data();
     palActual = global::palArray.data();
     loadPAL = false;
@@ -41,7 +43,7 @@ void* CFile::open_file(const boost::filesystem::path& filepath, char filetype, b
 {
     void* return_value = nullptr;
 
-    if(filepath.empty() || !bmpArray || !palArray || !palActual)
+    if(filepath.empty() || !bmpArray || !shadowArray || !palArray || !palActual)
         return nullptr;
     s25util::file_handle fh(boost::nowide::fopen(filepath.string().c_str(), "rb"));
     if(!fh)
@@ -165,9 +167,8 @@ bool CFile::read_lst(FILE* fp)
                 break;
 
             case BOBTYPE07:
-                // Shadow of a picture. Skipped because the editor does not draw shadows.
-                // TODO: Read and draw the shadows
-                skip_bob07(fp);
+                if(!read_bob07(fp))
+                    return false;
                 break;
 
             case BOBTYPE14:
@@ -259,6 +260,11 @@ bool CFile::open_idx(const boost::filesystem::path& filepath)
 
             case BOBTYPE05:
                 if(!read_bob05(*fh_dat))
+                    return false;
+                break;
+
+            case BOBTYPE07:
+                if(!read_bob07(*fh_dat))
                     return false;
                 break;
 
@@ -980,9 +986,9 @@ bool CFile::read_bob02(FILE* fp)
     Uint8 color_value;
 
     // coordinate for zeropoint x (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->nx), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->nx), fp));
     // coordinate for zeropoint y (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->ny), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->ny), fp));
     // skip unknown data (4x 1 Byte)
     fseek(fp, 4, SEEK_CUR);
     // width of picture (2 Bytes)
@@ -1140,9 +1146,9 @@ bool CFile::read_bob04(FILE* fp, int player_color)
     Uint8 color_value;
 
     // coordinate for zeropoint x (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->nx), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->nx), fp));
     // coordinate for zeropoint y (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->ny), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->ny), fp));
     // skip unknown data (4x 1 Byte)
     fseek(fp, 4, SEEK_CUR);
     // width of picture (2 Bytes)
@@ -1261,14 +1267,123 @@ bool CFile::read_bob05(FILE* fp)
     return true;
 }
 
-void CFile::skip_bob07(FILE* fp)
+bool CFile::read_bob07(FILE* fp)
 {
-    // zeropoint x and y, unknown data, width and height, unknown data
-    constexpr long headerSize = 2 * 2 + 4 + 2 * 2 + 2;
-    fseek(fp, headerSize, SEEK_CUR);
-    Uint32 dataLength;
-    CHECK_READ(libendian::le_read_ui(&dataLength, fp));
-    fseek(fp, dataLength, SEEK_CUR);
+    // length of data block
+    Uint32 length;
+    // offset of next entry in file
+    Uint32 next_entry;
+    // endmark - to test, if a data block has correctly read
+    Uint8 endmark;
+
+    // Pic-Data
+    // start adresses of picture lines in the file (offsets)
+    Uint16* starts;
+    // starting point for start adresses (starting_point + starts[i] = beginning of i. picture line)
+    Uint32 starting_point;
+    // number of half-transparent black pixels in data block
+    Uint8 count_black;
+    // number of transparent pixels
+    Uint8 count_trans;
+
+    // coordinate for zeropoint x (2 Bytes)
+    CHECK_READ(libendian::le_read_s(&(shadowArray->nx), fp));
+    // coordinate for zeropoint y (2 Bytes)
+    CHECK_READ(libendian::le_read_s(&(shadowArray->ny), fp));
+    // skip unknown data (4x 1 Byte)
+    fseek(fp, 4, SEEK_CUR);
+    // width of picture (2 Bytes)
+    CHECK_READ(libendian::le_read_us(&(shadowArray->w), fp));
+    // heigth of picture (2 Bytes)
+    CHECK_READ(libendian::le_read_us(&(shadowArray->h), fp));
+    // skip unknown data (1x 2 Bytes)
+    fseek(fp, 2, SEEK_CUR);
+    // length of datablock (1x 4 Bytes)
+    CHECK_READ(libendian::le_read_ui(&length, fp));
+    // fp points now ON the first start adress, so "actual position + length = first offset of next entry in the file"
+    starting_point = ftell(fp);
+    next_entry = starting_point + length;
+
+    // if we only want to read a palette at the moment (loadPAL == 1) so skip this and set the filepointer to the next
+    // entry
+    if(loadPAL)
+    {
+        fseek(fp, (long int)next_entry, SEEK_SET);
+        return true;
+    }
+
+    // array for start addresses of picture lines
+    starts = new Uint16[shadowArray->h];
+
+    // read start addresses
+    for(int y = 0; y < shadowArray->h; y++)
+        CHECK_READ(libendian::le_read_us(&starts[y], fp));
+
+    // now we are ready to read the picture lines and fill the surface, so lets create one
+    // Use an RGBA surface so alpha values (0x40 shadow, 0x00 transparent) are preserved for blending
+    if((shadowArray->surface = makeRGBSurface(shadowArray->w, shadowArray->h, true)) == nullptr)
+        return false;
+
+    // main loop for reading picture lines
+    for(Position pos{0, 0}; pos.y < shadowArray->h; pos.y++)
+    {
+        // set fp to the needed offset (where the picture line starts)
+        fseek(fp, starting_point + (Uint32)starts[pos.y], SEEK_SET);
+
+        // loop for reading pixels of the actual picture line
+        //(cause of a kind of RLE-Compression we cannot read the pixels sequentially)
+        //'x' will be incremented WITHIN the loop
+        for(pos.x = 0; pos.x < shadowArray->w;)
+        {
+            // number of half-transparent black (alpha value = 0x40) pixels (1 Byte)
+            CHECK_READ(libendian::read(&count_black, 1, fp));
+
+            // loop for drawing the black pixels to the surface
+            for(int k = 0; k < count_black; k++, pos.x++)
+            {
+                // draw
+                CSurface::DrawPixel_RGBA(shadowArray->surface.get(), pos, 0, 0, 0, 0x40);
+            }
+
+            // number of transparent pixels to skip (surface is zero-initialized / transparent)
+            CHECK_READ(libendian::read(&count_trans, 1, fp));
+            pos.x += count_trans;
+        }
+
+        // the end of line should be 0xFF, otherwise an error has occurred (1 Byte)
+        CHECK_READ(libendian::read(&endmark, 1, fp));
+        if(endmark != 0xFF)
+            return false;
+    }
+
+    // at the end of the block (after the last line) there should be another 0xFF, otherwise an error has occurred (1
+    // Byte)
+    CHECK_READ(libendian::read(&endmark, 1, fp));
+    if(endmark != 0xFF)
+        return false;
+
+    // we are finished, the surface is filled
+    // fp should now point to the first offset of the next entry, this is the last check if this is REALLY the RIGHT
+    // position
+    if(ftell(fp) != (long int)next_entry)
+    {
+        fseek(fp, (long int)next_entry, SEEK_SET);
+        return false;
+    }
+
+    /**FOLLOWING COMMENTS ARE ABSOLUTLY TEMPORARY, UNTIL I KNOW HOW TO HANDLE SHADOWS WITH ALPHA-BLENDING AND THEN
+     *BLITTING
+     ***---THIS CODE IS NOT USEFUL.**/
+    // We have to blit picture and shadow together and because of transparency we need to set the colorkey
+    // SDL_SetColorKey(shadowArray->surface, SDL_SRCCOLORKEY, SDL_MapRGBA(shadowArray->surface->format, 0, 0, 0, 0));
+    // SDL_BlitSurface(shadowArray->surface, nullptr, (shadowArray-1)->surface, nullptr);
+    // SDL_FreeSurface(shadowArray->surface);
+    // increment shadowArray
+    shadowArray++;
+
+    delete[] starts;
+
+    return true;
 }
 
 bool CFile::read_bob14(FILE* fp)
@@ -1293,9 +1408,9 @@ bool CFile::read_bob14(FILE* fp)
     // jump to first offset after data block
     fseek(fp, length, SEEK_CUR);
     // coordinate for zero point x (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->nx), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->nx), fp));
     // coordinate for zero point y (2 Bytes)
-    CHECK_READ(libendian::le_read_us(&(bmpArray->ny), fp));
+    CHECK_READ(libendian::le_read_s(&(bmpArray->ny), fp));
     // width of picture (2 Bytes)
     CHECK_READ(libendian::le_read_us(&(bmpArray->w), fp));
     // heigth of picture (2 Bytes)

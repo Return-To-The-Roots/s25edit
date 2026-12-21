@@ -491,6 +491,11 @@ void CMap::unloadMapPics()
     }
     // set back bmpArray-pointer, cause MAP0x.LST is no longer needed
     CFile::set_bmpArray(&global::bmpArray[MAPPIC_ARROWCROSS_YELLOW]);
+    for(int i = MAPPIC_FIRST_SHADOW; i < MAXBOBSHADOW; i++)
+    {
+        global::shadowArray[i].surface.reset();
+    }
+    CFile::set_shadowArray(&global::shadowArray[MAPPIC_FIRST_SHADOW]);
     // set back palArray-pointer, cause PALx.BBM is no longer needed
     CFile::set_palActual(&global::palArray[PAL_IO]);
     CFile::set_palArray(&global::palArray[PAL_IO + 1]);
