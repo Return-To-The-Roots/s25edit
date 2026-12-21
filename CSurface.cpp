@@ -28,6 +28,14 @@ Position wrapIntoMap(const bobMAP& map, Position pos)
 {
     return Position((pos.x + map.width) % map.width, (pos.y + map.height) % map.height);
 }
+
+/// Frame of a swaying tree. A tree sways at one of six speeds depending on its position, so neighboring trees don't
+/// move in sync.
+unsigned getTreeFrame(const MapNode& node, unsigned treeType)
+{
+    const unsigned duration = 630 * (7 - node.VertexX % 2) / (3 + node.VertexY % 3); // in ms, for all 8 frames
+    return CSurface::GetAnimationFrame(8, duration, node.VertexX * node.VertexY * 10 * treeType);
+}
 } // namespace
 
 namespace {
@@ -239,6 +247,11 @@ void CSurface::DrawPixel_RGB(SDL_Surface* screen, Position pos, Uint8 R, Uint8 G
 void CSurface::DrawPixel_RGBA(SDL_Surface* screen, Position pos, Uint8 R, Uint8 G, Uint8 B, Uint8 A)
 {
     DrawPixel_Color(screen, pos, SDL_MapRGBA(screen->format, R, G, B, A));
+}
+
+unsigned CSurface::GetAnimationFrame(unsigned frameCount, unsigned duration, unsigned offset)
+{
+    return (SDL_GetTicks() % duration * frameCount / duration + offset) % frameCount;
 }
 
 Uint32 CSurface::GetPixel(SDL_Surface* surface, Position pos)
@@ -546,7 +559,7 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
     if(!GetAdjustedPoints(displayRect, drawTextures ? 0 : objectMarginPx, p1, p2, p3))
         return;
 
-    // for moving water, lava, objects and so on
+    // for moving water and lava
     // This is very tricky: there are ice floes in the winterland and the water under this floes is moving.
     // I don't know how this works in original settlers 2 but i solved it this way:
     // i texture the triangle with normal water and then draw the floe over it. To Extract the floe
@@ -554,17 +567,7 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
     // I wrote a special SGE-Function that uses these color keys and ignores them in the Surf_Tileset.
     static std::array<Uint32, 5> colorkeys = {14191, 14195, 13167, 13159, 11119};
     static int texture_move = 0;
-    static int roundCount = 0;
-    static Uint32 roundTimeObjects = SDL_GetTicks();
     static Uint32 roundTimeTextures = SDL_GetTicks();
-    if(SDL_GetTicks() - roundTimeObjects > 30)
-    {
-        roundTimeObjects = SDL_GetTicks();
-        if(roundCount >= 7)
-            roundCount = 0;
-        else
-            roundCount++;
-    }
     if(SDL_GetTicks() - roundTimeTextures > 170)
     {
         roundTimeTextures = SDL_GetTicks();
@@ -747,59 +750,29 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
             // tree
             case 0xC4:
                 if(P2.objectType >= 0x30 && P2.objectType <= 0x37)
-                {
-                    const int frame =
-                      (P2.objectType - 0x30) + ((P2.objectType + roundCount > 0x37) ? (roundCount - 7) : roundCount);
-                    objIdx = MAPPIC_TREE_PINE + frame;
-                } else if(P2.objectType >= 0x70 && P2.objectType <= 0x77)
-                {
-                    const int frame =
-                      (P2.objectType - 0x70) + ((P2.objectType + roundCount > 0x77) ? (roundCount - 7) : roundCount);
-                    objIdx = MAPPIC_TREE_BIRCH + frame;
-                } else if(P2.objectType >= 0xB0 && P2.objectType <= 0xB7)
-                {
-                    const int frame =
-                      (P2.objectType - 0xB0) + ((P2.objectType + roundCount > 0xB7) ? (roundCount - 7) : roundCount);
-                    objIdx = MAPPIC_TREE_OAK + frame;
-                } else if(P2.objectType >= 0xF0 && P2.objectType <= 0xF7)
-                {
-                    const int frame =
-                      (P2.objectType - 0xF0) + ((P2.objectType + roundCount > 0xF7) ? (roundCount - 7) : roundCount);
-                    objIdx = MAPPIC_TREE_PALM1 + frame;
-                }
+                    objIdx = MAPPIC_TREE_PINE + getTreeFrame(P2, 0);
+                else if(P2.objectType >= 0x70 && P2.objectType <= 0x77)
+                    objIdx = MAPPIC_TREE_BIRCH + getTreeFrame(P2, 1);
+                else if(P2.objectType >= 0xB0 && P2.objectType <= 0xB7)
+                    objIdx = MAPPIC_TREE_OAK + getTreeFrame(P2, 2);
+                else if(P2.objectType >= 0xF0 && P2.objectType <= 0xF7)
+                    objIdx = MAPPIC_TREE_PALM1 + getTreeFrame(P2, 3);
                 break;
             // tree
             case 0xC5:
                 if(P2.objectType >= 0x30 && P2.objectType <= 0x37)
-                {
-                    const int frame =
-                      (P2.objectType - 0x30) + ((P2.objectType + roundCount > 0x37) ? (roundCount - 7) : roundCount);
-                    objIdx = MAPPIC_TREE_PALM2 + frame;
-                } else if(P2.objectType >= 0x70 && P2.objectType <= 0x77)
-                {
-                    const int frame =
-                      (P2.objectType - 0x70) + ((P2.objectType + roundCount > 0x77) ? (roundCount - 7) : roundCount);
-                    objIdx = MAPPIC_TREE_PINEAPPLE + frame;
-                } else if(P2.objectType >= 0xB0 && P2.objectType <= 0xB7)
-                {
-                    const int frame =
-                      (P2.objectType - 0xB0) + ((P2.objectType + roundCount > 0xB7) ? (roundCount - 7) : roundCount);
-                    objIdx = MAPPIC_TREE_CYPRESS + frame;
-                } else if(P2.objectType >= 0xF0 && P2.objectType <= 0xF7)
-                {
-                    const int frame =
-                      (P2.objectType - 0xF0) + ((P2.objectType + roundCount > 0xF7) ? (roundCount - 7) : roundCount);
-                    objIdx = MAPPIC_TREE_CHERRY + frame;
-                }
+                    objIdx = MAPPIC_TREE_PALM2 + getTreeFrame(P2, 4);
+                else if(P2.objectType >= 0x70 && P2.objectType <= 0x77)
+                    objIdx = MAPPIC_TREE_PINEAPPLE + getTreeFrame(P2, 5);
+                else if(P2.objectType >= 0xB0 && P2.objectType <= 0xB7)
+                    objIdx = MAPPIC_TREE_CYPRESS + getTreeFrame(P2, 6);
+                else if(P2.objectType >= 0xF0 && P2.objectType <= 0xF7)
+                    objIdx = MAPPIC_TREE_CHERRY + getTreeFrame(P2, 7);
                 break;
             // tree
             case 0xC6:
                 if(P2.objectType >= 0x30 && P2.objectType <= 0x37)
-                {
-                    const int frame =
-                      (P2.objectType - 0x30) + ((P2.objectType + roundCount > 0x37) ? (roundCount - 7) : roundCount);
-                    objIdx = MAPPIC_TREE_FIR + frame;
-                }
+                    objIdx = MAPPIC_TREE_FIR + getTreeFrame(P2, 8);
                 break;
             // landscape
             case 0xC8:

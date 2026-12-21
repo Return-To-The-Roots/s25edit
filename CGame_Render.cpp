@@ -47,7 +47,7 @@ static void animateGates()
     constexpr SDL_Color dark{167, 59, 11, 255}, medium{191, 103, 7, 255}, bright{215, 159, 0, 255};
     constexpr std::array<SDL_Color, 7> glow = {dark, medium, bright, medium, dark, medium, bright};
     constexpr unsigned duration = 787; // in ms, for all 4 steps
-    const unsigned step = SDL_GetTicks() % duration * 4 / duration;
+    const unsigned step = CSurface::GetAnimationFrame(4, duration);
 
     for(const int gate : {MAPPIC_GATE, MAPPIC_GATE_OPEN})
     {
