@@ -28,11 +28,12 @@ private:
     static bool initialized;
 
 public:
-    // Access Methods
+    // Set write indices, allows one-past-end, ie. size()
     static void setBmpWriteIdx(std::size_t idx);
     static void setShadowWriteIdx(std::size_t idx);
-    static void setPalActualIdx(std::size_t idx);
     static void setPalWriteIdx(std::size_t idx);
+    // Set used palettes
+    static void setPalActualIdx(std::size_t idx);
     static void setPalToLastLoaded() { setPalActualIdx((palWriteIdx > 0) ? palWriteIdx - 1 : 0); }
     static void setPalToNextEmpty();
 

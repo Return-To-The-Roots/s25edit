@@ -1018,7 +1018,8 @@ enum
     // END: /DATA/MIS*BOBS.LST
 
     // BEGIN: /DATA/MAP00.LST (ONLY IF A MAP IS ACTIVE)
-    MAPPIC_ARROWCROSS_YELLOW,
+    MAPPIC_FIRST,
+    MAPPIC_ARROWCROSS_YELLOW = MAPPIC_FIRST,
     MAPPIC_CIRCLE_YELLOW,
     MAPPIC_ARROWCROSS_RED,
     MAPPIC_ARROWCROSS_ORANGE,
@@ -1104,8 +1105,10 @@ enum
     MAPPIC_SNOWMAN,
     MAPPIC_DOOR,
     // some pictures missing here
-    MAPPIC_LAST_ENTRY = 1432 + 2070
+    MAPPIC_LAST_ENTRY = MAPPIC_FIRST + 814,
     // END: /DATA/MAP00.LST
+    // number of picture slots
+    MAXBOBBMP
 };
 
 // enumeration for BobtypeSHADOW (shadows for the pics)
@@ -1193,8 +1196,12 @@ enum
     MAPPIC_SHRUB6_SHADOW,
     MAPPIC_SHRUB7_SHADOW,
     MAPPIC_SNOWMAN_SHADOW,
-    MAPPIC_DOOR_SHADOW
-    // END: /DATA/MAP0x.LST
+    MAPPIC_DOOR_SHADOW,
+    // END: /DATA/MAP00.LST
+    // extra shadows in MAP01/MAP02.LST
+    MAPPIC_END_EXTRA_SHADOWS = MAPPIC_DOOR_SHADOW + 182,
+    // number of shadow slots
+    MAXBOBSHADOW
 };
 
 // enumeration for BobtypePAL (palettes for the pics)
@@ -1276,12 +1283,6 @@ enum
 
 // maximum range for the cursor in editor mode (user can increase or decrease by pressing '+' or '-') --> Must be >= 0.
 constexpr auto MAX_CHANGE_SECTION = 10;
-
-// maximum values for global arrays
-// maximum pics
-constexpr auto MAXBOBBMP = 5000;
-// maximum shadows
-constexpr auto MAXBOBSHADOW = 5000;
 
 // maximum players for a map
 constexpr auto MAXPLAYERS = 16;

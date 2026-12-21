@@ -42,7 +42,7 @@ void CFile::init()
 
     // pre-grow the arrays for the pictures and shadows loaded at startup,
     // the slots for the map pictures (added by CMap::loadMapPics) do not exist yet
-    global::bmpArray.resize(MAPPIC_ARROWCROSS_YELLOW);
+    global::bmpArray.resize(MAPPIC_FIRST);
     global::shadowArray.resize(MAPPIC_FIRST_SHADOW);
 }
 

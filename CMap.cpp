@@ -453,9 +453,9 @@ void CMap::loadMapPics()
     }
     // make sure the slots for the map pictures and shadows exist (they are destroyed by unloadMapPics)
     // and set the write indices to the first map-pic slots
-    global::bmpArray.resize(MAPPIC_LAST_ENTRY + 1);
-    global::shadowArray.resize(MAPPIC_DOOR_SHADOW + 1);
-    CFile::setBmpWriteIdx(MAPPIC_ARROWCROSS_YELLOW);
+    global::bmpArray.resize(global::bmpArray.capacity());
+    global::shadowArray.resize(global::shadowArray.capacity());
+    CFile::setBmpWriteIdx(MAPPIC_FIRST);
     CFile::setShadowWriteIdx(MAPPIC_FIRST_SHADOW);
     CFile::setPalWriteIdx(PAL_MAPxx);
     // load only the palette at this time from MAP0x.LST
@@ -485,10 +485,10 @@ void CMap::loadMapPics()
 void CMap::unloadMapPics()
 {
     // shrink the arrays, this destroys the map pictures and shadows including their surfaces
-    global::bmpArray.resize(MAPPIC_ARROWCROSS_YELLOW);
+    // Also reset the write indices, to keep them in bounds
+    global::bmpArray.resize(MAPPIC_FIRST);
+    CFile::setBmpWriteIdx(MAPPIC_FIRST);
     global::shadowArray.resize(MAPPIC_FIRST_SHADOW);
-    // set back the write indices, cause MAP0x.LST is no longer needed
-    CFile::setBmpWriteIdx(MAPPIC_ARROWCROSS_YELLOW);
     CFile::setShadowWriteIdx(MAPPIC_FIRST_SHADOW);
     // set back the palette, cause PALx.BBM is no longer needed
     CFile::setPalActualIdx(PAL_IO);
