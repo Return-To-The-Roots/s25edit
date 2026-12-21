@@ -451,7 +451,13 @@ void CMap::loadMapPics()
             palFile = "GFX/PALETTE/PAL5.BBM";
             break;
     }
-    CFile::set_palArray(&global::palArray[PAL_MAPxx]);
+    // make sure the slots for the map pictures and shadows exist (they are destroyed by unloadMapPics)
+    // and set the write indices to the first map-pic slots
+    global::bmpArray.resize(MAPPIC_LAST_ENTRY + 1);
+    global::shadowArray.resize(MAPPIC_DOOR_SHADOW + 1);
+    CFile::setBmpWriteIdx(MAPPIC_ARROWCROSS_YELLOW);
+    CFile::setShadowWriteIdx(MAPPIC_FIRST_SHADOW);
+    CFile::setPalWriteIdx(PAL_MAPxx);
     // load only the palette at this time from MAP0x.LST
     std::cout << "\nLoading palette from file: " << picFile << "...";
     if(!CFile::open_file(global::gameDataFilePath / picFile, LST, true))
@@ -459,22 +465,15 @@ void CMap::loadMapPics()
         std::cout << "failure";
     }
     // set the right palette
-    CFile::set_palActual(CFile::get_palArray() - 1);
+    CFile::setPalToLastLoaded();
     std::cout << "\nLoading file: " << picFile << "...";
     if(!CFile::open_file(global::gameDataFilePath / picFile, LST))
     {
         std::cout << "failure";
     }
     // set back palette
-    // CFile::set_palActual(CFile::get_palArray());
-    // std::cout << "\nLoading file: DATA/MBOB/ROM_BOBS.LST...";
-    // if ( !CFile::open_file(global::gameDataFilePath + "DATA/MBOB/ROM_BOBS.LST", LST) )
-    //{
-    //    std::cout << "failure";
-    //}
-    // set back palette
-    CFile::set_palActual(CFile::get_palArray());
-    CFile::set_palArray(&global::palArray[PAL_xBBM]);
+    CFile::setPalToNextEmpty();
+    CFile::setPalWriteIdx(PAL_xBBM);
     // load palette file for the map (for precalculated shading)
     std::cout << "\nLoading palette from file: " << palFile << "...";
     if(!CFile::open_file(global::gameDataFilePath / palFile, BBM, true))
@@ -485,20 +484,15 @@ void CMap::loadMapPics()
 
 void CMap::unloadMapPics()
 {
-    for(int i = MAPPIC_ARROWCROSS_YELLOW; i <= MAPPIC_LAST_ENTRY; i++)
-    {
-        global::bmpArray[i].surface.reset();
-    }
-    // set back bmpArray-pointer, cause MAP0x.LST is no longer needed
-    CFile::set_bmpArray(&global::bmpArray[MAPPIC_ARROWCROSS_YELLOW]);
-    for(int i = MAPPIC_FIRST_SHADOW; i < MAXBOBSHADOW; i++)
-    {
-        global::shadowArray[i].surface.reset();
-    }
-    CFile::set_shadowArray(&global::shadowArray[MAPPIC_FIRST_SHADOW]);
-    // set back palArray-pointer, cause PALx.BBM is no longer needed
-    CFile::set_palActual(&global::palArray[PAL_IO]);
-    CFile::set_palArray(&global::palArray[PAL_IO + 1]);
+    // shrink the arrays, this destroys the map pictures and shadows including their surfaces
+    global::bmpArray.resize(MAPPIC_ARROWCROSS_YELLOW);
+    global::shadowArray.resize(MAPPIC_FIRST_SHADOW);
+    // set back the write indices, cause MAP0x.LST is no longer needed
+    CFile::setBmpWriteIdx(MAPPIC_ARROWCROSS_YELLOW);
+    CFile::setShadowWriteIdx(MAPPIC_FIRST_SHADOW);
+    // set back the palette, cause PALx.BBM is no longer needed
+    CFile::setPalActualIdx(PAL_IO);
+    CFile::setPalWriteIdx(PAL_IO + 1);
 }
 
 void CMap::moveMap(Position offset)
@@ -1102,8 +1096,7 @@ void CMap::render()
     if(!Surf_Map)
     {
         if(BitsPerPixel == 8)
-            Surf_Map =
-              makePalSurface(displayRect.getSize().x, displayRect.getSize().y, global::palArray[PAL_xBBM].colors);
+            Surf_Map = makePalSurface(displayRect.getSize().x, displayRect.getSize().y, global::palArray[PAL_xBBM]);
         else
             Surf_Map = makeRGBSurface(displayRect.getSize().x, displayRect.getSize().y);
     }
@@ -1251,8 +1244,8 @@ void CMap::render()
     if(!Surf_RightMenubar)
     {
         // we permute width and height, cause we want to rotate the menubar 90 degrees
-        if((Surf_RightMenubar = makePalSurface(global::bmpArray[MENUBAR].h, global::bmpArray[MENUBAR].w,
-                                               global::palArray[PAL_RESOURCE].colors))
+        if((Surf_RightMenubar =
+              makePalSurface(global::bmpArray[MENUBAR].h, global::bmpArray[MENUBAR].w, global::palArray[PAL_RESOURCE]))
            != nullptr)
         {
             SDL_SetColorKey(Surf_RightMenubar.get(), SDL_TRUE, SDL_MapRGB(Surf_RightMenubar->format, 0, 0, 0));

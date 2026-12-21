@@ -9,29 +9,32 @@
 
 #include "defines.h"
 #include <boost/filesystem/path.hpp>
+#include <cstddef>
 #include <cstdio>
 #include <string>
 
-struct bobBMP;
-struct bobSHADOW;
-struct bobPAL;
 struct bobMAP;
 
 class CFile
 {
 private:
     static bool loadPAL;
-    static bobBMP* bmpArray;
-    static bobSHADOW* shadowArray;
-    static bobPAL* palArray;
-    static bobPAL* palActual; // surfaces for new pictures will use this palette
+    // write indices into the global arrays (global::bmpArray, global::shadowArray, global::palArray)
+    static std::size_t bmpWriteIdx;
+    static std::size_t shadowWriteIdx;
+    static std::size_t palWriteIdx;
+    // palette used for new pictures (index into global::palArray)
+    static std::size_t palActualIdx;
+    static bool initialized;
+
 public:
     // Access Methods
-    static void set_palActual(bobPAL* Actual) { palActual = Actual; }
-    static bobPAL* get_palArray() { return palArray; }
-    static void set_palArray(bobPAL* Array) { palArray = Array; }
-    static void set_bmpArray(bobBMP* new_bmpArray) { bmpArray = new_bmpArray; }
-    static void set_shadowArray(bobSHADOW* new_shadowArray) { shadowArray = new_shadowArray; }
+    static void setBmpWriteIdx(std::size_t idx);
+    static void setShadowWriteIdx(std::size_t idx);
+    static void setPalActualIdx(std::size_t idx);
+    static void setPalWriteIdx(std::size_t idx);
+    static void setPalToLastLoaded() { setPalActualIdx((palWriteIdx > 0) ? palWriteIdx - 1 : 0); }
+    static void setPalToNextEmpty();
 
 private:
     // Methods

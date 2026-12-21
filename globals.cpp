@@ -7,11 +7,11 @@
 #include "defines.h"
 
 // array for all pictures
-std::vector<bobBMP> global::bmpArray(MAXBOBBMP);
+boost::container::static_vector<bobBMP, MAXBOBBMP> global::bmpArray;
 // array for all shadows
-std::vector<bobSHADOW> global::shadowArray(MAXBOBSHADOW);
-// array for all palettes
-std::vector<bobPAL> global::palArray(MAXBOBPAL);
+boost::container::static_vector<bobSHADOW, MAXBOBSHADOW> global::shadowArray;
+// array for all palettes (fixed slots, see the PAL_* enumerators)
+std::array<bobPAL, MAXBOBPAL> global::palArray;
 // the game object
 CGame* global::s2;
 

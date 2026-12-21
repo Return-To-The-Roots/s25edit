@@ -2686,6 +2686,15 @@ void callback::viewer(int Param)
         assert(WNDViewer);
     }
 
+    // nothing to show if no pictures are loaded (cannot happen in practice, init() pre-fills the array)
+    if(global::bmpArray.empty())
+        return;
+
+    // clamp the index into the range of the currently loaded pictures
+    const int maxIndex = static_cast<int>(global::bmpArray.size()) - 1;
+    if(index > maxIndex)
+        index = maxIndex;
+
     switch(Param)
     {
         case INITIALIZING_CALL:
@@ -2742,15 +2751,15 @@ void callback::viewer(int Param)
                 index = 0;
             break;
         case FORWARD_1:
-            if(index < MAXBOBBMP - 1)
+            if(index < maxIndex)
                 index++;
             break;
         case FORWARD_10:
-            if(index + 10 < MAXBOBBMP - 1)
+            if(index + 10 < maxIndex)
                 index += 10;
             break;
         case FORWARD_100:
-            if(index + 100 < MAXBOBBMP - 1)
+            if(index + 100 < maxIndex)
                 index += 100;
             break;
 

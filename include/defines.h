@@ -98,10 +98,7 @@ struct bobBMP
 };
 
 // Structure for Bobtype 5 (Palette)
-struct bobPAL
-{
-    std::array<SDL_Color, 256> colors;
-};
+using bobPAL = std::array<SDL_Color, 256>;
 
 // Structure for Bobtype 7 (Shadow-Bitmaps)
 struct bobSHADOW
@@ -1206,7 +1203,11 @@ enum
     PAL_RESOURCE = 0,
     PAL_IO,
     PAL_MAPxx,
-    PAL_xBBM
+    PAL_xBBM,
+    // palette supplied by EDITBOB.LST (used for the editor bob images)
+    PAL_EDITBOB,
+    // number of palette slots
+    MAXBOBPAL
 };
 
 // Button-Colors (after all used by CButton and other Objects using CButton)
@@ -1281,8 +1282,6 @@ constexpr auto MAX_CHANGE_SECTION = 10;
 constexpr auto MAXBOBBMP = 5000;
 // maximum shadows
 constexpr auto MAXBOBSHADOW = 5000;
-// maximum palettes
-constexpr auto MAXBOBPAL = 100;
 
 // maximum players for a map
 constexpr auto MAXPLAYERS = 16;
