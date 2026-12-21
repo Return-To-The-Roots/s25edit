@@ -440,11 +440,9 @@ bool GetAdjustedPoints(const DisplayRectangle& displayRect, int margin, Point32&
 }
 } // namespace
 
-void CSurface::GetTerrainTextureCoords(MapType mapType, TriangleTerrainType texture, bool isRSU, int texture_move,
-                                       Point16& upper, Point16& left, Point16& right, Point16& upper2, Point16& left2,
-                                       Point16& right2)
+void CSurface::GetTerrainTextureCoords(TriangleTerrainType texture, bool isRSU, Point16& upper, Point16& left,
+                                       Point16& right)
 {
-    const auto animOffset = Point16(-texture_move, texture_move);
     switch(texture)
     {
             // in case of USD-Triangle "upper.x" and "upper.y" means "lowerX" and "lowerY"
@@ -470,39 +468,11 @@ void CSurface::GetTerrainTextureCoords(MapType mapType, TriangleTerrainType text
                 left = Point16(0, 0);
                 right = Point16(37, 0);
             }
-            if(mapType == MAP_WINTERLAND)
-            {
-                if(isRSU)
-                {
-                    upper2 = Point16(231, 61) + animOffset;
-                    left2 = Point16(207, 62) + animOffset;
-                    right2 = Point16(223, 78) + animOffset;
-                } else
-                {
-                    upper2 = Point16(224, 79) + animOffset;
-                    left2 = Point16(232, 62) + animOffset;
-                    right2 = Point16(245, 76) + animOffset;
-                }
-            }
             break;
         case TRIANGLE_TEXTURE_SWAMP:
             upper = Point16(113, 0);
             left = Point16(96, 30);
             right = Point16(131, 30);
-            if(mapType == MAP_WINTERLAND)
-            {
-                if(isRSU)
-                {
-                    upper2 = Point16(231, 61) + animOffset;
-                    left2 = Point16(207, 62) + animOffset;
-                    right2 = Point16(223, 78) + animOffset;
-                } else
-                {
-                    upper2 = Point16(224, 79) + animOffset;
-                    left2 = Point16(232, 62) + animOffset;
-                    right2 = Point16(245, 76) + animOffset;
-                }
-            }
             break;
         case TRIANGLE_TEXTURE_STEPPE:
         case TRIANGLE_TEXTURE_STEPPE_:
@@ -517,14 +487,14 @@ void CSurface::GetTerrainTextureCoords(MapType mapType, TriangleTerrainType text
         case TRIANGLE_TEXTURE_WATER__:
             if(isRSU)
             {
-                upper = Point16(231, 61) + animOffset;
-                left = Point16(207, 62) + animOffset;
-                right = Point16(223, 78) + animOffset;
+                upper = Point16(231, 61);
+                left = Point16(207, 62);
+                right = Point16(223, 78);
             } else
             {
-                upper = Point16(224, 79) + animOffset;
-                left = Point16(232, 62) + animOffset;
-                right = Point16(245, 76) + animOffset;
+                upper = Point16(224, 79);
+                left = Point16(232, 62);
+                right = Point16(245, 76);
             }
             break;
         case TRIANGLE_TEXTURE_MEADOW1:
@@ -570,14 +540,14 @@ void CSurface::GetTerrainTextureCoords(MapType mapType, TriangleTerrainType text
         case TRIANGLE_TEXTURE_LAVA:
             if(isRSU)
             {
-                upper = Point16(231, 117) + animOffset;
-                left = Point16(207, 118) + animOffset;
-                right = Point16(223, 134) + animOffset;
+                upper = Point16(231, 117);
+                left = Point16(207, 118);
+                right = Point16(223, 134);
             } else
             {
-                upper = Point16(224, 135) + animOffset;
-                left = Point16(232, 118) + animOffset;
-                right = Point16(245, 132) + animOffset;
+                upper = Point16(224, 135);
+                left = Point16(232, 118);
+                right = Point16(245, 132);
             }
             break;
         case TRIANGLE_TEXTURE_MINING_MEADOW:
@@ -593,6 +563,19 @@ void CSurface::GetTerrainTextureCoords(MapType mapType, TriangleTerrainType text
     }
 }
 
+SDL_Surface& CSurface::GetTileset(MapType type, int bitsPerPixel)
+{
+    const bool is8Bit = bitsPerPixel == 8;
+    switch(type)
+    {
+        case MAP_WASTELAND: return *global::bmpArray[is8Bit ? TILESET_WASTELAND_8BPP : TILESET_WASTELAND_32BPP].surface;
+        case MAP_WINTERLAND:
+            return *global::bmpArray[is8Bit ? TILESET_WINTERLAND_8BPP : TILESET_WINTERLAND_32BPP].surface;
+        case MAP_GREENLAND:
+        default: return *global::bmpArray[is8Bit ? TILESET_GREENLAND_8BPP : TILESET_GREENLAND_32BPP].surface;
+    }
+}
+
 void CSurface::DrawTriangle(SDL_Surface& display, const DisplayRectangle& displayRect, const bobMAP& myMap,
                             MapType type, const MapNode& P1, const MapNode& P2, const MapNode& P3)
 {
@@ -603,53 +586,16 @@ void CSurface::DrawTriangle(SDL_Surface& display, const DisplayRectangle& displa
     if(!GetAdjustedPoints(displayRect, drawTextures ? 0 : getObjectMargin(), p1, p2, p3))
         return;
 
-    // for moving water and lava
-    // This is very tricky: there are ice floes in the winterland and the water under this floes is moving.
-    // I don't know how this works in original settlers 2 but i solved it this way:
-    // i texture the triangle with normal water and then draw the floe over it. To Extract the floe
-    // from it's surrounded water, i use this color keys below. These are the color values for the water texture.
-    // I wrote a special SGE-Function that uses these color keys and ignores them in the Surf_Tileset.
-    static std::array<Uint32, 5> colorkeys = {14191, 14195, 13167, 13159, 11119};
-    static int texture_move = 0;
-    static Uint32 roundTimeTextures = SDL_GetTicks();
-    if(SDL_GetTicks() - roundTimeTextures > 170)
-    {
-        roundTimeTextures = SDL_GetTicks();
-        texture_move++;
-        if(texture_move > 14)
-            texture_move = 0;
-    }
-
-    SDL_Surface* Surf_Tileset;
-    switch(type)
-    {
-        case MAP_GREENLAND:
-        default:
-            Surf_Tileset = global::bmpArray[global::s2->getMapObj()->getBitsPerPixel() == 8 ? TILESET_GREENLAND_8BPP :
-                                                                                              TILESET_GREENLAND_32BPP]
-                             .surface.get();
-            break;
-        case MAP_WASTELAND:
-            Surf_Tileset = global::bmpArray[global::s2->getMapObj()->getBitsPerPixel() == 8 ? TILESET_WASTELAND_8BPP :
-                                                                                              TILESET_WASTELAND_32BPP]
-                             .surface.get();
-            break;
-        case MAP_WINTERLAND:
-            Surf_Tileset = global::bmpArray[global::s2->getMapObj()->getBitsPerPixel() == 8 ? TILESET_WINTERLAND_8BPP :
-                                                                                              TILESET_WINTERLAND_32BPP]
-                             .surface.get();
-            break;
-    }
+    SDL_Surface* Surf_Tileset = &GetTileset(type, global::s2->getMapObj()->getBitsPerPixel());
 
     bool const isRSU = p1.y < p2.y;
 
     if(drawTextures)
     {
-        // upper2, ..... are for special use in winterland.
-        Point16 upper, left, right, upper2, left2, right2;
+        Point16 upper, left, right;
         auto const texture =
           TriangleTerrainType((isRSU ? P1.rsuTexture : P2.usdTexture) & 0x3F); // Mask out the flags, e.g. for harbors
-        GetTerrainTextureCoords(type, texture, isRSU, texture_move, upper, left, right, upper2, left2, right2);
+        GetTerrainTextureCoords(texture, isRSU, upper, left, right);
 
         // draw the triangle
         // do not shade water and lava
@@ -659,30 +605,13 @@ void CSurface::DrawTriangle(SDL_Surface& display, const DisplayRectangle& displa
                                left.y, right.x, right.y);
         else
         {
-            // draw special winterland textures with moving water (ice floe textures)
-            if(type == MAP_WINTERLAND && (texture == TRIANGLE_TEXTURE_SNOW || texture == TRIANGLE_TEXTURE_SWAMP))
-            {
-                sge_TexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, upper2.x, upper2.y,
-                                   left2.x, left2.y, right2.x, right2.y);
-                if(global::s2->getMapObj()->getBitsPerPixel() == 8)
-                    sge_PreCalcFadedTexturedTrigonColorKeys(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset,
-                                                            upper.x, upper.y, left.x, left.y, right.x, right.y,
-                                                            P1.shading << 8, P2.shading << 8, P3.shading << 8,
-                                                            gouData[type], colorkeys.data(), colorkeys.size());
-                else
-                    sge_FadedTexturedTrigonColorKeys(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset,
-                                                     upper.x, upper.y, left.x, left.y, right.x, right.y, P1.i, P2.i,
-                                                     P3.i, colorkeys.data(), colorkeys.size());
-            } else
-            {
-                if(global::s2->getMapObj()->getBitsPerPixel() == 8)
-                    sge_PreCalcFadedTexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, upper.x,
-                                                   upper.y, left.x, left.y, right.x, right.y, P1.shading << 8,
-                                                   P2.shading << 8, P3.shading << 8, gouData[type]);
-                else
-                    sge_FadedTexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, upper.x,
-                                            upper.y, left.x, left.y, right.x, right.y, P1.i, P2.i, P3.i);
-            }
+            if(global::s2->getMapObj()->getBitsPerPixel() == 8)
+                sge_PreCalcFadedTexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, upper.x,
+                                               upper.y, left.x, left.y, right.x, right.y, P1.shading << 8,
+                                               P2.shading << 8, P3.shading << 8, gouData[type]);
+            else
+                sge_FadedTexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, upper.x, upper.y,
+                                        left.x, left.y, right.x, right.y, P1.i, P2.i, P3.i);
         }
         return;
     }

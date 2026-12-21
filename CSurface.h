@@ -42,6 +42,8 @@ public:
     static float GetZoomFactor();
     /// Draws a picture scaled by `factor`, so that the point `origin` of the original picture is at `pos`
     static void DrawScaled(SDL_Surface& display, bobBMP& picture, Position pos, Position origin, float factor);
+    /// Returns the surface with the terrain textures of the landscape
+    static SDL_Surface& GetTileset(MapType type, int bitsPerPixel);
     static void DrawTriangleField(SDL_Surface& display, const DisplayRectangle& displayRect, const bobMAP& myMap);
     static void DrawTriangle(SDL_Surface& display, const DisplayRectangle& displayRect, const bobMAP& myMap,
                              MapType type, const MapNode& P1, const MapNode& P2, const MapNode& P3);
@@ -62,7 +64,6 @@ private:
     static void update_flatVectors(bobMAP& myMap, Position pos);
     // update nodeVector based on new flatVectors around it
     static void update_nodeVector(bobMAP& myMap, Position pos);
-    static void GetTerrainTextureCoords(MapType mapType, TriangleTerrainType texture, bool isRSU, int texture_move,
-                                        Point16& upper, Point16& left, Point16& right, Point16& upper2, Point16& left2,
-                                        Point16& right2);
+    static void GetTerrainTextureCoords(TriangleTerrainType texture, bool isRSU, Point16& upper, Point16& left,
+                                        Point16& right);
 };

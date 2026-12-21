@@ -1095,6 +1095,34 @@ Position CMap::vertexScreenPos(Position vertexPos) const
     return map->nearestCopy(Position(vertex.x, vertex.y) - displayRect.getOrigin(), lastMousePos_);
 }
 
+/// Palette entries of the water and lava colors, which are cycled to animate them
+constexpr unsigned firstWaterColor = 240;
+constexpr unsigned numWaterColors = 8;
+constexpr unsigned firstLavaColor = firstWaterColor + numWaterColors;
+constexpr unsigned numLavaColors = 4;
+
+void CMap::showWaterAndLavaStep(unsigned step)
+{
+    const bobPAL& palette = global::palArray[PAL_xBBM];
+    std::array<SDL_Color, numWaterColors + numLavaColors> colors;
+    for(unsigned i = 0; i < numWaterColors; i++)
+        colors[i] = palette[firstWaterColor + (i + step) % numWaterColors];
+    for(unsigned i = 0; i < numLavaColors; i++)
+        colors[numWaterColors + i] = palette[firstLavaColor + (i + step) % numLavaColors];
+
+    // In 8 bit mode the map surface holds palette indices like the tileset, so its palette is changed
+    if(BitsPerPixel == 8)
+    {
+        SDL_SetPaletteColors(Surf_Map->format->palette, colors.data(), firstWaterColor, colors.size());
+        return;
+    }
+
+    // The 32 bit tileset is drawn again from the 8 bit tileset with the colors of this step
+    SDL_Surface& tileset = CSurface::GetTileset(map->type, 8);
+    SDL_SetPaletteColors(tileset.format->palette, colors.data(), firstWaterColor, colors.size());
+    CSurface::Draw(CSurface::GetTileset(map->type, 32), &tileset, 0, 0);
+}
+
 void CMap::render()
 {
     // check if game resolution has been changed
@@ -1114,6 +1142,14 @@ void CMap::render()
             Surf_Map = makePalSurface(displayRect.getSize().x, displayRect.getSize().y, global::palArray[PAL_xBBM]);
         else
             Surf_Map = makeRGBSurface(displayRect.getSize().x, displayRect.getSize().y);
+        waterAndLavaStep.reset();
+    }
+    constexpr unsigned duration = 1575; // in ms, in which water runs through its colors once and lava twice
+    const unsigned step = CSurface::GetAnimationFrame(numWaterColors, duration);
+    if(step != waterAndLavaStep)
+    {
+        showWaterAndLavaStep(step);
+        waterAndLavaStep = step;
     }
     // Clear the surface before drawing so areas not covered by triangles stay black
     SDL_FillRect(Surf_Map.get(), nullptr, SDL_MapRGBA(Surf_Map->format, 0, 0, 0, 0));

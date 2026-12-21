@@ -55,6 +55,10 @@ private:
     boost::filesystem::path filepath_;
     SdlSurface Surf_Map;
     SdlSurface Surf_RightMenubar;
+    /// Step of the water and lava animation that is currently shown
+    std::optional<unsigned> waterAndLavaStep;
+    /// Shows the water and lava of the terrain at the given step of their animation
+    void showWaterAndLavaStep(unsigned step);
     std::unique_ptr<bobMAP> map;
     DisplayRectangle displayRect;
     bool active;
