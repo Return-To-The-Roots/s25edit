@@ -249,9 +249,9 @@ void CSurface::DrawPixel_RGBA(SDL_Surface* screen, Position pos, Uint8 R, Uint8 
     DrawPixel_Color(screen, pos, SDL_MapRGBA(screen->format, R, G, B, A));
 }
 
-unsigned CSurface::GetAnimationFrame(unsigned frameCount, unsigned duration, unsigned offset)
+unsigned CSurface::GetAnimationFrame(unsigned frameCount, unsigned durationMs, unsigned offset)
 {
-    return (SDL_GetTicks() % duration * frameCount / duration + offset) % frameCount;
+    return (SDL_GetTicks() % durationMs * frameCount / durationMs + offset) % frameCount;
 }
 
 Uint32 CSurface::GetPixel(SDL_Surface* surface, Position pos)
@@ -279,7 +279,7 @@ Uint32 CSurface::GetPixel(SDL_Surface* surface, Position pos)
 
 namespace {
 /// Object images (trees, stones, ...) reach at most this many screen pixels beyond their vertex, at every zoom level:
-/// The door image (DATA/MAP00.LST, slot 560) reaches the farthest, 79 pixels above its vertex. Also draw the objects
+/// The gate image (DATA/MAP00.LST, slot 560) reaches the farthest, 79 pixels above its vertex. Also draw the objects
 /// of triangles this far around the view.
 constexpr int objectMarginPx = 79;
 } // namespace
@@ -744,7 +744,6 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
     if(!isRSU)
     {
         int objIdx = -1;
-        int shadowIdx = -1;
         switch(P2.objectInfo)
         {
             // tree
@@ -776,162 +775,62 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
                 break;
             // landscape
             case 0xC8:
-                switch(P2.objectType)
+                switch(static_cast<LandscapeObject>(P2.objectType))
                 {
-                    case 0x00: objIdx = MAPPIC_MUSHROOM1; break;
-                    case 0x01: objIdx = MAPPIC_MUSHROOM2; break;
-                    case 0x02: objIdx = MAPPIC_STONE1; break;
-                    case 0x03: objIdx = MAPPIC_STONE2; break;
-                    case 0x04: objIdx = MAPPIC_STONE3; break;
-                    case 0x05: objIdx = MAPPIC_TREE_TRUNK_DEAD; break;
-                    case 0x06: objIdx = MAPPIC_TREE_DEAD; break;
-                    case 0x07: objIdx = MAPPIC_BONE1; break;
-                    case 0x08: objIdx = MAPPIC_BONE2; break;
-                    case 0x09: objIdx = MAPPIC_FLOWERS; break;
-                    case 0x0A: objIdx = MAPPIC_BUSH1; break;
-                    case 0x10: objIdx = MAPPIC_BUSH2; break;
-                    case 0x11: objIdx = MAPPIC_BUSH3; break;
-                    case 0x12: objIdx = MAPPIC_BUSH4; break;
-
-                    case 0x0B: objIdx = MAPPIC_ROCK4; break;
-                    case 0x0C: objIdx = MAPPIC_CACTUS1; break;
-                    case 0x0D: objIdx = MAPPIC_CACTUS2; break;
-                    case 0x0E: objIdx = MAPPIC_SHRUB1; break;
-                    case 0x0F: objIdx = MAPPIC_SHRUB2; break;
-
-                    case 0x13: objIdx = MAPPIC_SHRUB3; break;
-                    case 0x14: objIdx = MAPPIC_SHRUB4; break;
-
-                    case 0x15:
-                        objIdx = MIS0BOBS_SHIP;
-                        shadowIdx = MIS0BOBS_SHIP_SHADOW;
-                        break;
-                    case 0x16:
-                        objIdx = MAPPIC_GATE;
-                        shadowIdx = MAPPIC_GATE_SHADOW;
-                        break;
-                    case 0x17:
-                        objIdx = MAPPIC_GATE_OPEN;
-                        shadowIdx = MAPPIC_GATE_OPEN_SHADOW;
-                        break;
-
-                    case 0x18:
-                        objIdx = MIS1BOBS_STONE1;
-                        shadowIdx = MIS1BOBS_STONE1_SHADOW;
-                        break;
-                    case 0x19:
-                        objIdx = MIS1BOBS_STONE2;
-                        shadowIdx = MIS1BOBS_STONE2_SHADOW;
-                        break;
-                    case 0x1A:
-                        objIdx = MIS1BOBS_STONE3;
-                        shadowIdx = MIS1BOBS_STONE3_SHADOW;
-                        break;
-                    case 0x1B:
-                        objIdx = MIS1BOBS_STONE4;
-                        shadowIdx = MIS1BOBS_STONE4_SHADOW;
-                        break;
-                    case 0x1C:
-                        objIdx = MIS1BOBS_STONE5;
-                        shadowIdx = MIS1BOBS_STONE5_SHADOW;
-                        break;
-                    case 0x1D:
-                        objIdx = MIS1BOBS_STONE6;
-                        shadowIdx = MIS1BOBS_STONE6_SHADOW;
-                        break;
-                    case 0x1E:
-                        objIdx = MIS1BOBS_STONE7;
-                        shadowIdx = MIS1BOBS_STONE7_SHADOW;
-                        break;
-                    case 0x1F:
-                        objIdx = MIS1BOBS_TREE1;
-                        shadowIdx = MIS1BOBS_TREE1_SHADOW;
-                        break;
-                    case 0x20:
-                        objIdx = MIS1BOBS_TREE2;
-                        shadowIdx = MIS1BOBS_TREE2_SHADOW;
-                        break;
-                    case 0x21:
-                        objIdx = MIS1BOBS_SKELETON;
-                        shadowIdx = MIS1BOBS_SKELETON_SHADOW;
-                        break;
-                    case 0x22:
-                        objIdx = MAPPIC_MUSHROOM3;
-                        shadowIdx = MAPPIC_MUSHROOM3_SHADOW;
-                        break;
-                    case 0x23: objIdx = MAPPIC_STONE4; break;
-                    case 0x24:
-                        objIdx = MAPPIC_STONE5;
-                        shadowIdx = MAPPIC_STONE5_SHADOW;
-                        break;
-                    case 0x25:
-                        objIdx = MAPPIC_PEBBLE1;
-                        shadowIdx = MAPPIC_PEBBLE1_SHADOW;
-                        break;
-                    case 0x26:
-                        objIdx = MAPPIC_PEBBLE2;
-                        shadowIdx = MAPPIC_PEBBLE2_SHADOW;
-                        break;
-                    case 0x27:
-                        objIdx = MAPPIC_PEBBLE3;
-                        shadowIdx = MAPPIC_PEBBLE3_SHADOW;
-                        break;
-                    case 0x28:
-                        objIdx = MAPPIC_SHRUB5;
-                        shadowIdx = MAPPIC_SHRUB5_SHADOW;
-                        break;
-                    case 0x29:
-                        objIdx = MAPPIC_SHRUB6;
-                        shadowIdx = MAPPIC_SHRUB6_SHADOW;
-                        break;
-                    case 0x2A:
-                        objIdx = MAPPIC_SHRUB7;
-                        shadowIdx = MAPPIC_SHRUB7_SHADOW;
-                        break;
-                    case 0x2B:
-                        objIdx = MAPPIC_SNOWMAN;
-                        shadowIdx = MAPPIC_SNOWMAN_SHADOW;
-                        break;
-                    case 0x2C:
-                        objIdx = MIS2BOBS_TENT;
-                        shadowIdx = MIS2BOBS_TENT_SHADOW;
-                        break;
-                    case 0x2D:
-                        objIdx = MIS2BOBS_GUARDHOUSE;
-                        shadowIdx = MIS2BOBS_GUARDHOUSE_SHADOW;
-                        break;
-                    case 0x2E:
-                        objIdx = MIS2BOBS_GUARDTOWER;
-                        shadowIdx = MIS2BOBS_GUARDTOWER_SHADOW;
-                        break;
-                    case 0x2F:
-                        objIdx = MIS2BOBS_FORTRESS;
-                        shadowIdx = MIS2BOBS_FORTRESS_SHADOW;
-                        break;
-                    case 0x30:
-                        objIdx = MIS2BOBS_PUPPY;
-                        shadowIdx = MIS2BOBS_PUPPY_SHADOW;
-                        break;
-                    case 0x31:
-                        objIdx = MIS3BOBS_VIKING;
-                        shadowIdx = MIS3BOBS_VIKING_SHADOW;
-                        break;
-                    case 0x32:
-                        objIdx = MIS4BOBS_SCROLLS;
-                        shadowIdx = MIS4BOBS_SCROLLS_SHADOW;
-                        break;
-                    case 0x33:
-                        objIdx = MIS5BOBS_SKELETON1;
-                        shadowIdx = MIS5BOBS_SKELETON1_SHADOW;
-                        break;
-                    case 0x34:
-                        objIdx = MIS5BOBS_SKELETON2;
-                        shadowIdx = MIS5BOBS_SKELETON2_SHADOW;
-                        break;
-                    case 0x35:
-                        objIdx = MIS5BOBS_CAVE;
-                        shadowIdx = MIS5BOBS_CAVE_SHADOW;
-                        break;
+                    case LandscapeObject::Mushroom1: objIdx = MAPPIC_MUSHROOM1; break;
+                    case LandscapeObject::Mushroom2: objIdx = MAPPIC_MUSHROOM2; break;
+                    case LandscapeObject::Stone1: objIdx = MAPPIC_STONE1; break;
+                    case LandscapeObject::Stone2: objIdx = MAPPIC_STONE2; break;
+                    case LandscapeObject::Stone3: objIdx = MAPPIC_STONE3; break;
+                    case LandscapeObject::DeadTreeTrunk: objIdx = MAPPIC_TREE_TRUNK_DEAD; break;
+                    case LandscapeObject::DeadTree: objIdx = MAPPIC_TREE_DEAD; break;
+                    case LandscapeObject::Bone1: objIdx = MAPPIC_BONE1; break;
+                    case LandscapeObject::Bone2: objIdx = MAPPIC_BONE2; break;
+                    case LandscapeObject::Flowers: objIdx = MAPPIC_FLOWERS; break;
+                    case LandscapeObject::Bush1: objIdx = MAPPIC_BUSH1; break;
+                    case LandscapeObject::Bush2: objIdx = MAPPIC_BUSH2; break;
+                    case LandscapeObject::Bush3: objIdx = MAPPIC_BUSH3; break;
+                    case LandscapeObject::Bush4: objIdx = MAPPIC_BUSH4; break;
+                    case LandscapeObject::BigRock: objIdx = MAPPIC_ROCK4; break;
+                    case LandscapeObject::Cactus1: objIdx = MAPPIC_CACTUS1; break;
+                    case LandscapeObject::Cactus2: objIdx = MAPPIC_CACTUS2; break;
+                    case LandscapeObject::Shrub1: objIdx = MAPPIC_SHRUB1; break;
+                    case LandscapeObject::Shrub2: objIdx = MAPPIC_SHRUB2; break;
+                    case LandscapeObject::Shrub3: objIdx = MAPPIC_SHRUB3; break;
+                    case LandscapeObject::Shrub4: objIdx = MAPPIC_SHRUB4; break;
+                    case LandscapeObject::StrandedShip: objIdx = MIS0BOBS_SHIP; break;
+                    case LandscapeObject::Gate: objIdx = MAPPIC_GATE; break;
+                    case LandscapeObject::OpenGate: objIdx = MAPPIC_GATE_OPEN; break;
+                    case LandscapeObject::Stalagmite1: objIdx = MIS1BOBS_STONE1; break;
+                    case LandscapeObject::Stalagmite2: objIdx = MIS1BOBS_STONE2; break;
+                    case LandscapeObject::Stalagmite3: objIdx = MIS1BOBS_STONE3; break;
+                    case LandscapeObject::Stalagmite4: objIdx = MIS1BOBS_STONE4; break;
+                    case LandscapeObject::Stalagmite5: objIdx = MIS1BOBS_STONE5; break;
+                    case LandscapeObject::Stalagmite6: objIdx = MIS1BOBS_STONE6; break;
+                    case LandscapeObject::Stalagmite7: objIdx = MIS1BOBS_STONE7; break;
+                    case LandscapeObject::BigDeadTree1: objIdx = MIS1BOBS_TREE1; break;
+                    case LandscapeObject::BigDeadTree2: objIdx = MIS1BOBS_TREE2; break;
+                    case LandscapeObject::RibCage: objIdx = MIS1BOBS_SKELETON; break;
+                    case LandscapeObject::Mushroom3: objIdx = MAPPIC_MUSHROOM3; break;
+                    case LandscapeObject::Stone4: objIdx = MAPPIC_STONE4; break;
+                    case LandscapeObject::Stone5: objIdx = MAPPIC_STONE5; break;
+                    case LandscapeObject::Pebble1: objIdx = MAPPIC_PEBBLE1; break;
+                    case LandscapeObject::Pebble2: objIdx = MAPPIC_PEBBLE2; break;
+                    case LandscapeObject::Pebble3: objIdx = MAPPIC_PEBBLE3; break;
+                    case LandscapeObject::BigGrass: objIdx = MAPPIC_SHRUB5; break;
+                    case LandscapeObject::BlueFlowers: objIdx = MAPPIC_SHRUB6; break;
+                    case LandscapeObject::SmallGrass: objIdx = MAPPIC_SHRUB7; break;
+                    case LandscapeObject::Snowman: objIdx = MAPPIC_SNOWMAN; break;
+                    case LandscapeObject::Tent: objIdx = MIS2BOBS_TENT; break;
+                    case LandscapeObject::GuardhouseRuin: objIdx = MIS2BOBS_GUARDHOUSE; break;
+                    case LandscapeObject::GuardTowerRuin: objIdx = MIS2BOBS_GUARDTOWER; break;
+                    case LandscapeObject::CastleRuin: objIdx = MIS2BOBS_FORTRESS; break;
+                    case LandscapeObject::Doll: objIdx = MIS2BOBS_PUPPY; break;
+                    case LandscapeObject::VikingWithBoat: objIdx = MIS3BOBS_VIKING; break;
+                    case LandscapeObject::Scrolls: objIdx = MIS4BOBS_SCROLLS; break;
+                    case LandscapeObject::WhaleSkeleton1: objIdx = MIS5BOBS_SKELETON1; break;
+                    case LandscapeObject::WhaleSkeleton2: objIdx = MIS5BOBS_SKELETON2; break;
+                    case LandscapeObject::Cave: objIdx = MIS5BOBS_CAVE; break;
                     default: break;
                 }
                 break;
@@ -947,12 +846,19 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
 
             default: break;
         }
-        // Alpha-blended shadows only work on the 32bpp map surface (not the experimental 8bpp paletted mode)
         if(objIdx >= 0)
         {
-            // Only the pictures up to SHRUB4 have their shadow at the same position in the list of shadows
-            if(shadowIdx < 0 && objIdx >= MAPPIC_FIRST_ENV && objIdx <= MAPPIC_SHRUB4)
+            // Within each of these ranges, the shadows are in the same order as the pictures
+            int shadowIdx = -1;
+            if(objIdx >= MIS0BOBS_SHIP && objIdx <= MIS5BOBS_VIKING)
+                shadowIdx = objIdx - MIS0BOBS_SHIP + MIS0BOBS_SHIP_SHADOW;
+            else if(objIdx >= MAPPIC_FIRST_ENV && objIdx <= MAPPIC_SHRUB4)
                 shadowIdx = objIdx - MAPPIC_FIRST_ENV + MAPPIC_FIRST_ENV_SHADOW;
+            else if(objIdx == MAPPIC_MUSHROOM3)
+                shadowIdx = MAPPIC_MUSHROOM3_SHADOW;
+            else if(objIdx >= MAPPIC_STONE5 && objIdx <= MAPPIC_GATE_OPEN)
+                shadowIdx = objIdx - MAPPIC_STONE5 + MAPPIC_STONE5_SHADOW;
+            // Alpha-blended shadows only work on the 32bpp map surface (not the experimental 8bpp paletted mode)
             if(shadowIdx >= 0 && display->format->BitsPerPixel == 32)
             {
                 auto& shadow = global::shadowArray.at(shadowIdx);

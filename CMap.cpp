@@ -8,6 +8,7 @@
 #include "CIO/CFile.h"
 #include "CIO/CFont.h"
 #include "CSurface.h"
+#include "CollisionDetection.h"
 #include "callbacks.h"
 #include "globals.h"
 #include "gameData/LandscapeDesc.h"
@@ -666,8 +667,7 @@ void CMap::onLeftMouseDown(const Point32& pos)
     {
         // the cursor picture was clicked
         callback::EditorCursorMenu(INITIALIZING_CALL);
-    } else if(pos.x >= (displaySize.x - 37) && pos.x <= (displaySize.x) && pos.y >= (displaySize.y / 2 - 202)
-              && pos.y <= (displaySize.y / 2 - 165))
+    } else if(isPointInRect(pos, Rect::move(SPECIAL_OBJECTS_ICON_AREA, Position(displaySize.x, displaySize.y / 2))))
     {
         // the special-objects picture was clicked
         callback::EditorSpecialObjectsMenu(INITIALIZING_CALL);
@@ -1841,6 +1841,12 @@ void CMap::modifyTextureMakeHarbour(Position pos)
     }
 }
 
+/// Returns the given object or one of its other variants, whose numbers directly follow it
+static LandscapeObject getRandomVariant(LandscapeObject firstVariant, int numVariants)
+{
+    return static_cast<LandscapeObject>(static_cast<int>(firstVariant) + rand() % numVariants);
+}
+
 void CMap::modifyObject(Position pos)
 {
     MapNode& curVertex = map->getVertex(pos.x, pos.y);
@@ -1903,106 +1909,76 @@ void CMap::modifyObject(Position pos)
         }
     } else if(mode == EDITOR_MODE_LANDSCAPE)
     {
-        if(modeContent == 0x2F)
+        if(modeContent2 == 0xCC)
         {
-            // the castle ruin also needs the vertices to its left, upper left and upper right
-            std::array<Point32, 7> verticesAround;
-            calculateVerticesAround(verticesAround, pos);
-            for(int i = 1; i < 4; i++)
-            {
-                if(map->getVertex(verticesAround[i]).objectInfo != 0x00)
-                    return;
-            }
-        }
-
-        if(modeContent == 0x01)
-        {
-            int newContent = modeContent + rand() % 6;
-            int newContent2 = 0xCC + rand() % 2;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = newContent2;
-
-            // now set up the buildings around the granite
-            modifyBuild(pos);
-        } else if(modeContent == 0x05 || modeContent == 0x07 || modeContent == 0x0C || modeContent == 0x1F
-                  || modeContent == 0x23 || modeContent == 0x33)
-        {
-            // Each of these objects has a second variant with the next number: dead tree, bone, cactus, big dead tree,
-            // single stone and whale skeleton
-            int newContent = modeContent + rand() % 2;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x02 || modeContent == 0x25)
-        {
-            // Each of these objects has two more variants with the next numbers: stone and pebble
-            int newContent = modeContent + rand() % 3;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x10)
-        {
-            int newContent = rand() % 4;
-            if(newContent == 0)
-                newContent = 0x10;
-            else if(newContent == 1)
-                newContent = 0x11;
-            else if(newContent == 2)
-                newContent = 0x12;
-            else
-                newContent = 0x0A;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x0E)
-        {
-            int newContent = rand() % 4;
-            if(newContent == 0)
-                newContent = 0x0E;
-            else if(newContent == 1)
-                newContent = 0x0F;
-            else if(newContent == 2)
-                newContent = 0x13;
-            else
-                newContent = 0x14;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x00)
-        {
-            int newContent = rand() % 3;
-            if(newContent == 0)
-                newContent = 0x00;
-            else if(newContent == 1)
-                newContent = 0x01;
-            else
-                newContent = 0x22;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x18)
-        {
-            int newContent = modeContent + rand() % 7;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
-        } else if(modeContent == 0x28)
-        {
-            // 10% blue flowers, 30% big grass and 60% small grass
-            int newContent = rand() % 10;
-            if(newContent == 0)
-                newContent = 0x29;
-            else if(newContent <= 3)
-                newContent = 0x28;
-            else
-                newContent = 0x2A;
-
-            curVertex.objectType = newContent;
-            curVertex.objectInfo = modeContent2;
+            // Granite has the object info 0xCC or 0xCD and its size from 0x01 to 0x06 as object type
+            curVertex.objectType = 0x01 + rand() % 6;
+            curVertex.objectInfo = 0xCC + rand() % 2;
         } else
         {
-            curVertex.objectType = modeContent;
+            auto newObject = static_cast<LandscapeObject>(modeContent);
+            switch(newObject)
+            {
+                case LandscapeObject::CastleRuin:
+                {
+                    // The castle ruin also needs the vertices to its left, upper left and upper right. They must be
+                    // free and not covered by another castle ruin.
+                    std::array<Point32, 7> verticesAround;
+                    calculateVerticesAround(verticesAround, pos);
+                    for(int i = 1; i < 4; i++)
+                    {
+                        if(map->getVertex(verticesAround[i]).objectInfo != 0x00
+                           || isCoveredByCastleRuin(verticesAround[i]))
+                            return;
+                    }
+                    break;
+                }
+                case LandscapeObject::DeadTreeTrunk:
+                case LandscapeObject::Bone1:
+                case LandscapeObject::Cactus1:
+                case LandscapeObject::BigDeadTree1:
+                case LandscapeObject::Stone4:
+                case LandscapeObject::WhaleSkeleton1: newObject = getRandomVariant(newObject, 2); break;
+                case LandscapeObject::Stone1:
+                case LandscapeObject::Pebble1: newObject = getRandomVariant(newObject, 3); break;
+                case LandscapeObject::Stalagmite1: newObject = getRandomVariant(newObject, 7); break;
+                case LandscapeObject::Bush1:
+                {
+                    constexpr std::array<LandscapeObject, 4> bushes = {LandscapeObject::Bush1, LandscapeObject::Bush2,
+                                                                       LandscapeObject::Bush3, LandscapeObject::Bush4};
+                    newObject = bushes[rand() % bushes.size()];
+                    break;
+                }
+                case LandscapeObject::Shrub1:
+                {
+                    constexpr std::array<LandscapeObject, 4> shrubs = {LandscapeObject::Shrub1, LandscapeObject::Shrub2,
+                                                                       LandscapeObject::Shrub3,
+                                                                       LandscapeObject::Shrub4};
+                    newObject = shrubs[rand() % shrubs.size()];
+                    break;
+                }
+                case LandscapeObject::Mushroom1:
+                {
+                    constexpr std::array<LandscapeObject, 3> mushrooms = {
+                      LandscapeObject::Mushroom1, LandscapeObject::Mushroom2, LandscapeObject::Mushroom3};
+                    newObject = mushrooms[rand() % mushrooms.size()];
+                    break;
+                }
+                case LandscapeObject::BigGrass:
+                {
+                    // 10% blue flowers, 30% big grass and 60% small grass
+                    const int chance = rand() % 10;
+                    if(chance == 0)
+                        newObject = LandscapeObject::BlueFlowers;
+                    else if(chance <= 3)
+                        newObject = LandscapeObject::BigGrass;
+                    else
+                        newObject = LandscapeObject::SmallGrass;
+                    break;
+                }
+                default: break;
+            }
+            curVertex.objectType = static_cast<Uint8>(newObject);
             curVertex.objectInfo = modeContent2;
         }
     }
@@ -2029,11 +2005,16 @@ void CMap::modifyAnimal(Position pos)
     }
 }
 
-bool isBlockingLandscapeObject(Uint8 objectType)
+/// Returns whether a landscape object of this type prevents building on its vertex
+static bool isBlockingLandscapeObject(LandscapeObject object)
 {
-    return objectType == 0x0B                             // big rock
-           || (objectType >= 0x15 && objectType <= 0x21)  // ship, gates, stalagmites, big dead trees and rib cage
-           || (objectType >= 0x2C && objectType <= 0x35); // tent, ruins, doll, viking, scrolls, whales, cave
+    // stranded ship, gates, stalagmites, big dead trees and rib cage
+    if(object >= LandscapeObject::StrandedShip && object <= LandscapeObject::RibCage)
+        return true;
+    // tent, ruins, doll, viking, scrolls, whale skeletons and cave
+    if(object >= LandscapeObject::Tent && object <= LandscapeObject::Cave)
+        return true;
+    return object == LandscapeObject::BigRock;
 }
 
 bool CMap::isCoveredByCastleRuin(Position pos)
@@ -2045,7 +2026,8 @@ bool CMap::isCoveredByCastleRuin(Position pos)
     for(int i = 4; i < 7; i++)
     {
         const MapNode& neighbor = map->getVertex(verticesAround[i]);
-        if(neighbor.objectInfo == 0xC8 && neighbor.objectType == 0x2F)
+        if(neighbor.objectInfo == 0xC8
+           && static_cast<LandscapeObject>(neighbor.objectType) == LandscapeObject::CastleRuin)
             return true;
     }
     return false;
@@ -2165,7 +2147,10 @@ void CMap::modifyBuild(Position pos)
             case 0xC6: return Blocking::Tree;
             case 0xCC:
             case 0xCD: return Blocking::Granite;
-            case 0xC8: return isBlockingLandscapeObject(mapVertices[i]->objectType) ? Blocking::Single : Blocking::None;
+            case 0xC8:
+                return isBlockingLandscapeObject(static_cast<LandscapeObject>(mapVertices[i]->objectType)) ?
+                         Blocking::Single :
+                         Blocking::None;
             default: return Blocking::None;
         }
     };

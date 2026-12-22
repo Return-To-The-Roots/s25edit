@@ -8,12 +8,20 @@
 #include "defines.h"
 #include <boost/filesystem/path.hpp>
 #include <Point.h>
+#include <Rect.h>
 #include <SDL.h>
 #include <array>
 #include <list>
 #include <memory>
 #include <optional>
 #include <string>
+
+/// Area of the special objects icon in the right menu bar that opens the menu when clicked,
+/// relative to the middle of the window's right edge
+constexpr Rect SPECIAL_OBJECTS_ICON_AREA(-37, -202, 37, 37);
+/// Area of the tent picture drawn as that icon, relative to the same point
+constexpr Rect SPECIAL_OBJECTS_ICON_PICTURE_AREA(SPECIAL_OBJECTS_ICON_AREA.left + 1, SPECIAL_OBJECTS_ICON_AREA.top + 9,
+                                                 32, 18);
 
 struct SavedVertex
 {
@@ -158,6 +166,7 @@ public:
     void setMode(int mode) { this->mode = mode; }
     int getMode() const { return mode; }
     void setModeContent(int modeContent) { this->modeContent = modeContent; }
+    void setModeContent(LandscapeObject object) { modeContent = static_cast<int>(object); }
     void setModeContent2(int modeContent2) { this->modeContent2 = modeContent2; }
     int getModeContent() const { return modeContent; }
     int getModeContent2() const { return modeContent2; }
@@ -249,5 +258,3 @@ private:
 
 /// Returns the terrain of a texture value from the map, or nullptr if the map's landscape has no such terrain.
 const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId);
-/// Returns whether a landscape object of this type prevents building on its vertex
-bool isBlockingLandscapeObject(Uint8 objectType);

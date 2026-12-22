@@ -202,6 +202,7 @@ move synchronous and that would look boring too. So the editor sets random value
 0x06		dead tree
 0x07		bone1
 0x08		bone2
+0x09		flowers
 0x10		bush2
 0x11		bush3
 0x12		bush4
@@ -232,9 +233,9 @@ move synchronous and that would look boring too. So the editor sets random value
 0x25		pebble1
 0x26		pebble2
 0x27		pebble3
-0x28		shrub5
+0x28		shrub5 (big grass)
 0x29		shrub6 (blue flowers)
-0x2A		shrub7
+0x2A		shrub7 (small grass)
 0x2B		snowman
 0x2C		tent
 0x2D		guardhouse ruin

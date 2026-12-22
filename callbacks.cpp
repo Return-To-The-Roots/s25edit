@@ -1205,10 +1205,8 @@ void callback::EditorResourceMenu(int Param)
     }
 }
 
-static void addNotRemovablePicture(CWindow& window, Position pos, Extent size, Uint8 objectType)
+static void addNotRemovablePicture(CWindow& window, Position pos, Extent size)
 {
-    if(!isBlockingLandscapeObject(objectType))
-        return;
     // Don't show the icon if its file doesn't exist
     if(!global::bmpArray[PICTURE_NOT_REMOVABLE].surface)
         return;
@@ -1288,7 +1286,7 @@ void callback::EditorLandscapeMenu(int Param)
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICSTONE, Position(70, 2), PICTURE_LANDSCAPE_STONE);
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICSTALAGMITE, Position(2, 36),
                                              PICTURE_LANDSCAPE_STALAGMITE);
-                    addNotRemovablePicture(*WNDLandscape, Position(2, 36), iconSize, 0x18);
+                    addNotRemovablePicture(*WNDLandscape, Position(2, 36), iconSize);
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICPEBBLE, Position(36, 36),
                                              PICTURE_LANDSCAPE_PEBBLE);
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICBUSH, Position(70, 36), PICTURE_LANDSCAPE_BUSH);
@@ -1322,117 +1320,82 @@ void callback::EditorLandscapeMenu(int Param)
             WNDLandscape->addPicture(EditorLandscapeMenu, PICRIBCAGE, Position(36, 138), MIS1BOBS_SKELETON, iconSize);
             WNDLandscape->addPicture(EditorLandscapeMenu, PICGRASS, Position(70, 138), MAPPIC_SHRUB5, iconSize);
             WNDLandscape->addPicture(EditorLandscapeMenu, PICSNOWMAN, Position(2, 172), MAPPIC_SNOWMAN, iconSize);
-            addNotRemovablePicture(*WNDLandscape, Position(36, 104), iconSize, 0x0B);
-            addNotRemovablePicture(*WNDLandscape, Position(70, 104), iconSize, 0x1F);
-            addNotRemovablePicture(*WNDLandscape, Position(36, 138), iconSize, 0x21);
-            MapObj->setMode(EDITOR_MODE_LANDSCAPE);
-            MapObj->setModeContent(0x01);
-            MapObj->setModeContent2(0xCC);
+            addNotRemovablePicture(*WNDLandscape, Position(36, 104), iconSize);
+            addNotRemovablePicture(*WNDLandscape, Position(70, 104), iconSize);
+            addNotRemovablePicture(*WNDLandscape, Position(36, 138), iconSize);
             lastContent = 0x01;
             lastContent2 = 0xCC;
+            EditorLandscapeMenu(WINDOW_CLICKED_CALL);
             WNDLandscape->initToolPictures(PICGRANITE);
             break;
 
+        // The WINDOW_CLICKED_CALL that follows each click selects the object for the map
         case PICGRANITE:
-            MapObj->setModeContent(0x01);
-            MapObj->setModeContent2(0xCC);
             lastContent = 0x01;
             lastContent2 = 0xCC;
             break;
         case PICTREEDEAD:
-            MapObj->setModeContent(0x05);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x05;
+            lastContent = static_cast<int>(LandscapeObject::DeadTreeTrunk);
             lastContent2 = 0xC8;
             break;
         case PICSTONE:
-            MapObj->setModeContent(0x02);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x02;
+            lastContent = static_cast<int>(LandscapeObject::Stone1);
             lastContent2 = 0xC8;
             break;
         case PICCACTUS:
-            MapObj->setModeContent(0x0C);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x0C;
+            lastContent = static_cast<int>(LandscapeObject::Cactus1);
             lastContent2 = 0xC8;
             break;
         case PICPEBBLE:
-            MapObj->setModeContent(0x25);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x25;
+            lastContent = static_cast<int>(LandscapeObject::Pebble1);
             lastContent2 = 0xC8;
             break;
         case PICBUSH:
-            MapObj->setModeContent(0x10);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x10;
+            lastContent = static_cast<int>(LandscapeObject::Bush1);
             lastContent2 = 0xC8;
             break;
         case PICSHRUB:
-            MapObj->setModeContent(0x0E);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x0E;
+            lastContent = static_cast<int>(LandscapeObject::Shrub1);
             lastContent2 = 0xC8;
             break;
         case PICBONE:
-            MapObj->setModeContent(0x07);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x07;
+            lastContent = static_cast<int>(LandscapeObject::Bone1);
             lastContent2 = 0xC8;
             break;
         case PICMUSHROOM:
-            MapObj->setModeContent(0x00);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x00;
+            lastContent = static_cast<int>(LandscapeObject::Mushroom1);
             lastContent2 = 0xC8;
             break;
         case PICSTALAGMITE:
-            MapObj->setModeContent(0x18);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x18;
+            lastContent = static_cast<int>(LandscapeObject::Stalagmite1);
             lastContent2 = 0xC8;
             break;
         case PICFLOWERS:
-            MapObj->setModeContent(0x09);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x09;
+            lastContent = static_cast<int>(LandscapeObject::Flowers);
             lastContent2 = 0xC8;
             break;
         case PICBIGROCK:
-            MapObj->setModeContent(0x0B);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x0B;
+            lastContent = static_cast<int>(LandscapeObject::BigRock);
             lastContent2 = 0xC8;
             break;
         case PICBIGTREEDEAD:
-            MapObj->setModeContent(0x1F);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x1F;
+            lastContent = static_cast<int>(LandscapeObject::BigDeadTree1);
             lastContent2 = 0xC8;
             break;
         case PICSINGLESTONE:
-            MapObj->setModeContent(0x23);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x23;
+            lastContent = static_cast<int>(LandscapeObject::Stone4);
             lastContent2 = 0xC8;
             break;
         case PICRIBCAGE:
-            MapObj->setModeContent(0x21);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x21;
+            lastContent = static_cast<int>(LandscapeObject::RibCage);
             lastContent2 = 0xC8;
             break;
         case PICGRASS:
-            MapObj->setModeContent(0x28);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x28;
+            lastContent = static_cast<int>(LandscapeObject::BigGrass);
             lastContent2 = 0xC8;
             break;
         case PICSNOWMAN:
-            MapObj->setModeContent(0x2B);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x2B;
+            lastContent = static_cast<int>(LandscapeObject::Snowman);
             lastContent2 = 0xC8;
             break;
 
@@ -1482,7 +1445,7 @@ void callback::EditorLandscapeMenu(int Param)
 void callback::EditorSpecialObjectsMenu(int Param)
 {
     static CWindow* WNDSpecialObjects = nullptr;
-    static int lastContent = 0x00;
+    static LandscapeObject lastObject = LandscapeObject::GuardhouseRuin;
     static Position Pos{480, 245};
 
     enum
@@ -1515,61 +1478,61 @@ void callback::EditorSpecialObjectsMenu(int Param)
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICGUARDHOUSERUIN, Position(2, 2),
                                           MIS2BOBS_GUARDHOUSE, iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(2, 2), iconSize, 0x2D);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(2, 2), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICTOWERRUIN, Position(66, 2), MIS2BOBS_GUARDTOWER,
                                           iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(66, 2), iconSize, 0x2E);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(66, 2), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICCASTLERUIN, Position(130, 2), MIS2BOBS_FORTRESS,
                                           iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(130, 2), iconSize, 0x2F);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(130, 2), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICTENT, Position(194, 2), MIS2BOBS_TENT, iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(194, 2), iconSize, 0x2C);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(194, 2), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICGATECLOSED, Position(2, 60), MAPPIC_GATE,
                                           iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(2, 60), iconSize, 0x16);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(2, 60), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICGATEOPEN, Position(66, 60), MAPPIC_GATE_OPEN,
                                           iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(66, 60), iconSize, 0x17);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(66, 60), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICCAVE, Position(130, 60), MIS5BOBS_CAVE,
                                           iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(130, 60), iconSize, 0x35);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(130, 60), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICSHIP, Position(194, 60), MIS0BOBS_SHIP,
                                           iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(194, 60), iconSize, 0x15);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(194, 60), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICVIKING, Position(2, 118), MIS3BOBS_VIKING,
                                           iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(2, 118), iconSize, 0x31);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(2, 118), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICWHALESKELETON, Position(66, 118),
                                           MIS5BOBS_SKELETON1, iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(66, 118), iconSize, 0x33);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(66, 118), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICDOLL, Position(130, 118), MIS2BOBS_PUPPY,
                                           iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(130, 118), iconSize, 0x30);
+            addNotRemovablePicture(*WNDSpecialObjects, Position(130, 118), iconSize);
             WNDSpecialObjects->addPicture(EditorSpecialObjectsMenu, PICSCROLLS, Position(194, 118), MIS4BOBS_SCROLLS,
                                           iconSize);
-            addNotRemovablePicture(*WNDSpecialObjects, Position(194, 118), iconSize, 0x32);
-            lastContent = 0x2D;
+            addNotRemovablePicture(*WNDSpecialObjects, Position(194, 118), iconSize);
+            lastObject = LandscapeObject::GuardhouseRuin;
             EditorSpecialObjectsMenu(WINDOW_CLICKED_CALL);
             WNDSpecialObjects->initToolPictures(PICGUARDHOUSERUIN, cellSize);
             break;
 
         // The WINDOW_CLICKED_CALL that follows each click selects the object for the map
-        case PICGUARDHOUSERUIN: lastContent = 0x2D; break;
-        case PICTOWERRUIN: lastContent = 0x2E; break;
-        case PICCASTLERUIN: lastContent = 0x2F; break;
-        case PICTENT: lastContent = 0x2C; break;
-        case PICGATECLOSED: lastContent = 0x16; break;
-        case PICGATEOPEN: lastContent = 0x17; break;
-        case PICCAVE: lastContent = 0x35; break;
-        case PICSHIP: lastContent = 0x15; break;
-        case PICVIKING: lastContent = 0x31; break;
-        case PICWHALESKELETON: lastContent = 0x33; break;
-        case PICDOLL: lastContent = 0x30; break;
-        case PICSCROLLS: lastContent = 0x32; break;
+        case PICGUARDHOUSERUIN: lastObject = LandscapeObject::GuardhouseRuin; break;
+        case PICTOWERRUIN: lastObject = LandscapeObject::GuardTowerRuin; break;
+        case PICCASTLERUIN: lastObject = LandscapeObject::CastleRuin; break;
+        case PICTENT: lastObject = LandscapeObject::Tent; break;
+        case PICGATECLOSED: lastObject = LandscapeObject::Gate; break;
+        case PICGATEOPEN: lastObject = LandscapeObject::OpenGate; break;
+        case PICCAVE: lastObject = LandscapeObject::Cave; break;
+        case PICSHIP: lastObject = LandscapeObject::StrandedShip; break;
+        case PICVIKING: lastObject = LandscapeObject::VikingWithBoat; break;
+        case PICWHALESKELETON: lastObject = LandscapeObject::WhaleSkeleton1; break;
+        case PICDOLL: lastObject = LandscapeObject::Doll; break;
+        case PICSCROLLS: lastObject = LandscapeObject::Scrolls; break;
 
         case WINDOW_CLICKED_CALL:
             MapObj->setMode(EDITOR_MODE_LANDSCAPE);
-            MapObj->setModeContent(lastContent);
+            MapObj->setModeContent(lastObject);
             MapObj->setModeContent2(0xC8);
             break;
 

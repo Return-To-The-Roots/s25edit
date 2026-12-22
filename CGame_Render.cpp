@@ -96,7 +96,8 @@ void CGame::Render()
             mapTex_.load(mapSurf);
             mapTex_.draw(Rect(0, 0, GameResolution.x, GameResolution.y));
             // The game files contain no icon for the special objects menu, so draw a small copy of the tent
-            getBmpTexture(MIS2BOBS_TENT, true).draw(Rect(GameResolution.x - 36, GameResolution.y / 2 - 193, 32, 18));
+            getBmpTexture(MIS2BOBS_TENT, true)
+              .draw(Rect::move(SPECIAL_OBJECTS_ICON_PICTURE_AREA, Position(GameResolution.x, GameResolution.y / 2)));
         }
     }
 
