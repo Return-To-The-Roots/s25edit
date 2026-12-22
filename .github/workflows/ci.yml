@@ -105,3 +105,7 @@ jobs:
           cmake -G "${{matrix.generator}}" ${{matrix.cmake_flags}} -DCMAKE_BUILD_TYPE=Debug -DRTTR_ENABLE_WERROR=ON -DRTTR_USE_STATIC_BOOST=ON -DRTTR_EXTERNAL_BUILD_TESTING=ON -DRTTR_INCLUDE_DEVTOOLS=ON -DBoost_VERBOSE=ON ..
       - name: Build
         run: cmake --build build_dir --config Debug --parallel 4 --target s25edit
+      - name: Build with admin mode
+        run: |
+          cmake -DRTTR_EDITOR_ADMINMODE=ON build_dir
+          cmake --build build_dir --config Debug --parallel 4 --target s25edit
