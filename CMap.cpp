@@ -462,24 +462,27 @@ void CMap::loadMapPics()
     std::cout << "\nLoading palette from file: " << picFile << "...";
     if(!CFile::open_file(global::gameDataFilePath / picFile, LST, true))
     {
-        std::cout << "failure";
+        std::cout << "failure\n";
+        return;
     }
+    std::cout << "ok\n";
     // set the right palette
     CFile::setPalToLastLoaded();
-    std::cout << "\nLoading file: " << picFile << "...";
+    std::cout << "Loading file: " << picFile << "...";
     if(!CFile::open_file(global::gameDataFilePath / picFile, LST))
     {
-        std::cout << "failure";
+        std::cout << "failure\n";
+        return;
     }
-    // set back palette
-    CFile::setPalToNextEmpty();
+    std::cout << "ok\n";
     CFile::setPalWriteIdx(PAL_xBBM);
     // load palette file for the map (for precalculated shading)
-    std::cout << "\nLoading palette from file: " << palFile << "...";
+    std::cout << "Loading palette from file: " << palFile << "...";
     if(!CFile::open_file(global::gameDataFilePath / palFile, BBM, true))
     {
-        std::cout << "failure";
-    }
+        std::cout << "failure\n";
+    } else
+        CFile::setPalToLastLoaded();
 }
 
 void CMap::unloadMapPics()
