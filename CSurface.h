@@ -53,6 +53,10 @@ public:
     }
     static void DrawPixel_RGBA(SDL_Surface* screen, Position pos, Uint8 R, Uint8 G, Uint8 B, Uint8 A);
     static Uint32 GetPixel(SDL_Surface* surface, Position pos);
+    /// Factor by which the pictures on the map (trees, stones, ...) are scaled at the current zoom
+    static float GetZoomFactor();
+    /// Draws a picture scaled by `factor`, so that the point `origin` of the original picture is at `pos`
+    static void DrawScaled(SDL_Surface* display, bobBMP& picture, Position pos, Position origin, float factor);
     static void DrawTriangleField(SDL_Surface* display, const DisplayRectangle& displayRect, const bobMAP& myMap);
     static void DrawTriangle(SDL_Surface* display, const DisplayRectangle& displayRect, const bobMAP& myMap,
                              MapType type, const MapNode& P1, const MapNode& P2, const MapNode& P3);

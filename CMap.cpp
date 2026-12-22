@@ -12,6 +12,7 @@
 #include "globals.h"
 #include "gameData/LandscapeDesc.h"
 #include "gameData/TerrainDesc.h"
+#include <algorithm>
 #include <cassert>
 #include <iostream>
 #include <string>
@@ -1138,15 +1139,17 @@ void CMap::render()
         case EDITOR_MODE_ANIMAL: symbol_index = CURSOR_SYMBOL_ANIMAL; break;
         default: symbol_index = CURSOR_SYMBOL_ARROW_UP; break;
     }
+    // The symbols grow with the map when zooming in, but never shrink, so that they stay visible
+    const float symbolScale = std::max(1.f, CSurface::GetZoomFactor());
     // Positioned at draw time so that the symbols move with vertices being raised or lowered
     for(int i = 0; i < VertexCounter; i++)
     {
         if(Vertices[i].active)
         {
             const Position pos = vertexScreenPos(Vertices[i]);
-            CSurface::Draw(Surf_Map, global::bmpArray[symbol_index].surface, pos - Position::all(10));
+            CSurface::DrawScaled(Surf_Map.get(), global::bmpArray[symbol_index], pos, Position::all(10), symbolScale);
             if(symbol_index2 >= 0)
-                CSurface::Draw(Surf_Map, global::bmpArray[symbol_index2].surface, pos - Position(0, 7));
+                CSurface::DrawScaled(Surf_Map.get(), global::bmpArray[symbol_index2], pos, Position(0, 7), symbolScale);
         }
     }
 
