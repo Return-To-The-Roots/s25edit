@@ -440,129 +440,6 @@ bool GetAdjustedPoints(const DisplayRectangle& displayRect, int margin, Point32&
 }
 } // namespace
 
-void CSurface::GetTerrainTextureCoords(TriangleTerrainType texture, bool isRSU, Point16& upper, Point16& left,
-                                       Point16& right)
-{
-    switch(texture)
-    {
-            // in case of USD-Triangle "upper.x" and "upper.y" means "lowerX" and "lowerY"
-        case TRIANGLE_TEXTURE_STEPPE_MEADOW1:
-            upper = Point16(17, 96);
-            left = Point16(0, 126);
-            right = Point16(35, 126);
-            break;
-        case TRIANGLE_TEXTURE_MINING1:
-            upper = Point16(17, 48);
-            left = Point16(0, 78);
-            right = Point16(35, 78);
-            break;
-        case TRIANGLE_TEXTURE_SNOW:
-            if(isRSU)
-            {
-                upper = Point16(17, 0);
-                left = Point16(0, 30);
-                right = Point16(35, 30);
-            } else
-            {
-                upper = Point16(17, 28);
-                left = Point16(0, 0);
-                right = Point16(37, 0);
-            }
-            break;
-        case TRIANGLE_TEXTURE_SWAMP:
-            upper = Point16(113, 0);
-            left = Point16(96, 30);
-            right = Point16(131, 30);
-            break;
-        case TRIANGLE_TEXTURE_STEPPE:
-        case TRIANGLE_TEXTURE_STEPPE_:
-        case TRIANGLE_TEXTURE_STEPPE__:
-        case TRIANGLE_TEXTURE_STEPPE___:
-            upper = Point16(65, 0);
-            left = Point16(48, 30);
-            right = Point16(83, 30);
-            break;
-        case TRIANGLE_TEXTURE_WATER:
-        case TRIANGLE_TEXTURE_WATER_:
-        case TRIANGLE_TEXTURE_WATER__:
-            if(isRSU)
-            {
-                upper = Point16(231, 61);
-                left = Point16(207, 62);
-                right = Point16(223, 78);
-            } else
-            {
-                upper = Point16(224, 79);
-                left = Point16(232, 62);
-                right = Point16(245, 76);
-            }
-            break;
-        case TRIANGLE_TEXTURE_MEADOW1:
-            upper = Point16(65, 96);
-            left = Point16(48, 126);
-            right = Point16(83, 126);
-            break;
-        case TRIANGLE_TEXTURE_MEADOW2:
-            upper = Point16(113, 96);
-            left = Point16(96, 126);
-            right = Point16(131, 126);
-            break;
-        case TRIANGLE_TEXTURE_MEADOW3:
-            upper = Point16(161, 96);
-            left = Point16(144, 126);
-            right = Point16(179, 126);
-            break;
-        case TRIANGLE_TEXTURE_MINING2:
-            upper = Point16(65, 48);
-            left = Point16(48, 78);
-            right = Point16(83, 78);
-            break;
-        case TRIANGLE_TEXTURE_MINING3:
-            upper = Point16(113, 48);
-            left = Point16(96, 78);
-            right = Point16(131, 78);
-            break;
-        case TRIANGLE_TEXTURE_MINING4:
-            upper = Point16(161, 48);
-            left = Point16(144, 78);
-            right = Point16(179, 78);
-            break;
-        case TRIANGLE_TEXTURE_STEPPE_MEADOW2:
-            upper = Point16(17, 144);
-            left = Point16(0, 174);
-            right = Point16(35, 174);
-            break;
-        case TRIANGLE_TEXTURE_FLOWER:
-            upper = Point16(161, 0);
-            left = Point16(144, 30);
-            right = Point16(179, 30);
-            break;
-        case TRIANGLE_TEXTURE_LAVA:
-            if(isRSU)
-            {
-                upper = Point16(231, 117);
-                left = Point16(207, 118);
-                right = Point16(223, 134);
-            } else
-            {
-                upper = Point16(224, 135);
-                left = Point16(232, 118);
-                right = Point16(245, 132);
-            }
-            break;
-        case TRIANGLE_TEXTURE_MINING_MEADOW:
-            upper = Point16(65, 144);
-            left = Point16(48, 174);
-            right = Point16(83, 174);
-            break;
-        default: // TRIANGLE_TEXTURE_FLOWER
-            upper = Point16(161, 0);
-            left = Point16(144, 30);
-            right = Point16(179, 30);
-            break;
-    }
-}
-
 SDL_Surface& CSurface::GetTileset(MapType type, int bitsPerPixel)
 {
     const bool is8Bit = bitsPerPixel == 8;
@@ -592,25 +469,28 @@ void CSurface::DrawTriangle(SDL_Surface& display, const DisplayRectangle& displa
 
     if(drawTextures)
     {
-        Point16 upper, left, right;
-        auto const texture =
-          TriangleTerrainType((isRSU ? P1.rsuTexture : P2.usdTexture) & 0x3F); // Mask out the flags, e.g. for harbors
-        GetTerrainTextureCoords(texture, isRSU, upper, left, right);
+        const TerrainDesc* terrainDesc = getTerrainDesc(myMap, isRSU ? P1.rsuTexture : P2.usdTexture);
+        if(!terrainDesc)
+            return;
+        // The corners in the game data are at the centers of the pixels, so cut off the half pixel
+        const auto triangle = isRSU ? terrainDesc->getRSUTriangle() : terrainDesc->getUSDTriangle();
+        const Point16 tip(Point16::Truncate, triangle.tip);
+        const Point16 left(Point16::Truncate, triangle.left);
+        const Point16 right(Point16::Truncate, triangle.right);
 
         // draw the triangle
         // do not shade water and lava
-        if(const auto* terrainDesc = getTerrainDesc(myMap, texture);
-           terrainDesc && (terrainDesc->kind == TerrainKind::Water || terrainDesc->kind == TerrainKind::Lava))
-            sge_TexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, upper.x, upper.y, left.x,
-                               left.y, right.x, right.y);
+        if(terrainDesc->kind == TerrainKind::Water || terrainDesc->kind == TerrainKind::Lava)
+            sge_TexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, tip.x, tip.y, left.x, left.y,
+                               right.x, right.y);
         else
         {
             if(global::s2->getMapObj()->getBitsPerPixel() == 8)
-                sge_PreCalcFadedTexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, upper.x,
-                                               upper.y, left.x, left.y, right.x, right.y, P1.shading << 8,
-                                               P2.shading << 8, P3.shading << 8, gouData[type]);
+                sge_PreCalcFadedTexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, tip.x, tip.y,
+                                               left.x, left.y, right.x, right.y, P1.shading << 8, P2.shading << 8,
+                                               P3.shading << 8, gouData[type]);
             else
-                sge_FadedTexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, upper.x, upper.y,
+                sge_FadedTexturedTrigon(&display, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, Surf_Tileset, tip.x, tip.y,
                                         left.x, left.y, right.x, right.y, P1.i, P2.i, P3.i);
         }
         return;

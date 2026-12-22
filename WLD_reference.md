@@ -141,10 +141,15 @@ TRIANGLE_TEXTURE_COLOR                  0x11
 TRIANGLE_TEXTURE_MINING_MEADOW          0x12
 TRIANGLE_TEXTURE_MINING_MEADOW_HARBOUR  0x52
 TRIANGLE_TEXTURE_WATER__                0x13
+Lava with an empty texture              0x14
+Lava with an empty texture              0x15
+Lava with an empty texture              0x16
+MINING2 that can be built on            0x22
 TRIANGLE_TEXTURE_STEPPE__               0x80
 TRIANGLE_TEXTURE_STEPPE___              0x84
 
 These are the greenland textures. Wasteland and winterland have the same values but other names.
+Only the wasteland has 0x11, a second kind of lava. The game can't open maps of other landscapes that contain it.
 
 Block 4:
 ========

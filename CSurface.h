@@ -64,6 +64,4 @@ private:
     static void update_flatVectors(bobMAP& myMap, Position pos);
     // update nodeVector based on new flatVectors around it
     static void update_nodeVector(bobMAP& myMap, Position pos);
-    static void GetTerrainTextureCoords(TriangleTerrainType texture, bool isRSU, Point16& upper, Point16& left,
-                                        Point16& right);
 };
