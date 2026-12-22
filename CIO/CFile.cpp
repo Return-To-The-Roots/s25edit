@@ -1021,8 +1021,6 @@ bool CFile::read_bob02(FILE* fp)
     Uint8 endmark;
 
     // Pic-Data
-    // start adresses of picture lines in the file (offsets)
-    Uint16* starts;
     // starting point for start adresses (starting_point + starts[i] = beginning of i. picture line)
     Uint32 starting_point;
     // number of following colored pixels in data block
@@ -1062,7 +1060,7 @@ bool CFile::read_bob02(FILE* fp)
     ++bmpWriteIdx;
 
     // array for start addresses of picture lines
-    starts = new Uint16[bmp.h];
+    std::vector<uint16_t> starts(bmp.h);
 
     // read start addresses
     for(int y = 0; y < bmp.h; y++)
@@ -1127,9 +1125,6 @@ bool CFile::read_bob02(FILE* fp)
         fseek(fp, (long int)next_entry, SEEK_SET);
         return false;
     }
-
-    delete[] starts;
-
     return true;
 }
 
@@ -1185,8 +1180,6 @@ bool CFile::read_bob04(FILE* fp, int player_color)
     // Pic-Data
     //'shift' (1 Byte) --> to decide what pixels and how many we have to draw
     Uint8 shift;
-    // start adresses of picture lines in the file (offsets)
-    Uint16* starts;
     // starting point for start adresses (starting_point + starts[i] = beginning of i. picture line)
     Uint32 starting_point;
     // color value for read pixel
@@ -1222,7 +1215,7 @@ bool CFile::read_bob04(FILE* fp, int player_color)
     ++bmpWriteIdx;
 
     // array for start addresses of picture lines
-    starts = new Uint16[bmp.h];
+    std::vector<uint16_t> starts(bmp.h);
 
     // read start addresses
     for(int y = 0; y < bmp.h; y++)
@@ -1290,8 +1283,6 @@ bool CFile::read_bob04(FILE* fp, int player_color)
         fseek(fp, (long int)next_entry, SEEK_SET);
         // return false;
     }
-
-    delete[] starts;
 
     return true;
 }
