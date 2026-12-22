@@ -365,7 +365,7 @@ bool CFile::read_lbm(FILE* fp, const boost::filesystem::path& filepath)
     // color value for read pixel
     Uint8 color_value;
     // the picture read into this entry of the global picture array
-    auto& bmp = global::bmpArray.at(bmpWriteIdx++);
+    auto& bmp = global::bmpArray.at(bmpWriteIdx);
 
     // skip File-Identifier "FORM" (1x 4 Bytes) + unknown data (4x 1 Byte) + Header-Identifier "PBM " (1x 4 Bytes) = 12
     // Bytes
@@ -516,6 +516,8 @@ bool CFile::read_lbm(FILE* fp, const boost::filesystem::path& filepath)
         }
     } else
         return false;
+
+    bmpWriteIdx++; // Claim slot after successfull load
 
     // if this is a texture file, we need a secondary 32-bit surface for SGE and we set a color key at both surfaces
     if(filepath.filename() == "TEX5.LBM" || filepath.filename() == "TEX6.LBM" || filepath.filename() == "TEX7.LBM"
