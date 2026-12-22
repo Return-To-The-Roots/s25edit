@@ -59,6 +59,8 @@ private:
     std::optional<unsigned> waterAndLavaStep;
     /// Shows the water and lava of the terrain at the given step of their animation
     void showWaterAndLavaStep(unsigned step);
+    /// Keeps the terrain and objects of the map, but shows and handles them as in the new landscape
+    void changeLandscape(MapType type);
     std::unique_ptr<bobMAP> map;
     DisplayRectangle displayRect;
     bool active;
@@ -260,5 +262,9 @@ private:
     void onLeftMouseDown(const Point32& pos);
 };
 
-/// Returns the terrain of a texture value from the map, or nullptr if the map's landscape has no such terrain.
+/// Returns the terrain of a texture value from the map, or nullptr if it is unknown. The second lava of the wasteland
+/// is normal lava in the other landscapes.
 const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId);
+/// Replaces terrain that the map's landscape doesn't have with the terrain it is shown as, because the game can't open
+/// the map otherwise. Keeps the flags, e.g. for harbors.
+Uint8 getLandscapeTexture(const bobMAP& map, Uint8 rawTextureId);

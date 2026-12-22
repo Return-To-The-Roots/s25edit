@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "CFile.h"
+#include "../CMap.h"
 #include "../CSurface.h"
 #include "../globals.h"
 #include "libendian/libendian.h"
@@ -874,7 +875,10 @@ bool CFile::save_wld(FILE* fp, void* data)
     for(int j = 0; j < myMap->height; j++)
     {
         for(int i = 0; i < myMap->width; i++)
-            libendian::write(&myMap->getVertex(i, j).rsuTexture, 1, fp);
+        {
+            const Uint8 texture = getLandscapeTexture(*myMap, myMap->getVertex(i, j).rsuTexture);
+            libendian::write(&texture, 1, fp);
+        }
     }
 
     // go to texture information for UpSideDown-Triangles
@@ -883,7 +887,10 @@ bool CFile::save_wld(FILE* fp, void* data)
     for(int j = 0; j < myMap->height; j++)
     {
         for(int i = 0; i < myMap->width; i++)
-            libendian::write(&myMap->getVertex(i, j).usdTexture, 1, fp);
+        {
+            const Uint8 texture = getLandscapeTexture(*myMap, myMap->getVertex(i, j).usdTexture);
+            libendian::write(&texture, 1, fp);
+        }
     }
 
     // go to road data

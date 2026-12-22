@@ -92,6 +92,7 @@ CMap::~CMap()
 /// Assign the terrain of the landscape to the terrain IDs used in the map files
 static void initTerrainIds(bobMAP& map)
 {
+    map.s2IdToTerrain.clear();
     DescIdx<LandscapeDesc> lt(0);
     for(DescIdx<LandscapeDesc> i(0); i.value < global::worldDesc.landscapes.size(); i.value++)
     {
@@ -111,6 +112,12 @@ static void initTerrainIds(bobMAP& map)
             map.s2IdToTerrain[t.s2Id] = i;
         }
     }
+    // Only the wasteland has a second kind of lava. It stays on the map when the landscape changes, but is shown and
+    // handled as lava.
+    if(map.s2IdToTerrain.size() <= TRIANGLE_TEXTURE_COLOR)
+        map.s2IdToTerrain.resize(TRIANGLE_TEXTURE_COLOR + 1);
+    if(!map.s2IdToTerrain[TRIANGLE_TEXTURE_COLOR])
+        map.s2IdToTerrain[TRIANGLE_TEXTURE_COLOR] = map.s2IdToTerrain[TRIANGLE_TEXTURE_LAVA];
 }
 
 void CMap::constructMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath)
@@ -226,10 +233,12 @@ std::unique_ptr<bobMAP> CMap::loadMap(const boost::filesystem::path& filepath)
     if(!newMap)
         return nullptr;
     initTerrainIds(*newMap);
-    for(const MapNode& node : newMap->vertex)
+    for(MapNode& node : newMap->vertex)
     {
         if(!getTerrainDesc(*newMap, node.rsuTexture) || !getTerrainDesc(*newMap, node.usdTexture))
             return nullptr;
+        node.rsuTexture = getLandscapeTexture(*newMap, node.rsuTexture);
+        node.usdTexture = getLandscapeTexture(*newMap, node.usdTexture);
     }
     return newMap;
 }
@@ -749,6 +758,34 @@ void restoreVertex(const SavedVertex& vertex, bobMAP& map)
 }
 } // namespace
 
+void CMap::changeLandscape(MapType type)
+{
+    if(map->type == type)
+        return;
+
+    callback::PleaseWait(INITIALIZING_CALL);
+
+    // we have to close the windows and initialize them again to prevent failures
+    callback::EditorCursorMenu(MAP_QUIT);
+    callback::EditorTextureMenu(MAP_QUIT);
+    callback::EditorTreeMenu(MAP_QUIT);
+    callback::EditorLandscapeMenu(MAP_QUIT);
+    callback::EditorSpecialObjectsMenu(MAP_QUIT);
+    callback::MinimapMenu(MAP_QUIT);
+    callback::EditorResourceMenu(MAP_QUIT);
+    callback::EditorAnimalMenu(MAP_QUIT);
+    callback::EditorPlayerMenu(MAP_QUIT);
+
+    map->type = type;
+    initTerrainIds(*map);
+    unloadMapPics();
+    loadMapPics();
+    // Create the map surface again with the new palette and the current water and lava colors
+    Surf_Map.reset();
+
+    callback::PleaseWait(WINDOW_QUIT_MESSAGE);
+}
+
 void CMap::setKeyboardData(const SDL_KeyboardEvent& key)
 {
     if(key.type == SDL_KEYDOWN)
@@ -943,66 +980,9 @@ void CMap::setKeyboardData(const SDL_KeyboardEvent& key)
             case SDLK_F1: // help menu
                 callback::EditorHelpMenu(INITIALIZING_CALL);
                 break;
-            case SDLK_g: // convert map to greenland
-                callback::PleaseWait(INITIALIZING_CALL);
-
-                // we have to close the windows and initialize them again to prevent failures
-                callback::EditorCursorMenu(MAP_QUIT);
-                callback::EditorTextureMenu(MAP_QUIT);
-                callback::EditorTreeMenu(MAP_QUIT);
-                callback::EditorLandscapeMenu(MAP_QUIT);
-                callback::EditorSpecialObjectsMenu(MAP_QUIT);
-                callback::MinimapMenu(MAP_QUIT);
-                callback::EditorResourceMenu(MAP_QUIT);
-                callback::EditorAnimalMenu(MAP_QUIT);
-                callback::EditorPlayerMenu(MAP_QUIT);
-
-                map->type = MAP_GREENLAND;
-                unloadMapPics();
-                loadMapPics();
-
-                callback::PleaseWait(WINDOW_QUIT_MESSAGE);
-                break;
-            case SDLK_o: // convert map to wasteland
-                callback::PleaseWait(INITIALIZING_CALL);
-
-                // we have to close the windows and initialize them again to prevent failures
-                callback::EditorCursorMenu(MAP_QUIT);
-                callback::EditorTextureMenu(MAP_QUIT);
-                callback::EditorTreeMenu(MAP_QUIT);
-                callback::EditorLandscapeMenu(MAP_QUIT);
-                callback::EditorSpecialObjectsMenu(MAP_QUIT);
-                callback::MinimapMenu(MAP_QUIT);
-                callback::EditorResourceMenu(MAP_QUIT);
-                callback::EditorAnimalMenu(MAP_QUIT);
-                callback::EditorPlayerMenu(MAP_QUIT);
-
-                map->type = MAP_WASTELAND;
-                unloadMapPics();
-                loadMapPics();
-
-                callback::PleaseWait(WINDOW_QUIT_MESSAGE);
-                break;
-            case SDLK_w: // convert map to winterland
-                callback::PleaseWait(INITIALIZING_CALL);
-
-                // we have to close the windows and initialize them again to prevent failures
-                callback::EditorCursorMenu(MAP_QUIT);
-                callback::EditorTextureMenu(MAP_QUIT);
-                callback::EditorTreeMenu(MAP_QUIT);
-                callback::EditorLandscapeMenu(MAP_QUIT);
-                callback::EditorSpecialObjectsMenu(MAP_QUIT);
-                callback::MinimapMenu(MAP_QUIT);
-                callback::EditorResourceMenu(MAP_QUIT);
-                callback::EditorAnimalMenu(MAP_QUIT);
-                callback::EditorPlayerMenu(MAP_QUIT);
-
-                map->type = MAP_WINTERLAND;
-                unloadMapPics();
-                loadMapPics();
-
-                callback::PleaseWait(WINDOW_QUIT_MESSAGE);
-                break;
+            case SDLK_g: changeLandscape(MAP_GREENLAND); break;
+            case SDLK_o: changeLandscape(MAP_WASTELAND); break;
+            case SDLK_w: changeLandscape(MAP_WINTERLAND); break;
             case SDLK_p:
                 if(BitsPerPixel == 8)
                     setBitsPerPixel(32);
@@ -1359,6 +1339,14 @@ const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
             return &global::worldDesc.get(idx);
     }
     return nullptr;
+}
+
+Uint8 getLandscapeTexture(const bobMAP& map, Uint8 rawTextureId)
+{
+    // The upper 2 bits are flags, e.g. for harbors
+    if(const TerrainDesc* desc = getTerrainDesc(map, rawTextureId))
+        return (rawTextureId & ~0x3F) | desc->s2Id;
+    return rawTextureId;
 }
 
 static bool nodeHasTerrainFlag(const bobMAP& map, const MapNode& node, ETerrain flag, bool checkBoth = true)
