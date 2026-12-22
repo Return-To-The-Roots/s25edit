@@ -2606,14 +2606,16 @@ void callback::MinimapMenu(int Param)
                 Position mouse;
                 if(SDL_GetMouseState(&mouse.x, &mouse.y) & SDL_BUTTON(1))
                 {
-                    if(isPointInRect(
-                         mouse, Rect(WNDMinimap->getPos() + Position(6, 20), WNDMinimap->getSize() - Extent(12, 30))))
+                    const auto& border = WNDMinimap->getBorderSizes();
+                    const Rect content(WNDMinimap->getPos() + Position(border.left, border.top),
+                                       WNDMinimap->getSize() - WNDMinimap->getBorderSize());
+                    if(isPointInRect(mouse, content))
                     {
                         DisplayRectangle displayRect = MapObj->getDisplayRect();
-                        displayRect.setOrigin((mouse - WNDMinimap->getRect().getOrigin() - Position(6, 20)
-                                               - Position(global::bmpArray[MAPPIC_ARROWCROSS_ORANGE].nx,
-                                                          global::bmpArray[MAPPIC_ARROWCROSS_ORANGE].ny))
-                                              * Position(triangleWidth, triangleHeight) * scaleNum);
+                        // Center the view on the clicked point
+                        displayRect.setOrigin((mouse - content.getOrigin()) * Position(triangleWidth, triangleHeight)
+                                                * scaleNum
+                                              - displayRect.getSize() / 2u);
                         MapObj->setDisplayRect(displayRect);
                     }
                 }

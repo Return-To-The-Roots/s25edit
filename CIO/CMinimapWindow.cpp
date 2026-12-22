@@ -56,7 +56,10 @@ void CMinimapWindow::draw(Position /*parentOrigin*/)
     {
         const int arrowIdx = MAPPIC_ARROWCROSS_ORANGE;
         const auto& dispRect = map->getDisplayRect();
-        const Position arrowCenter = dispRect.getOrigin() + dispRect.getSize() / 2u;
+        // The map repeats, so the center of the view can lie beyond the map edges
+        const Position viewCenter = dispRect.getOrigin() + dispRect.getSize() / 2u;
+        const Position arrowCenter(positiveModulo(viewCenter.x, map->getMap()->width_pixel),
+                                   positiveModulo(viewCenter.y, map->getMap()->height_pixel));
         const Position arrowPos = contentPos + arrowCenter / Position(triangleWidth, triangleHeight) / scale
                                   - Position(global::bmpArray[arrowIdx].nx, global::bmpArray[arrowIdx].ny);
         getBmpTexture(arrowIdx).draw(arrowPos);
