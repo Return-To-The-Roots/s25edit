@@ -496,6 +496,8 @@ void CMap::unloadMapPics()
     // set back the palette, cause PALx.BBM is no longer needed
     CFile::setPalActualIdx(PAL_IO);
     CFile::setPalWriteIdx(PAL_IO + 1);
+
+    clearTextureCache();
 }
 
 void CMap::moveMap(Position offset)
