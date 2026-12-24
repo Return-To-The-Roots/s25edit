@@ -912,39 +912,35 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
     // blit resources
     if(!isRSU)
     {
-        if(P2.resource >= 0x41 && P2.resource <= 0x47)
+        if(P2.resource >= 0x40 && P2.resource <= 0x5F)
         {
-            for(char i = 0x41; i <= P2.resource; i++)
-                Draw(display, global::bmpArray[PICTURE_RESOURCE_COAL].surface,
-                     (int)(p2.x - global::bmpArray[PICTURE_RESOURCE_COAL].nx),
-                     (int)(p2.y - global::bmpArray[PICTURE_RESOURCE_COAL].ny - (4 * (i - 0x40))));
-        } else if(P2.resource >= 0x49 && P2.resource <= 0x4F)
-        {
-            for(char i = 0x49; i <= P2.resource; i++)
-                Draw(display, global::bmpArray[PICTURE_RESOURCE_ORE].surface,
-                     (int)(p2.x - global::bmpArray[PICTURE_RESOURCE_ORE].nx),
-                     (int)(p2.y - global::bmpArray[PICTURE_RESOURCE_ORE].ny - (4 * (i - 0x48))));
-        }
-        if(P2.resource >= 0x51 && P2.resource <= 0x57)
-        {
-            for(char i = 0x51; i <= P2.resource; i++)
-                Draw(display, global::bmpArray[PICTURE_RESOURCE_GOLD].surface,
-                     (int)(p2.x - global::bmpArray[PICTURE_RESOURCE_GOLD].nx),
-                     (int)(p2.y - global::bmpArray[PICTURE_RESOURCE_GOLD].ny - (4 * (i - 0x50))));
-        }
-        if(P2.resource >= 0x59 && P2.resource <= 0x5F)
-        {
-            for(char i = 0x59; i <= P2.resource; i++)
-                Draw(display, global::bmpArray[PICTURE_RESOURCE_GRANITE].surface,
-                     (int)(p2.x - global::bmpArray[PICTURE_RESOURCE_GRANITE].nx),
-                     (int)(p2.y - global::bmpArray[PICTURE_RESOURCE_GRANITE].ny - (4 * (i - 0x58))));
+            int resIdx, amount;
+            if(P2.resource >= 0x58)
+            {
+                resIdx = PICTURE_RESOURCE_GRANITE;
+                amount = P2.resource - 0x58;
+            } else if(P2.resource >= 0x50)
+            {
+                resIdx = PICTURE_RESOURCE_GOLD;
+                amount = P2.resource - 0x50;
+            } else if(P2.resource >= 0x48)
+            {
+                resIdx = PICTURE_RESOURCE_ORE;
+                amount = P2.resource - 0x48;
+            } else
+            {
+                resIdx = PICTURE_RESOURCE_COAL;
+                amount = P2.resource - 0x40;
+            }
+            auto& bmp = global::bmpArray.at(resIdx);
+            for(int i = 0; i < amount; i++)
+                Draw(display, bmp.surface, (int)(p2.x - bmp.nx), (int)(p2.y - bmp.ny - 4 * i));
         }
         // blit animals
         if(P2.animal > 0x00 && P2.animal <= 0x06)
         {
-            Draw(display, global::bmpArray[PICTURE_SMALL_BEAR + P2.animal].surface,
-                 (int)(p2.x - global::bmpArray[PICTURE_SMALL_BEAR + P2.animal].nx),
-                 (int)(p2.y - global::bmpArray[PICTURE_SMALL_BEAR + P2.animal].ny));
+            auto& bmp = global::bmpArray.at(PICTURE_SMALL_BEAR + P2.animal);
+            Draw(display, bmp.surface, (int)(p2.x - bmp.nx), (int)(p2.y - bmp.ny));
         }
     }
 
@@ -953,37 +949,25 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
     {
         if(!isRSU)
         {
+            int idx;
             switch(P2.build % 8)
             {
-                case 0x01:
-                    Draw(display, global::bmpArray[MAPPIC_FLAG].surface, (int)(p2.x - global::bmpArray[MAPPIC_FLAG].nx),
-                         (int)(p2.y - global::bmpArray[MAPPIC_FLAG].ny));
-                    break;
-                case 0x02:
-                    Draw(display, global::bmpArray[MAPPIC_HOUSE_SMALL].surface,
-                         (int)(p2.x - global::bmpArray[MAPPIC_HOUSE_SMALL].nx),
-                         (int)(p2.y - global::bmpArray[MAPPIC_HOUSE_SMALL].ny));
-                    break;
-                case 0x03:
-                    Draw(display, global::bmpArray[MAPPIC_HOUSE_MIDDLE].surface,
-                         (int)(p2.x - global::bmpArray[MAPPIC_HOUSE_MIDDLE].nx),
-                         (int)(p2.y - global::bmpArray[MAPPIC_HOUSE_MIDDLE].ny));
-                    break;
+                case 0x01: idx = MAPPIC_FLAG; break;
+                case 0x02: idx = MAPPIC_HOUSE_SMALL; break;
+                case 0x03: idx = MAPPIC_HOUSE_MIDDLE; break;
                 case 0x04:
                     if(P2.rsuTexture & 0x40)
-                        Draw(display, global::bmpArray[MAPPIC_HOUSE_HARBOUR].surface,
-                             (int)(p2.x - global::bmpArray[MAPPIC_HOUSE_HARBOUR].nx),
-                             (int)(p2.y - global::bmpArray[MAPPIC_HOUSE_HARBOUR].ny));
+                        idx = MAPPIC_HOUSE_HARBOUR;
                     else
-                        Draw(display, global::bmpArray[MAPPIC_HOUSE_BIG].surface,
-                             (int)(p2.x - global::bmpArray[MAPPIC_HOUSE_BIG].nx),
-                             (int)(p2.y - global::bmpArray[MAPPIC_HOUSE_BIG].ny));
+                        idx = MAPPIC_HOUSE_BIG;
                     break;
-                case 0x05:
-                    Draw(display, global::bmpArray[MAPPIC_MINE].surface, (int)(p2.x - global::bmpArray[MAPPIC_MINE].nx),
-                         (int)(p2.y - global::bmpArray[MAPPIC_MINE].ny));
-                    break;
-                default: break;
+                case 0x05: idx = MAPPIC_MINE; break;
+                default: idx = -1; break;
+            }
+            if(idx >= 0)
+            {
+                auto& bmp = global::bmpArray.at(idx);
+                Draw(display, bmp.surface, (int)(p2.x - bmp.nx), (int)(p2.y - bmp.ny));
             }
         }
     }

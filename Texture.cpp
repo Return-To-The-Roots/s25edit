@@ -206,28 +206,42 @@ void drawRect(const Rect& rect, unsigned color)
     glColor4f(1, 1, 1, 1);
 }
 
+struct CacheEntry
+{
+    Texture tex;
+    bool filterLinear = false;
+};
+
+static std::vector<CacheEntry>& getTextureCache()
+{
+    static std::vector<CacheEntry> cache;
+    return cache;
+}
+
+void clearTextureCache()
+{
+    getTextureCache().clear();
+}
+
 Texture& getBmpTexture(unsigned idx, bool filterLinear)
 {
-    static std::vector<Texture> cache;
-    static std::vector<bool> linearFlags;
     if(idx >= global::bmpArray.size())
     {
         static Texture dummy;
         return dummy;
     }
+    auto& cache = getTextureCache();
     if(idx >= cache.size())
-    {
         cache.resize(static_cast<size_t>(idx) + 1);
-        linearFlags.resize(static_cast<size_t>(idx) + 1, false);
-    }
-    if(!cache[idx].isValid() || linearFlags[idx] != filterLinear)
+    auto& entry = cache[idx];
+    if(!entry.tex.isValid() || entry.filterLinear != filterLinear)
     {
-        linearFlags[idx] = filterLinear;
+        entry.filterLinear = filterLinear;
         auto& bmp = global::bmpArray[idx];
         if(bmp.surface)
-            cache[idx].load(bmp.surface.get(), filterLinear);
+            entry.tex.load(bmp.surface.get(), filterLinear);
     }
-    return cache[idx];
+    return entry.tex;
 }
 
 void drawButtonBox(const Rect& area, bool pressed, unsigned baseTex, unsigned faceTex)

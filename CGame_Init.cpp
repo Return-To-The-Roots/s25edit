@@ -149,9 +149,9 @@ bool CGame::Init()
      *      if its necessary to load pictures from a
      *      specified file with a special palette, so
      *      load this palette from a file and set
-     *      CFile::palActual = CFile::palArray - 1 (--> last loaden palette)
+     *      CFile::setPalToLastLoaded()
      *      and after loading the images set
-     *      CFile::palActual = CFile::palArray (--> first palette)
+     *      CFile::setPalToNextEmpty() (--> palette loaded next)
      */
 
     // load some pictures (after all the splash-screens)
@@ -263,7 +263,7 @@ bool CGame::Init()
         return false;
     }
     // set the right palette
-    CFile::set_palActual(CFile::get_palArray() - 1);
+    CFile::setPalToLastLoaded();
     std::cout << "\nLoading file: DATA/EDITRES.IDX...";
     if(!CFile::open_file(global::gameDataFilePath / "DATA/EDITRES.IDX", IDX))
     {
@@ -271,7 +271,7 @@ bool CGame::Init()
         return false;
     }
     // set back palette
-    CFile::set_palActual(CFile::get_palArray());
+    CFile::setPalToNextEmpty();
     // load only the palette at this time from editio.idx
     std::cout << "\nLoading palette from file: DATA/IO/EDITIO.IDX...";
     if(!CFile::open_file(global::gameDataFilePath / "DATA/IO/EDITIO.IDX", IDX, true))
@@ -280,7 +280,7 @@ bool CGame::Init()
         return false;
     }
     // set the right palette
-    CFile::set_palActual(CFile::get_palArray() - 1);
+    CFile::setPalToLastLoaded();
     std::cout << "\nLoading file: DATA/IO/EDITIO.IDX...";
     if(!CFile::open_file(global::gameDataFilePath / "DATA/IO/EDITIO.IDX", IDX))
     {
@@ -288,7 +288,7 @@ bool CGame::Init()
         return false;
     }
     // set back palette
-    CFile::set_palActual(CFile::get_palArray());
+    CFile::setPalToNextEmpty();
     std::cout << "\nLoading file: DATA/EDITBOB.LST...";
     if(!CFile::open_file(global::gameDataFilePath / "DATA/EDITBOB.LST", LST))
     {
