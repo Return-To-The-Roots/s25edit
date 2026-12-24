@@ -133,6 +133,66 @@ struct MapHeaderItem
 constexpr Uint8 MIN_VERTEX_HEIGHT = 0x00;
 constexpr Uint8 GROUND_VERTEX_HEIGHT = 0x0A;
 constexpr Uint8 MAX_VERTEX_HEIGHT = 0x3C;
+
+// Object types of the landscape objects, which have the object info 0xC8 (blocks 5 and 6 in WLD_reference.md)
+enum class LandscapeObject : Uint8
+{
+    Mushroom1 = 0x00,
+    Mushroom2 = 0x01,
+    Stone1 = 0x02,
+    Stone2 = 0x03,
+    Stone3 = 0x04,
+    DeadTreeTrunk = 0x05,
+    DeadTree = 0x06,
+    Bone1 = 0x07,
+    Bone2 = 0x08,
+    Flowers = 0x09,
+    Bush1 = 0x0A,
+    BigRock = 0x0B,
+    Cactus1 = 0x0C,
+    Cactus2 = 0x0D,
+    Shrub1 = 0x0E,
+    Shrub2 = 0x0F,
+    Bush2 = 0x10,
+    Bush3 = 0x11,
+    Bush4 = 0x12,
+    Shrub3 = 0x13,
+    Shrub4 = 0x14,
+    StrandedShip = 0x15,
+    Gate = 0x16,
+    OpenGate = 0x17,
+    Stalagmite1 = 0x18,
+    Stalagmite2 = 0x19,
+    Stalagmite3 = 0x1A,
+    Stalagmite4 = 0x1B,
+    Stalagmite5 = 0x1C,
+    Stalagmite6 = 0x1D,
+    Stalagmite7 = 0x1E,
+    BigDeadTree1 = 0x1F,
+    BigDeadTree2 = 0x20,
+    RibCage = 0x21,
+    Mushroom3 = 0x22,
+    Stone4 = 0x23,
+    Stone5 = 0x24,
+    Pebble1 = 0x25,
+    Pebble2 = 0x26,
+    Pebble3 = 0x27,
+    BigGrass = 0x28,
+    BlueFlowers = 0x29,
+    SmallGrass = 0x2A,
+    Snowman = 0x2B,
+    Tent = 0x2C,
+    GuardhouseRuin = 0x2D,
+    GuardTowerRuin = 0x2E,
+    CastleRuin = 0x2F,
+    Doll = 0x30,
+    VikingWithBoat = 0x31,
+    Scrolls = 0x32,
+    WhaleSkeleton1 = 0x33,
+    WhaleSkeleton2 = 0x34,
+    Cave = 0x35,
+};
+
 // point structure
 struct MapNode
 {
@@ -1017,6 +1077,9 @@ enum
     MIS5BOBS_VIKING,
     // END: /DATA/MIS*BOBS.LST
 
+    // Crossed-out house for objects that prevent building, from RTTR/editor/not_removable.bmp
+    PICTURE_NOT_REMOVABLE,
+
     // BEGIN: /DATA/MAP00.LST (ONLY IF A MAP IS ACTIVE)
     MAPPIC_FIRST,
     MAPPIC_ARROWCROSS_YELLOW = MAPPIC_FIRST,
@@ -1103,7 +1166,8 @@ enum
     MAPPIC_SHRUB6,
     MAPPIC_SHRUB7,
     MAPPIC_SNOWMAN,
-    MAPPIC_DOOR,
+    MAPPIC_GATE,
+    MAPPIC_GATE_OPEN,
     // some pictures missing here
     MAPPIC_LAST_ENTRY = MAPPIC_FIRST + 814,
     // END: /DATA/MAP00.LST
@@ -1196,10 +1260,11 @@ enum
     MAPPIC_SHRUB6_SHADOW,
     MAPPIC_SHRUB7_SHADOW,
     MAPPIC_SNOWMAN_SHADOW,
-    MAPPIC_DOOR_SHADOW,
+    MAPPIC_GATE_SHADOW,
+    MAPPIC_GATE_OPEN_SHADOW,
     // END: /DATA/MAP00.LST
     // extra shadows in MAP01/MAP02.LST
-    MAPPIC_END_EXTRA_SHADOWS = MAPPIC_DOOR_SHADOW + 182,
+    MAPPIC_END_EXTRA_SHADOWS = MAPPIC_GATE_SHADOW + 182,
     // number of shadow slots
     MAXBOBSHADOW
 };

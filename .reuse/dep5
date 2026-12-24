@@ -17,3 +17,8 @@ License: GPL-3.0-or-later
 Files: prompt.txt
 Copyright: 2025 Settlers Freaks <sf-team at siedler25.org>
 License: GPL-3.0-or-later
+
+# Pictures of the editor
+Files: data/RTTR/editor/*
+Copyright: 2026 Settlers Freaks <sf-team at siedler25.org>
+License: GPL-3.0-or-later

@@ -36,6 +36,7 @@ void EditorTextureMenu(int Param);
 void EditorTreeMenu(int Param);
 void EditorResourceMenu(int Param);
 void EditorLandscapeMenu(int Param);
+void EditorSpecialObjectsMenu(int Param);
 void EditorAnimalMenu(int Param);
 void EditorPlayerMenu(int Param);
 void EditorCreateMenu(int Param);
