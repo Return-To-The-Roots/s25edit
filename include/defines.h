@@ -86,6 +86,15 @@ enum
     GOU
 };
 
+/// Copy of a picture, scaled for the zoomed map
+struct ScaledSurface
+{
+    SdlSurface surface;
+    /// The copy is `factor` times the size of the picture, scaled around the picture's point `origin`
+    float factor = 0;
+    Position origin;
+};
+
 // Structure for Bobtypes 2 (RLE-Bitmaps), 4 (specific Bitmaps), 14 (uncompressed Bitmaps)
 struct bobBMP
 {
@@ -95,6 +104,7 @@ struct bobBMP
     Uint16 h;
     Extent16 getSize() const { return {w, h}; }
     SdlSurface surface;
+    ScaledSurface scaled;
 };
 
 // Structure for Bobtype 5 (Palette)
@@ -108,6 +118,7 @@ struct bobSHADOW
     Uint16 w;
     Uint16 h;
     SdlSurface surface;
+    ScaledSurface scaled;
 };
 
 // Datatypes for the Map

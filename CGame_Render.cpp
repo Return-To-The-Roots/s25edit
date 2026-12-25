@@ -59,19 +59,19 @@ void CGame::Render()
         {
             std::array<char, 100> textBuffer;
             std::snprintf(textBuffer.data(), textBuffer.size(), "%d    %d", MapObj->getVertexX(), MapObj->getVertexY());
-            CFont::writeText(mapSurf, textBuffer.data(), 20, 20);
+            CFont::writeText(*mapSurf, textBuffer.data(), 20, 20);
             std::snprintf(textBuffer.data(), textBuffer.size(),
                           "min. height: %#04x/0x3C  max. height: %#04x/0x3C  NormalNull: 0x0A",
                           MapObj->getMinReduceHeight(), MapObj->getMaxRaiseHeight());
-            CFont::writeText(mapSurf, textBuffer.data(), 100, 20);
+            CFont::writeText(*mapSurf, textBuffer.data(), 100, 20);
             if(MapObj->isHorizontalMovementLocked() && MapObj->isVerticalMovementLocked())
-                CFont::writeText(mapSurf, "Movement locked (F9 or F10 to unlock)", 20, 40, FontSize::Large,
+                CFont::writeText(*mapSurf, "Movement locked (F9 or F10 to unlock)", 20, 40, FontSize::Large,
                                  FontColor::Orange);
             else if(MapObj->isHorizontalMovementLocked())
-                CFont::writeText(mapSurf, "Horizontal movement locked (F9 to unlock)", 20, 40, FontSize::Large,
+                CFont::writeText(*mapSurf, "Horizontal movement locked (F9 to unlock)", 20, 40, FontSize::Large,
                                  FontColor::Orange);
             else if(MapObj->isVerticalMovementLocked())
-                CFont::writeText(mapSurf, "Vertical movement locked (F10 to unlock)", 20, 40, FontSize::Large,
+                CFont::writeText(*mapSurf, "Vertical movement locked (F10 to unlock)", 20, 40, FontSize::Large,
                                  FontColor::Orange);
 
             mapTex_.load(mapSurf);
