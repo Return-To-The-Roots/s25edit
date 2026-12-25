@@ -281,47 +281,47 @@ int getObjectMargin()
 /// Returns a copy of `src` scaled by `factor`, sharing its palette and with the same color key.
 /// The pixels are taken relative to `origin` instead of the edges, so that the foot of a swaying tree stays in place
 /// although its animation frames differ in size. `scaledOrigin` is the position of `origin` in the copy.
-SdlSurface makeScaledCopy(SDL_Surface* src, Position origin, Position scaledOrigin, float factor)
+SdlSurface makeScaledCopy(SDL_Surface& src, Position origin, Position scaledOrigin, float factor)
 {
-    const int w = std::max(1, scaledOrigin.x + static_cast<int>(std::lround((src->w - origin.x) * factor)));
-    const int h = std::max(1, scaledOrigin.y + static_cast<int>(std::lround((src->h - origin.y) * factor)));
-    SdlSurface dst(SDL_CreateRGBSurfaceWithFormat(0, w, h, src->format->BitsPerPixel, src->format->format));
+    const int w = std::max(1, scaledOrigin.x + static_cast<int>(std::lround((src.w - origin.x) * factor)));
+    const int h = std::max(1, scaledOrigin.y + static_cast<int>(std::lround((src.h - origin.y) * factor)));
+    SdlSurface dst(SDL_CreateRGBSurfaceWithFormat(0, w, h, src.format->BitsPerPixel, src.format->format));
     if(!dst)
         return dst;
-    SDL_SetSurfacePalette(dst.get(), src->format->palette);
+    SDL_SetSurfacePalette(dst.get(), src.format->palette);
     Uint32 colorKey;
-    if(SDL_GetColorKey(src, &colorKey) == 0)
+    if(SDL_GetColorKey(&src, &colorKey) == 0)
     {
         SDL_SetColorKey(dst.get(), SDL_TRUE, colorKey);
         SDL_FillRect(dst.get(), nullptr, colorKey);
     }
 
-    SDL_LockSurface(src);
+    SDL_LockSurface(&src);
     SDL_LockSurface(dst.get());
-    const int bpp = src->format->BytesPerPixel;
+    const int bpp = src.format->BytesPerPixel;
     for(int y = 0; y < dst->h; y++)
     {
         // Each pixel takes the color of the source pixel under its center
         const int srcY = static_cast<int>(std::floor(origin.y + (y - scaledOrigin.y + 0.5f) / factor));
-        if(srcY < 0 || srcY >= src->h)
+        if(srcY < 0 || srcY >= src.h)
             continue;
         for(int x = 0; x < dst->w; x++)
         {
             const int srcX = static_cast<int>(std::floor(origin.x + (x - scaledOrigin.x + 0.5f) / factor));
-            if(srcX < 0 || srcX >= src->w)
+            if(srcX < 0 || srcX >= src.w)
                 continue;
             memcpy(static_cast<Uint8*>(dst->pixels) + y * dst->pitch + x * bpp,
-                   static_cast<Uint8*>(src->pixels) + srcY * src->pitch + srcX * bpp, bpp);
+                   static_cast<Uint8*>(src.pixels) + srcY * src.pitch + srcX * bpp, bpp);
         }
     }
     SDL_UnlockSurface(dst.get());
-    SDL_UnlockSurface(src);
+    SDL_UnlockSurface(&src);
     return dst;
 }
 
 /// Draws `surface` scaled by `factor`, so that its point `origin` is at `pos`.
 /// `scaled` keeps the scaled copy for the next call.
-void drawScaled(SDL_Surface* display, SDL_Surface* surface, ScaledSurface& scaled, Position pos, Position origin,
+void drawScaled(SDL_Surface& display, SDL_Surface* surface, ScaledSurface& scaled, Position pos, Position origin,
                 float factor)
 {
     if(!surface)
@@ -331,24 +331,24 @@ void drawScaled(SDL_Surface* display, SDL_Surface* surface, ScaledSurface& scale
     {
         if(!scaled.surface || scaled.factor != factor || scaled.origin != origin)
         {
-            scaled.surface = makeScaledCopy(surface, origin, scaledOrigin, factor);
+            scaled.surface = makeScaledCopy(*surface, origin, scaledOrigin, factor);
             scaled.factor = factor;
             scaled.origin = origin;
         }
         surface = scaled.surface.get();
     }
-    CSurface::Draw(display, surface, pos.x - scaledOrigin.x, pos.y - scaledOrigin.y);
+    CSurface::Draw(&display, surface, pos.x - scaledOrigin.x, pos.y - scaledOrigin.y);
 }
 
 /// Draws a picture or shadow scaled by `factor`, so that its origin (nx, ny) is at `pos`
 template<typename T>
-void drawScaled(SDL_Surface* display, T& picture, Position pos, float factor)
+void drawScaled(SDL_Surface& display, T& picture, Position pos, float factor)
 {
     drawScaled(display, picture.surface.get(), picture.scaled, pos, Position(picture.nx, picture.ny), factor);
 }
 } // namespace
 
-void CSurface::DrawScaled(SDL_Surface* display, bobBMP& picture, Position pos, Position origin, float factor)
+void CSurface::DrawScaled(SDL_Surface& display, bobBMP& picture, Position pos, Position origin, float factor)
 {
     drawScaled(display, picture.surface.get(), picture.scaled, pos, origin, factor);
 }
@@ -984,8 +984,8 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
             if(shadowIdx < 0 && objIdx >= MAPPIC_FIRST_ENV)
                 shadowIdx = objIdx - MAPPIC_FIRST_ENV + MAPPIC_FIRST_ENV_SHADOW;
             if(shadowIdx >= 0 && display->format->BitsPerPixel == 32)
-                drawScaled(display, global::shadowArray.at(shadowIdx), p2, zoomFactor);
-            drawScaled(display, global::bmpArray.at(objIdx), p2, zoomFactor);
+                drawScaled(*display, global::shadowArray.at(shadowIdx), p2, zoomFactor);
+            drawScaled(*display, global::bmpArray.at(objIdx), p2, zoomFactor);
         }
     }
 
@@ -1014,12 +1014,12 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
             }
             auto& bmp = global::bmpArray.at(resIdx);
             for(int i = 0; i < amount; i++)
-                drawScaled(display, bmp, p2 - Point32(0, std::lround(4 * i * zoomFactor)), zoomFactor);
+                drawScaled(*display, bmp, p2 - Point32(0, std::lround(4 * i * zoomFactor)), zoomFactor);
         }
         // blit animals
         if(P2.animal > 0x00 && P2.animal <= 0x06)
         {
-            drawScaled(display, global::bmpArray.at(PICTURE_SMALL_BEAR + P2.animal), p2, zoomFactor);
+            drawScaled(*display, global::bmpArray.at(PICTURE_SMALL_BEAR + P2.animal), p2, zoomFactor);
         }
     }
 
@@ -1044,7 +1044,7 @@ void CSurface::DrawTriangle(SDL_Surface* display, const DisplayRectangle& displa
                 default: idx = -1; break;
             }
             if(idx >= 0)
-                drawScaled(display, global::bmpArray.at(idx), p2, zoomFactor);
+                drawScaled(*display, global::bmpArray.at(idx), p2, zoomFactor);
         }
     }
 }

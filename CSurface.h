@@ -56,7 +56,7 @@ public:
     /// Factor by which the pictures on the map (trees, stones, ...) are scaled at the current zoom
     static float GetZoomFactor();
     /// Draws a picture scaled by `factor`, so that the point `origin` of the original picture is at `pos`
-    static void DrawScaled(SDL_Surface* display, bobBMP& picture, Position pos, Position origin, float factor);
+    static void DrawScaled(SDL_Surface& display, bobBMP& picture, Position pos, Position origin, float factor);
     static void DrawTriangleField(SDL_Surface* display, const DisplayRectangle& displayRect, const bobMAP& myMap);
     static void DrawTriangle(SDL_Surface* display, const DisplayRectangle& displayRect, const bobMAP& myMap,
                              MapType type, const MapNode& P1, const MapNode& P2, const MapNode& P3);

@@ -1147,9 +1147,9 @@ void CMap::render()
         if(Vertices[i].active)
         {
             const Position pos = vertexScreenPos(Vertices[i]);
-            CSurface::DrawScaled(Surf_Map.get(), global::bmpArray[symbol_index], pos, Position::all(10), symbolScale);
+            CSurface::DrawScaled(*Surf_Map, global::bmpArray[symbol_index], pos, Position::all(10), symbolScale);
             if(symbol_index2 >= 0)
-                CSurface::DrawScaled(Surf_Map.get(), global::bmpArray[symbol_index2], pos, Position(0, 7), symbolScale);
+                CSurface::DrawScaled(*Surf_Map, global::bmpArray[symbol_index2], pos, Position(0, 7), symbolScale);
         }
     }
 
