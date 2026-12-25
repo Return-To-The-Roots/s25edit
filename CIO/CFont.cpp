@@ -224,7 +224,7 @@ void CFont::draw(const std::string& string, Position pos, FontSize fontsize, Fon
     }
 }
 
-bool CFont::writeText(SDL_Surface* Surf_Dest, const std::string& string, unsigned x, unsigned y, FontSize fontsize,
+bool CFont::writeText(SDL_Surface& Surf_Dest, const std::string& string, unsigned x, unsigned y, FontSize fontsize,
                       FontColor color, FontAlign align)
 {
     // data for necessary counting pixels depending on alignment
@@ -233,11 +233,11 @@ bool CFont::writeText(SDL_Surface* Surf_Dest, const std::string& string, unsigne
     unsigned pos_x = x;
     unsigned pos_y = y;
 
-    if(!Surf_Dest || string.empty())
+    if(string.empty())
         return false;
 
     // are there enough vertical pixels to draw the chiffres?
-    if(Surf_Dest->h < static_cast<int>(y + static_cast<unsigned>(fontsize)))
+    if(Surf_Dest.h < static_cast<int>(y + static_cast<unsigned>(fontsize)))
         return false;
 
     // in case of right or middle alignment we must count the pixels first
@@ -254,7 +254,7 @@ bool CFont::writeText(SDL_Surface* Surf_Dest, const std::string& string, unsigne
             pixel_ctr_w += charW;
 
             // if text is to long to go further left, stop loop and begin writing at x=0
-            if((align == FontAlign::Middle && pixel_ctr_w / 2 > x) || static_cast<int>(pixel_ctr_w) >= Surf_Dest->w)
+            if((align == FontAlign::Middle && pixel_ctr_w / 2 > x) || static_cast<int>(pixel_ctr_w) >= Surf_Dest.w)
             {
                 pos_x = 0;
                 chiffre = string.begin();
@@ -272,7 +272,7 @@ bool CFont::writeText(SDL_Surface* Surf_Dest, const std::string& string, unsigne
                 if(align == FontAlign::Middle)
                     pos_x = x - pixel_ctr_w / 2;
                 else if(align == FontAlign::Right)
-                    pos_x = Surf_Dest->w - pixel_ctr_w;
+                    pos_x = Surf_Dest.w - pixel_ctr_w;
 
                 pixel_count_loop = false;
             }
@@ -280,7 +280,7 @@ bool CFont::writeText(SDL_Surface* Surf_Dest, const std::string& string, unsigne
         }
 
         // if right end of surface is reached, stop drawing chiffres
-        if(Surf_Dest->w < static_cast<int>(pos_x + charW))
+        if(Surf_Dest.w < static_cast<int>(pos_x + charW))
             break;
 
         // draw the chiffre to the destination

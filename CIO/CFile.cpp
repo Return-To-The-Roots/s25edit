@@ -472,7 +472,7 @@ bool CFile::read_lbm(FILE* fp, const boost::filesystem::path& filepath)
                 // read color value (1 Byte)
                 CHECK_READ(libendian::read(&color_value, 1, fp));
                 // draw
-                CSurface::DrawPixel_Color(bmp.surface.get(), pos, (Uint32)color_value);
+                CSurface::DrawPixel_Color(*bmp.surface, pos, (Uint32)color_value);
             }
         }
 
@@ -499,7 +499,7 @@ bool CFile::read_lbm(FILE* fp, const boost::filesystem::path& filepath)
                         // read color value (1 Byte)
                         CHECK_READ(libendian::read(&color_value, 1, fp));
                         // draw
-                        CSurface::DrawPixel_Color(bmp.surface.get(), pos, (Uint32)color_value);
+                        CSurface::DrawPixel_Color(*bmp.surface, pos, (Uint32)color_value);
                     }
                 } else if(ctype >= -127)
                 {
@@ -507,7 +507,7 @@ bool CFile::read_lbm(FILE* fp, const boost::filesystem::path& filepath)
                     CHECK_READ(libendian::read(&color_value, 1, fp));
 
                     for(int k = 0; k < -ctype + 1; k++, pos.x++)
-                        CSurface::DrawPixel_Color(bmp.surface.get(), pos, (Uint32)color_value);
+                        CSurface::DrawPixel_Color(*bmp.surface, pos, (Uint32)color_value);
                 } else // if (ctype == -128)
                 {
                     // ignore
@@ -530,7 +530,7 @@ bool CFile::read_lbm(FILE* fp, const boost::filesystem::path& filepath)
         if((bmp32.surface = makeRGBSurface(bmp.w, bmp.h)))
         {
             SDL_SetColorKey(bmp32.surface.get(), SDL_TRUE, SDL_MapRGB(bmp32.surface->format, 0, 0, 0));
-            CSurface::Draw(bmp32.surface, bmp.surface);
+            CSurface::Draw(*bmp32.surface, bmp.surface);
         } else
             --bmpWriteIdx;
     }
@@ -1092,7 +1092,7 @@ bool CFile::read_bob02(FILE* fp)
                 // read color value (1 Byte)
                 CHECK_READ(libendian::read(&color_value, 1, fp));
                 // draw
-                CSurface::DrawPixel_Color(bmp.surface.get(), pos, (Uint32)color_value);
+                CSurface::DrawPixel_Color(*bmp.surface, pos, (Uint32)color_value);
             }
 
             // number of transparent pixels to draw now (1 Byte)
@@ -1101,7 +1101,7 @@ bool CFile::read_bob02(FILE* fp)
             // loop for drawing the transparent pixels to the surface
             for(int k = 0; k < count_trans; k++, pos.x++)
             {
-                CSurface::DrawPixel_RGBA(bmp.surface.get(), pos, 0, 0, 0, 0);
+                CSurface::DrawPixel_RGBA(*bmp.surface, pos, 0, 0, 0, 0);
             }
         }
 
@@ -1245,7 +1245,7 @@ bool CFile::read_bob04(FILE* fp, int player_color)
             {
                 for(int i = 1; i <= shift; i++, pos.x++)
                 {
-                    CSurface::DrawPixel_RGBA(bmp.surface.get(), pos, 0, 0, 0, 0);
+                    CSurface::DrawPixel_RGBA(*bmp.surface, pos, 0, 0, 0, 0);
                 }
             } else if(shift < 0x81)
             {
@@ -1253,7 +1253,7 @@ bool CFile::read_bob04(FILE* fp, int player_color)
 
                 for(int i = 1; i <= shift - 0x40; i++, pos.x++)
                 {
-                    CSurface::DrawPixel_Color(bmp.surface.get(), pos, /*0x80 - 0x40*/ +(Uint32)color_value);
+                    CSurface::DrawPixel_Color(*bmp.surface, pos, /*0x80 - 0x40*/ +(Uint32)color_value);
                 }
             } else if(shift < 0xC1)
             {
@@ -1261,7 +1261,7 @@ bool CFile::read_bob04(FILE* fp, int player_color)
 
                 for(int i = 1; i <= shift - 0x80; i++, pos.x++)
                 {
-                    CSurface::DrawPixel_Color(bmp.surface.get(), pos, player_color + (Uint32)color_value);
+                    CSurface::DrawPixel_Color(*bmp.surface, pos, player_color + (Uint32)color_value);
                 }
             } else // if (shift > 0xC0)
             {
@@ -1269,7 +1269,7 @@ bool CFile::read_bob04(FILE* fp, int player_color)
 
                 for(int i = 1; i <= shift - 0xC0; i++, pos.x++)
                 {
-                    CSurface::DrawPixel_Color(bmp.surface.get(), pos, (Uint32)color_value);
+                    CSurface::DrawPixel_Color(*bmp.surface, pos, (Uint32)color_value);
                 }
             }
         }
@@ -1369,7 +1369,7 @@ bool CFile::read_bob07(FILE* fp)
             for(int k = 0; k < count_black; k++, pos.x++)
             {
                 // draw
-                CSurface::DrawPixel_RGBA(shadow.surface.get(), pos, 0, 0, 0, 0x40);
+                CSurface::DrawPixel_RGBA(*shadow.surface, pos, 0, 0, 0, 0x40);
             }
 
             // number of transparent pixels to skip (surface is zero-initialized / transparent)
@@ -1460,7 +1460,7 @@ bool CFile::read_bob14(FILE* fp)
             // read color value (1 Byte)
             CHECK_READ(libendian::read(&color_value, 1, fp));
             // draw
-            CSurface::DrawPixel_Color(bmp.surface.get(), pos, (Uint32)color_value);
+            CSurface::DrawPixel_Color(*bmp.surface, pos, (Uint32)color_value);
         }
     }
 
