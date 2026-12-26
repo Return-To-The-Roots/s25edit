@@ -2008,18 +2008,6 @@ void CMap::modifyAnimal(Position pos)
     }
 }
 
-/// Returns whether a landscape object of this type prevents building on its vertex
-static bool isBlockingLandscapeObject(LandscapeObject object)
-{
-    // stranded ship, gates, stalagmites, big dead trees and rib cage
-    if(object >= LandscapeObject::StrandedShip && object <= LandscapeObject::RibCage)
-        return true;
-    // tent, ruins, doll, viking, scrolls, whale skeletons and cave
-    if(object >= LandscapeObject::Tent && object <= LandscapeObject::Cave)
-        return true;
-    return object == LandscapeObject::BigRock;
-}
-
 bool CMap::isCoveredByCastleRuin(Position pos)
 {
     // The castle ruin also covers the vertices to its left, upper left and upper right, so look for it in the opposite

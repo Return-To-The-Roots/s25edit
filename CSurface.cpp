@@ -819,66 +819,7 @@ void CSurface::DrawTriangle(SDL_Surface& display, const DisplayRectangle& displa
                     objIdx = MAPPIC_TREE_FIR + getTreeFrame(P2, 8);
                 break;
             // landscape
-            case 0xC8:
-                switch(static_cast<LandscapeObject>(P2.objectType))
-                {
-                    case LandscapeObject::Mushroom1: objIdx = MAPPIC_MUSHROOM1; break;
-                    case LandscapeObject::Mushroom2: objIdx = MAPPIC_MUSHROOM2; break;
-                    case LandscapeObject::Stone1: objIdx = MAPPIC_STONE1; break;
-                    case LandscapeObject::Stone2: objIdx = MAPPIC_STONE2; break;
-                    case LandscapeObject::Stone3: objIdx = MAPPIC_STONE3; break;
-                    case LandscapeObject::DeadTreeTrunk: objIdx = MAPPIC_TREE_TRUNK_DEAD; break;
-                    case LandscapeObject::DeadTree: objIdx = MAPPIC_TREE_DEAD; break;
-                    case LandscapeObject::Bone1: objIdx = MAPPIC_BONE1; break;
-                    case LandscapeObject::Bone2: objIdx = MAPPIC_BONE2; break;
-                    case LandscapeObject::Flowers: objIdx = MAPPIC_FLOWERS; break;
-                    case LandscapeObject::Bush1: objIdx = MAPPIC_BUSH1; break;
-                    case LandscapeObject::Bush2: objIdx = MAPPIC_BUSH2; break;
-                    case LandscapeObject::Bush3: objIdx = MAPPIC_BUSH3; break;
-                    case LandscapeObject::Bush4: objIdx = MAPPIC_BUSH4; break;
-                    case LandscapeObject::BigRock: objIdx = MAPPIC_ROCK4; break;
-                    case LandscapeObject::Cactus1: objIdx = MAPPIC_CACTUS1; break;
-                    case LandscapeObject::Cactus2: objIdx = MAPPIC_CACTUS2; break;
-                    case LandscapeObject::Shrub1: objIdx = MAPPIC_SHRUB1; break;
-                    case LandscapeObject::Shrub2: objIdx = MAPPIC_SHRUB2; break;
-                    case LandscapeObject::Shrub3: objIdx = MAPPIC_SHRUB3; break;
-                    case LandscapeObject::Shrub4: objIdx = MAPPIC_SHRUB4; break;
-                    case LandscapeObject::StrandedShip: objIdx = MIS0BOBS_SHIP; break;
-                    case LandscapeObject::Gate: objIdx = MAPPIC_GATE; break;
-                    case LandscapeObject::OpenGate: objIdx = MAPPIC_GATE_OPEN; break;
-                    case LandscapeObject::Stalagmite1: objIdx = MIS1BOBS_STONE1; break;
-                    case LandscapeObject::Stalagmite2: objIdx = MIS1BOBS_STONE2; break;
-                    case LandscapeObject::Stalagmite3: objIdx = MIS1BOBS_STONE3; break;
-                    case LandscapeObject::Stalagmite4: objIdx = MIS1BOBS_STONE4; break;
-                    case LandscapeObject::Stalagmite5: objIdx = MIS1BOBS_STONE5; break;
-                    case LandscapeObject::Stalagmite6: objIdx = MIS1BOBS_STONE6; break;
-                    case LandscapeObject::Stalagmite7: objIdx = MIS1BOBS_STONE7; break;
-                    case LandscapeObject::BigDeadTree1: objIdx = MIS1BOBS_TREE1; break;
-                    case LandscapeObject::BigDeadTree2: objIdx = MIS1BOBS_TREE2; break;
-                    case LandscapeObject::RibCage: objIdx = MIS1BOBS_SKELETON; break;
-                    case LandscapeObject::Mushroom3: objIdx = MAPPIC_MUSHROOM3; break;
-                    case LandscapeObject::Stone4: objIdx = MAPPIC_STONE4; break;
-                    case LandscapeObject::Stone5: objIdx = MAPPIC_STONE5; break;
-                    case LandscapeObject::Pebble1: objIdx = MAPPIC_PEBBLE1; break;
-                    case LandscapeObject::Pebble2: objIdx = MAPPIC_PEBBLE2; break;
-                    case LandscapeObject::Pebble3: objIdx = MAPPIC_PEBBLE3; break;
-                    case LandscapeObject::BigGrass: objIdx = MAPPIC_SHRUB5; break;
-                    case LandscapeObject::BlueFlowers: objIdx = MAPPIC_SHRUB6; break;
-                    case LandscapeObject::SmallGrass: objIdx = MAPPIC_SHRUB7; break;
-                    case LandscapeObject::Snowman: objIdx = MAPPIC_SNOWMAN; break;
-                    case LandscapeObject::Tent: objIdx = MIS2BOBS_TENT; break;
-                    case LandscapeObject::GuardhouseRuin: objIdx = MIS2BOBS_GUARDHOUSE; break;
-                    case LandscapeObject::GuardTowerRuin: objIdx = MIS2BOBS_GUARDTOWER; break;
-                    case LandscapeObject::CastleRuin: objIdx = MIS2BOBS_FORTRESS; break;
-                    case LandscapeObject::Doll: objIdx = MIS2BOBS_PUPPY; break;
-                    case LandscapeObject::VikingWithBoat: objIdx = MIS3BOBS_VIKING; break;
-                    case LandscapeObject::Scrolls: objIdx = MIS4BOBS_SCROLLS; break;
-                    case LandscapeObject::WhaleSkeleton1: objIdx = MIS5BOBS_SKELETON1; break;
-                    case LandscapeObject::WhaleSkeleton2: objIdx = MIS5BOBS_SKELETON2; break;
-                    case LandscapeObject::Cave: objIdx = MIS5BOBS_CAVE; break;
-                    default: break;
-                }
-                break;
+            case 0xC8: objIdx = getLandscapeObjectPicture(static_cast<LandscapeObject>(P2.objectType)); break;
             // stone
             case 0xCC: objIdx = MAPPIC_GRANITE_1_1 + (P2.objectType - 0x01); break;
             // stone
