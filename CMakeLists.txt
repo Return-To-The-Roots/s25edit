@@ -51,6 +51,19 @@ if(RTTR_BINDIR)
 endif()
 if(RTTR_DATADIR)
     INSTALL(DIRECTORY data/RTTR DESTINATION ${RTTR_DATADIR})
+    get_property(is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    set(output_dir "${CMAKE_BINARY_DIR}")
+    if(is_multi_config)
+        string(APPEND output_dir "/$<CONFIG>")
+    endif()
+
+    add_custom_command(TARGET s25edit POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/data/RTTR"
+            "${output_dir}/${RTTR_DATADIR}/RTTR"
+        COMMENT "Copying RTTR data to output directory for easier debugging"
+        VERBATIM
+    )
 endif()
 
 if(ClangFormat_FOUND)
