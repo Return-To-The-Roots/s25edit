@@ -233,12 +233,10 @@ std::unique_ptr<bobMAP> CMap::loadMap(const boost::filesystem::path& filepath)
     if(!newMap)
         return nullptr;
     initTerrainIds(*newMap);
-    for(MapNode& node : newMap->vertex)
+    for(const MapNode& node : newMap->vertex)
     {
         if(!getTerrainDesc(*newMap, node.rsuTexture) || !getTerrainDesc(*newMap, node.usdTexture))
             return nullptr;
-        node.rsuTexture = getLandscapeTexture(*newMap, node.rsuTexture);
-        node.usdTexture = getLandscapeTexture(*newMap, node.usdTexture);
     }
     return newMap;
 }
@@ -1081,7 +1079,7 @@ constexpr unsigned numWaterColors = 8;
 constexpr unsigned firstLavaColor = firstWaterColor + numWaterColors;
 constexpr unsigned numLavaColors = 4;
 
-void CMap::showWaterAndLavaStep(unsigned step)
+void CMap::setWaterAndLavaColors(unsigned step)
 {
     const bobPAL& palette = global::palArray[PAL_xBBM];
     std::array<SDL_Color, numWaterColors + numLavaColors> colors;
@@ -1128,7 +1126,7 @@ void CMap::render()
     const unsigned step = CSurface::GetAnimationFrame(numWaterColors, duration);
     if(step != waterAndLavaStep)
     {
-        showWaterAndLavaStep(step);
+        setWaterAndLavaColors(step);
         waterAndLavaStep = step;
     }
     // Clear the surface before drawing so areas not covered by triangles stay black
