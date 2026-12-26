@@ -144,6 +144,82 @@ struct MapHeaderItem
 constexpr Uint8 MIN_VERTEX_HEIGHT = 0x00;
 constexpr Uint8 GROUND_VERTEX_HEIGHT = 0x0A;
 constexpr Uint8 MAX_VERTEX_HEIGHT = 0x3C;
+
+// Object types of the landscape objects, which have the object info 0xC8 (blocks 5 and 6 in WLD_reference.md)
+enum class LandscapeObject : Uint8
+{
+    Mushroom1 = 0x00,
+    Mushroom2 = 0x01,
+    Stone1 = 0x02,
+    Stone2 = 0x03,
+    Stone3 = 0x04,
+    DeadTreeTrunk = 0x05,
+    DeadTree = 0x06,
+    Bone1 = 0x07,
+    Bone2 = 0x08,
+    Flowers = 0x09,
+    Bush1 = 0x0A,
+    BigRock = 0x0B,
+    Cactus1 = 0x0C,
+    Cactus2 = 0x0D,
+    Shrub1 = 0x0E,
+    Shrub2 = 0x0F,
+    Bush2 = 0x10,
+    Bush3 = 0x11,
+    Bush4 = 0x12,
+    Shrub3 = 0x13,
+    Shrub4 = 0x14,
+    StrandedShip = 0x15,
+    Gate = 0x16,
+    OpenGate = 0x17,
+    Stalagmite1 = 0x18,
+    Stalagmite2 = 0x19,
+    Stalagmite3 = 0x1A,
+    Stalagmite4 = 0x1B,
+    Stalagmite5 = 0x1C,
+    Stalagmite6 = 0x1D,
+    Stalagmite7 = 0x1E,
+    BigDeadTree1 = 0x1F,
+    BigDeadTree2 = 0x20,
+    RibCage = 0x21,
+    Mushroom3 = 0x22,
+    Stone4 = 0x23,
+    Stone5 = 0x24,
+    Pebble1 = 0x25,
+    Pebble2 = 0x26,
+    Pebble3 = 0x27,
+    BigGrass = 0x28,
+    BlueFlowers = 0x29,
+    SmallGrass = 0x2A,
+    Snowman = 0x2B,
+    Tent = 0x2C,
+    GuardhouseRuin = 0x2D,
+    GuardTowerRuin = 0x2E,
+    CastleRuin = 0x2F,
+    Doll = 0x30,
+    VikingWithBoat = 0x31,
+    Scrolls = 0x32,
+    WhaleSkeleton1 = 0x33,
+    WhaleSkeleton2 = 0x34,
+    Cave = 0x35,
+};
+static constexpr auto maxEnumValue(LandscapeObject)
+{
+    return LandscapeObject::Cave;
+}
+
+/// Returns whether a landscape object of this type prevents building on its vertex
+constexpr bool isBlockingLandscapeObject(LandscapeObject object)
+{
+    // stranded ship, gates, stalagmites, big dead trees and rib cage
+    if(object >= LandscapeObject::StrandedShip && object <= LandscapeObject::RibCage)
+        return true;
+    // tent, ruins, doll, viking, scrolls, whale skeletons and cave
+    if(object >= LandscapeObject::Tent && object <= LandscapeObject::Cave)
+        return true;
+    return object == LandscapeObject::BigRock;
+}
+
 // point structure
 struct MapNode
 {
@@ -1028,6 +1104,9 @@ enum
     MIS5BOBS_VIKING,
     // END: /DATA/MIS*BOBS.LST
 
+    // Crossed-out house for objects that prevent building, from RTTR/editor/not_removable.bmp
+    PICTURE_NOT_REMOVABLE,
+
     // BEGIN: /DATA/MAP00.LST (ONLY IF A MAP IS ACTIVE)
     MAPPIC_FIRST,
     MAPPIC_ARROWCROSS_YELLOW = MAPPIC_FIRST,
@@ -1114,7 +1193,8 @@ enum
     MAPPIC_SHRUB6,
     MAPPIC_SHRUB7,
     MAPPIC_SNOWMAN,
-    MAPPIC_DOOR,
+    MAPPIC_GATE,
+    MAPPIC_GATE_OPEN,
     // some pictures missing here
     MAPPIC_LAST_ENTRY = MAPPIC_FIRST + 814,
     // END: /DATA/MAP00.LST
@@ -1207,13 +1287,78 @@ enum
     MAPPIC_SHRUB6_SHADOW,
     MAPPIC_SHRUB7_SHADOW,
     MAPPIC_SNOWMAN_SHADOW,
-    MAPPIC_DOOR_SHADOW,
+    MAPPIC_GATE_SHADOW,
+    MAPPIC_GATE_OPEN_SHADOW,
     // END: /DATA/MAP00.LST
     // extra shadows in MAP01/MAP02.LST
-    MAPPIC_END_EXTRA_SHADOWS = MAPPIC_DOOR_SHADOW + 182,
+    MAPPIC_END_EXTRA_SHADOWS = MAPPIC_GATE_SHADOW + 182,
     // number of shadow slots
     MAXBOBSHADOW
 };
+
+/// Returns the picture of a landscape object, which is drawn in the map,
+/// or -1 if the map format contains no picture for it
+constexpr int getLandscapeObjectPicture(LandscapeObject object)
+{
+    switch(object)
+    {
+        case LandscapeObject::Mushroom1: return MAPPIC_MUSHROOM1;
+        case LandscapeObject::Mushroom2: return MAPPIC_MUSHROOM2;
+        case LandscapeObject::Mushroom3: return MAPPIC_MUSHROOM3;
+        case LandscapeObject::Stone1: return MAPPIC_STONE1;
+        case LandscapeObject::Stone2: return MAPPIC_STONE2;
+        case LandscapeObject::Stone3: return MAPPIC_STONE3;
+        case LandscapeObject::Stone4: return MAPPIC_STONE4;
+        case LandscapeObject::Stone5: return MAPPIC_STONE5;
+        case LandscapeObject::DeadTreeTrunk: return MAPPIC_TREE_TRUNK_DEAD;
+        case LandscapeObject::DeadTree: return MAPPIC_TREE_DEAD;
+        case LandscapeObject::Bone1: return MAPPIC_BONE1;
+        case LandscapeObject::Bone2: return MAPPIC_BONE2;
+        case LandscapeObject::Flowers: return MAPPIC_FLOWERS;
+        case LandscapeObject::Bush1: return MAPPIC_BUSH1;
+        case LandscapeObject::Bush2: return MAPPIC_BUSH2;
+        case LandscapeObject::Bush3: return MAPPIC_BUSH3;
+        case LandscapeObject::Bush4: return MAPPIC_BUSH4;
+        case LandscapeObject::BigRock: return MAPPIC_ROCK4;
+        case LandscapeObject::Cactus1: return MAPPIC_CACTUS1;
+        case LandscapeObject::Cactus2: return MAPPIC_CACTUS2;
+        case LandscapeObject::Shrub1: return MAPPIC_SHRUB1;
+        case LandscapeObject::Shrub2: return MAPPIC_SHRUB2;
+        case LandscapeObject::Shrub3: return MAPPIC_SHRUB3;
+        case LandscapeObject::Shrub4: return MAPPIC_SHRUB4;
+        case LandscapeObject::Pebble1: return MAPPIC_PEBBLE1;
+        case LandscapeObject::Pebble2: return MAPPIC_PEBBLE2;
+        case LandscapeObject::Pebble3: return MAPPIC_PEBBLE3;
+        case LandscapeObject::BigGrass: return MAPPIC_SHRUB5;
+        case LandscapeObject::BlueFlowers: return MAPPIC_SHRUB6;
+        case LandscapeObject::SmallGrass: return MAPPIC_SHRUB7;
+        case LandscapeObject::Snowman: return MAPPIC_SNOWMAN;
+        case LandscapeObject::StrandedShip: return MIS0BOBS_SHIP;
+        case LandscapeObject::Gate: return MAPPIC_GATE;
+        case LandscapeObject::OpenGate: return MAPPIC_GATE_OPEN;
+        case LandscapeObject::Stalagmite1: return MIS1BOBS_STONE1;
+        case LandscapeObject::Stalagmite2: return MIS1BOBS_STONE2;
+        case LandscapeObject::Stalagmite3: return MIS1BOBS_STONE3;
+        case LandscapeObject::Stalagmite4: return MIS1BOBS_STONE4;
+        case LandscapeObject::Stalagmite5: return MIS1BOBS_STONE5;
+        case LandscapeObject::Stalagmite6: return MIS1BOBS_STONE6;
+        case LandscapeObject::Stalagmite7: return MIS1BOBS_STONE7;
+        case LandscapeObject::BigDeadTree1: return MIS1BOBS_TREE1;
+        case LandscapeObject::BigDeadTree2: return MIS1BOBS_TREE2;
+        case LandscapeObject::RibCage: return MIS1BOBS_SKELETON;
+        case LandscapeObject::Tent: return MIS2BOBS_TENT;
+        case LandscapeObject::GuardhouseRuin: return MIS2BOBS_GUARDHOUSE;
+        case LandscapeObject::GuardTowerRuin: return MIS2BOBS_GUARDTOWER;
+        case LandscapeObject::CastleRuin: return MIS2BOBS_FORTRESS;
+        case LandscapeObject::Doll: return MIS2BOBS_PUPPY;
+        case LandscapeObject::VikingWithBoat: return MIS3BOBS_VIKING;
+        case LandscapeObject::Scrolls: return MIS4BOBS_SCROLLS;
+        case LandscapeObject::WhaleSkeleton1: return MIS5BOBS_SKELETON1;
+        case LandscapeObject::WhaleSkeleton2: return MIS5BOBS_SKELETON2;
+        case LandscapeObject::Cave: return MIS5BOBS_CAVE;
+        default: return -1;
+    }
+}
 
 // enumeration for BobtypePAL (palettes for the pics)
 enum

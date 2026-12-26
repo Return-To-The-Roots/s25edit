@@ -27,7 +27,8 @@ private:
     int motionLeaveParam;
 
 public:
-    CPicture(void callback(int), int clickedParam, Position pos = {0, 0}, int picture = -1);
+    /// If maxSize is given, the picture is centered in that area and shrunk if it is too large
+    CPicture(void callback(int), int clickedParam, Position pos = {0, 0}, int picture = -1, Extent maxSize = {0, 0});
     // Access
     int getClickedParam() const { return clickedParam; }
     int getX() const { return pos_.x; };

@@ -8,6 +8,7 @@
 #include "CIO/CMenu.h"
 #include "CIO/CWindow.h"
 #include "CMap.h"
+#include "RttrConfig.h"
 #include "callbacks.h"
 #include "globals.h"
 #include "lua/GameDataLoader.h"
@@ -327,6 +328,20 @@ bool CGame::Init()
             return false;
         }
     }
+
+    // Load the "not removable" icon
+    const boost::filesystem::path notRemovableFile = RTTRCONFIG.expandPath("<RTTR_RTTR>/editor/not_removable.bmp");
+    std::cout << "\nLoading file: " << notRemovableFile.string() << "...";
+    bobBMP& notRemovable = global::bmpArray[PICTURE_NOT_REMOVABLE];
+    notRemovable.surface.reset(SDL_LoadBMP(notRemovableFile.string().c_str()));
+    if(notRemovable.surface)
+    {
+        // Color 0 is transparent
+        SDL_SetColorKey(notRemovable.surface.get(), SDL_TRUE, 0);
+        notRemovable.w = notRemovable.surface->w;
+        notRemovable.h = notRemovable.surface->h;
+    } else
+        std::cout << "failure";
 
     // create the mainmenu
     callback::mainmenu(INITIALIZING_CALL);

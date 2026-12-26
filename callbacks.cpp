@@ -19,6 +19,7 @@
 #include "CSurface.h"
 #include "CollisionDetection.h"
 #include "globals.h"
+#include "helpers/MaxEnumValue.h"
 #include "helpers/format.hpp"
 #include "s25util/strAlgos.h"
 #include <glad/glad.h>
@@ -603,6 +604,7 @@ void callback::EditorLoadMenu(int Param)
             EditorTextureMenu(MAP_QUIT);
             EditorTreeMenu(MAP_QUIT);
             EditorLandscapeMenu(MAP_QUIT);
+            EditorSpecialObjectsMenu(MAP_QUIT);
             MinimapMenu(MAP_QUIT);
             EditorResourceMenu(MAP_QUIT);
             EditorAnimalMenu(MAP_QUIT);
@@ -746,6 +748,7 @@ void callback::EditorQuitMenu(int Param)
             EditorTextureMenu(MAP_QUIT);
             EditorTreeMenu(MAP_QUIT);
             EditorLandscapeMenu(MAP_QUIT);
+            EditorSpecialObjectsMenu(MAP_QUIT);
             MinimapMenu(MAP_QUIT);
             EditorCursorMenu(MAP_QUIT);
             EditorResourceMenu(MAP_QUIT);
@@ -976,8 +979,6 @@ void callback::EditorTreeMenu(int Param)
                     WNDTree->addPicture(EditorTreeMenu, PICFIR, Position(104, 2), PICTURE_TREE_FIR);
                     WNDTree->addPicture(EditorTreeMenu, PICWOOD_MIXED, Position(2, 36), PICTURE_TREE_WOOD_MIXED);
                     break;
-                default: // should not happen
-                    break;
             }
             MapObj->setMode(EDITOR_MODE_TREE);
             MapObj->setModeContent(0x30);
@@ -1203,6 +1204,42 @@ void callback::EditorResourceMenu(int Param)
     }
 }
 
+static void addNotRemovablePicture(CWindow& window, Position pos, Extent size)
+{
+    // Don't show the icon if its file doesn't exist
+    if(!global::bmpArray[PICTURE_NOT_REMOVABLE].surface)
+        return;
+    // Keep a small distance to the right, as the frame of the landscape window covers the edge of its last column
+    const int distance = global::bmpArray[PICTURE_NOT_REMOVABLE].w + 3;
+    window.addStaticPicture(pos + Position(static_cast<int>(size.x) - distance, 0), PICTURE_NOT_REMOVABLE);
+}
+
+/// Base offset for landscape picture IDs
+constexpr int PIC_LANDSCAPE_OBJECT_BASE = 0x100;
+const int PIC_LAST_LANDSCAPE_OBJECT = PIC_LANDSCAPE_OBJECT_BASE + helpers::MaxEnumValue_v<LandscapeObject>;
+
+static constexpr int pictureId(LandscapeObject object)
+{
+    return PIC_LANDSCAPE_OBJECT_BASE + static_cast<int>(object);
+}
+
+/// Add a picture control of a landscape object to a tool menu. Clicking it selects the object for the map.
+/// Objects that prevent building are marked with the not-removable picture.
+/// The icon defaults to the texture also used on the map.
+static void addLandscapeObjectPicture(CWindow& window, void menuCallback(int), LandscapeObject object, Position pos,
+                                      Extent maxSize, int picture = -1)
+{
+    if(picture < 0)
+    {
+        picture = getLandscapeObjectPicture(object);
+        if(picture < 0)
+            throw std::logic_error("Unknown object: " + std::to_string(static_cast<int>(object)));
+    }
+    window.addPicture(menuCallback, pictureId(object), pos, picture, maxSize);
+    if(isBlockingLandscapeObject(object))
+        addNotRemovablePicture(window, pos, maxSize);
+}
+
 void callback::EditorLandscapeMenu(int Param)
 {
     static CWindow* WNDLandscape = nullptr;
@@ -1212,21 +1249,12 @@ void callback::EditorLandscapeMenu(int Param)
     static int lastContent2 = 0x00;
     static Position Pos{390, 0};
 
-    enum
+    enum CurWndParam
     {
         WINDOWQUIT,
         PICGRANITE,
-        PICTREEDEAD,
-        PICSTONE,
-        PICCACTUS,
-        PICPEBBLE,
-        PICBUSH,
-        PICSHRUB,
-        PICBONE,
-        PICMUSHROOM,
-        PICSTALAGMITE,
-        PICFLOWERS
     };
+    constexpr Extent iconSize = CWindow::defaultCellSize - Extent(2, 2);
 
     if(Param != INITIALIZING_CALL && Param != MAP_QUIT)
         assert(WNDLandscape && MapObj && map);
@@ -1234,139 +1262,74 @@ void callback::EditorLandscapeMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
+        {
             if(WNDLandscape) // already open, so only return to its selected tool
                 return EditorLandscapeMenu(WINDOW_CLICKED_CALL);
             WNDLandscape = global::s2->RegisterWindow(
-              std::make_unique<CWindow>(EditorLandscapeMenu, WINDOWQUIT, Pos, Extent(116, 174), "Landscape",
+              std::make_unique<CWindow>(EditorLandscapeMenu, WINDOWQUIT, Pos, Extent(116, 242), "Landscape",
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             MapObj = global::s2->getMapObj();
             map = MapObj->getMap();
+            // Most objects have dedicated icons, possibly differing on map type
+            const auto addIcon = [iconSize](LandscapeObject object, Position pos, int icon = -1) {
+                addLandscapeObjectPicture(*WNDLandscape, EditorLandscapeMenu, object, pos, iconSize, icon);
+            };
             switch(map->type)
             {
                 case MAP_GREENLAND:
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICGRANITE, Position(2, 2),
                                              PICTURE_LANDSCAPE_GRANITE);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICTREEDEAD, Position(36, 2),
-                                             PICTURE_LANDSCAPE_TREE_DEAD);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICSTONE, Position(70, 2), PICTURE_LANDSCAPE_STONE);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICCACTUS, Position(2, 36), PICTURE_LANDSCAPE_CACTUS);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICPEBBLE, Position(36, 36),
-                                             PICTURE_LANDSCAPE_PEBBLE);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICBUSH, Position(70, 36), PICTURE_LANDSCAPE_BUSH);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICSHRUB, Position(2, 70), PICTURE_LANDSCAPE_SHRUB);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICBONE, Position(36, 70), PICTURE_LANDSCAPE_BONE);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICMUSHROOM, Position(70, 70),
-                                             PICTURE_LANDSCAPE_MUSHROOM);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICFLOWERS, Position(5, 107), MAPPIC_FLOWERS);
+                    addIcon(LandscapeObject::DeadTreeTrunk, Position(36, 2), PICTURE_LANDSCAPE_TREE_DEAD);
+                    addIcon(LandscapeObject::Stone1, Position(70, 2), PICTURE_LANDSCAPE_STONE);
+                    addIcon(LandscapeObject::Cactus1, Position(2, 36), PICTURE_LANDSCAPE_CACTUS);
+                    addIcon(LandscapeObject::Pebble1, Position(36, 36), PICTURE_LANDSCAPE_PEBBLE);
+                    addIcon(LandscapeObject::Bush1, Position(70, 36), PICTURE_LANDSCAPE_BUSH);
+                    addIcon(LandscapeObject::Shrub1, Position(2, 70), PICTURE_LANDSCAPE_SHRUB);
+                    addIcon(LandscapeObject::Bone1, Position(36, 70), PICTURE_LANDSCAPE_BONE);
+                    addIcon(LandscapeObject::Mushroom1, Position(70, 70), PICTURE_LANDSCAPE_MUSHROOM);
+                    addIcon(LandscapeObject::Flowers, Position(5, 107), MAPPIC_FLOWERS);
                     break;
                 case MAP_WASTELAND:
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICGRANITE, Position(2, 2),
                                              PICTURE_LANDSCAPE_GRANITE);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICTREEDEAD, Position(36, 2),
-                                             PICTURE_LANDSCAPE_TREE_DEAD);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICSTONE, Position(70, 2), PICTURE_LANDSCAPE_STONE);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICSTALAGMITE, Position(2, 36),
-                                             PICTURE_LANDSCAPE_STALAGMITE);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICPEBBLE, Position(36, 36),
-                                             PICTURE_LANDSCAPE_PEBBLE);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICBUSH, Position(70, 36), PICTURE_LANDSCAPE_BUSH);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICSHRUB, Position(2, 70), PICTURE_LANDSCAPE_SHRUB);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICBONE, Position(36, 70), PICTURE_LANDSCAPE_BONE);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICMUSHROOM, Position(70, 70),
-                                             PICTURE_LANDSCAPE_MUSHROOM);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICFLOWERS, Position(5, 107), MAPPIC_FLOWERS);
+                    addIcon(LandscapeObject::DeadTreeTrunk, Position(36, 2), PICTURE_LANDSCAPE_TREE_DEAD);
+                    addIcon(LandscapeObject::Stone1, Position(70, 2), PICTURE_LANDSCAPE_STONE);
+                    addIcon(LandscapeObject::Stalagmite1, Position(2, 36), PICTURE_LANDSCAPE_STALAGMITE);
+                    addIcon(LandscapeObject::Pebble1, Position(36, 36), PICTURE_LANDSCAPE_PEBBLE);
+                    addIcon(LandscapeObject::Bush1, Position(70, 36), PICTURE_LANDSCAPE_BUSH);
+                    addIcon(LandscapeObject::Shrub1, Position(2, 70), PICTURE_LANDSCAPE_SHRUB);
+                    addIcon(LandscapeObject::Bone1, Position(36, 70), PICTURE_LANDSCAPE_BONE);
+                    addIcon(LandscapeObject::Mushroom1, Position(70, 70), PICTURE_LANDSCAPE_MUSHROOM);
+                    addIcon(LandscapeObject::Flowers, Position(5, 107), MAPPIC_FLOWERS);
                     break;
                 case MAP_WINTERLAND:
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICGRANITE, Position(2, 2),
                                              PICTURE_LANDSCAPE_GRANITE_WINTER);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICTREEDEAD, Position(36, 2),
-                                             PICTURE_LANDSCAPE_TREE_DEAD_WINTER);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICSTONE, Position(70, 2),
-                                             PICTURE_LANDSCAPE_STONE_WINTER);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICPEBBLE, Position(2, 36),
-                                             PICTURE_LANDSCAPE_PEBBLE_WINTER);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICBONE, Position(36, 36),
-                                             PICTURE_LANDSCAPE_BONE_WINTER);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICMUSHROOM, Position(70, 36),
-                                             PICTURE_LANDSCAPE_MUSHROOM_WINTER);
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICFLOWERS, Position(73, 73), MAPPIC_FLOWERS);
-                    break;
-                default: // should not happen
+                    addIcon(LandscapeObject::DeadTreeTrunk, Position(36, 2), PICTURE_LANDSCAPE_TREE_DEAD_WINTER);
+                    addIcon(LandscapeObject::Stone1, Position(70, 2), PICTURE_LANDSCAPE_STONE_WINTER);
+                    addIcon(LandscapeObject::Pebble1, Position(2, 36), PICTURE_LANDSCAPE_PEBBLE_WINTER);
+                    addIcon(LandscapeObject::Bone1, Position(36, 36), PICTURE_LANDSCAPE_BONE_WINTER);
+                    addIcon(LandscapeObject::Mushroom1, Position(70, 36), PICTURE_LANDSCAPE_MUSHROOM_WINTER);
+                    addIcon(LandscapeObject::Flowers, Position(73, 73), MAPPIC_FLOWERS);
                     break;
             }
-            MapObj->setMode(EDITOR_MODE_LANDSCAPE);
-            MapObj->setModeContent(0x01);
-            MapObj->setModeContent2(0xCC);
-            lastContent = 0x01;
-            lastContent2 = 0xCC;
+            addIcon(LandscapeObject::BigRock, Position(36, 104));
+            // The icons of these two tools show the second variant of the object, which a click may place
+            addIcon(LandscapeObject::BigDeadTree1, Position(70, 104), MIS1BOBS_TREE2);
+            addIcon(LandscapeObject::Stone4, Position(2, 138), MAPPIC_STONE5);
+            addIcon(LandscapeObject::RibCage, Position(36, 138));
+            addIcon(LandscapeObject::BigGrass, Position(70, 138));
+            addIcon(LandscapeObject::Snowman, Position(2, 172));
+            // Select granite, the default tool
+            EditorLandscapeMenu(PICGRANITE);
+            EditorLandscapeMenu(WINDOW_CLICKED_CALL);
             WNDLandscape->initToolPictures(PICGRANITE);
             break;
-
+        }
+        // The WINDOW_CLICKED_CALL that follows each click selects the object for the map
         case PICGRANITE:
-            MapObj->setModeContent(0x01);
-            MapObj->setModeContent2(0xCC);
             lastContent = 0x01;
             lastContent2 = 0xCC;
-            break;
-        case PICTREEDEAD:
-            MapObj->setModeContent(0x05);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x05;
-            lastContent2 = 0xC8;
-            break;
-        case PICSTONE:
-            MapObj->setModeContent(0x02);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x02;
-            lastContent2 = 0xC8;
-            break;
-        case PICCACTUS:
-            MapObj->setModeContent(0x0C);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x0C;
-            lastContent2 = 0xC8;
-            break;
-        case PICPEBBLE:
-            MapObj->setModeContent(0x25);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x25;
-            lastContent2 = 0xC8;
-            break;
-        case PICBUSH:
-            MapObj->setModeContent(0x10);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x10;
-            lastContent2 = 0xC8;
-            break;
-        case PICSHRUB:
-            MapObj->setModeContent(0x0E);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x0E;
-            lastContent2 = 0xC8;
-            break;
-        case PICBONE:
-            MapObj->setModeContent(0x07);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x07;
-            lastContent2 = 0xC8;
-            break;
-        case PICMUSHROOM:
-            MapObj->setModeContent(0x00);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x00;
-            lastContent2 = 0xC8;
-            break;
-        case PICSTALAGMITE:
-            MapObj->setModeContent(0x18);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x18;
-            lastContent2 = 0xC8;
-            break;
-        case PICFLOWERS:
-            MapObj->setModeContent(0x09);
-            MapObj->setModeContent2(0xC8);
-            lastContent = 0x09;
-            lastContent2 = 0xC8;
             break;
 
         case WINDOW_CLICKED_CALL:
@@ -1408,7 +1371,87 @@ void callback::EditorLandscapeMenu(int Param)
             map = nullptr;
             break;
 
-        default: break;
+        default:
+            // Click on the picture of a landscape object: select it
+            if(Param >= PIC_LANDSCAPE_OBJECT_BASE && Param <= PIC_LAST_LANDSCAPE_OBJECT)
+            {
+                lastContent = Param - PIC_LANDSCAPE_OBJECT_BASE;
+                lastContent2 = 0xC8;
+            }
+            break;
+    }
+}
+
+void callback::EditorSpecialObjectsMenu(int Param)
+{
+    static CWindow* WNDSpecialObjects = nullptr;
+    static LandscapeObject lastObject = LandscapeObject::GuardhouseRuin;
+    static Position Pos{480, 245};
+
+    enum
+    {
+        WINDOWQUIT,
+    };
+    constexpr Extent cellSize(64, 58);
+    constexpr Extent iconSize = cellSize - Extent(2, 2);
+    CMap* MapObj = global::s2->getMapObj();
+
+    switch(Param)
+    {
+        case INITIALIZING_CALL:
+        {
+            if(WNDSpecialObjects) // already open, so only return to its selected tool
+                return EditorSpecialObjectsMenu(WINDOW_CLICKED_CALL);
+            WNDSpecialObjects = global::s2->RegisterWindow(
+              std::make_unique<CWindow>(EditorSpecialObjectsMenu, WINDOWQUIT, Pos, Extent(280, 210), "Special objects",
+                                        WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
+            const auto addIcon = [iconSize](LandscapeObject obj, Position pos) {
+                addLandscapeObjectPicture(*WNDSpecialObjects, EditorSpecialObjectsMenu, obj, pos, iconSize);
+            };
+            addIcon(LandscapeObject::GuardhouseRuin, Position(2, 2));
+            addIcon(LandscapeObject::GuardTowerRuin, Position(66, 2));
+            addIcon(LandscapeObject::CastleRuin, Position(130, 2));
+            addIcon(LandscapeObject::Tent, Position(194, 2));
+            addIcon(LandscapeObject::Gate, Position(2, 60));
+            addIcon(LandscapeObject::OpenGate, Position(66, 60));
+            addIcon(LandscapeObject::Cave, Position(130, 60));
+            addIcon(LandscapeObject::StrandedShip, Position(194, 60));
+            addIcon(LandscapeObject::VikingWithBoat, Position(2, 118));
+            addIcon(LandscapeObject::WhaleSkeleton1, Position(66, 118));
+            addIcon(LandscapeObject::Doll, Position(130, 118));
+            addIcon(LandscapeObject::Scrolls, Position(194, 118));
+            const auto defaultTool = pictureId(LandscapeObject::GuardhouseRuin);
+            EditorSpecialObjectsMenu(defaultTool);
+            EditorSpecialObjectsMenu(WINDOW_CLICKED_CALL);
+            WNDSpecialObjects->initToolPictures(defaultTool, cellSize);
+            break;
+        }
+        case WINDOW_CLICKED_CALL:
+            MapObj->setMode(EDITOR_MODE_LANDSCAPE);
+            MapObj->setModeContent(lastObject);
+            MapObj->setModeContent2(0xC8);
+            break;
+
+        case WINDOWQUIT:
+            MapObj->setMode(EDITOR_MODE_HEIGHT_RAISE);
+            MapObj->setModeContent(0x00);
+            MapObj->setModeContent2(0x00);
+            [[fallthrough]];
+
+        case MAP_QUIT:
+            if(WNDSpecialObjects)
+            {
+                Pos = WNDSpecialObjects->getPos();
+                WNDSpecialObjects->setWaste();
+                WNDSpecialObjects = nullptr;
+            }
+            break;
+
+        default:
+            // Click on the picture of a landscape object: select it
+            if(Param >= PIC_LANDSCAPE_OBJECT_BASE && Param <= PIC_LAST_LANDSCAPE_OBJECT)
+                lastObject = static_cast<LandscapeObject>(Param - PIC_LANDSCAPE_OBJECT_BASE);
+            break;
     }
 }
 
@@ -2503,6 +2546,7 @@ void callback::EditorCreateMenu(int Param)
             EditorTextureMenu(MAP_QUIT);
             EditorTreeMenu(MAP_QUIT);
             EditorLandscapeMenu(MAP_QUIT);
+            EditorSpecialObjectsMenu(MAP_QUIT);
             MinimapMenu(MAP_QUIT);
             EditorResourceMenu(MAP_QUIT);
             EditorAnimalMenu(MAP_QUIT);

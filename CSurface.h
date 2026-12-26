@@ -37,6 +37,7 @@ public:
     }
     static void DrawPixel_Color(SDL_Surface& screen, Position pos, Uint32 color);
     static void DrawPixel_RGBA(SDL_Surface& screen, Position pos, Uint8 R, Uint8 G, Uint8 B, Uint8 A);
+    static unsigned GetAnimationFrame(unsigned frameCount, unsigned durationMs, unsigned offset = 0);
     /// Factor by which the pictures on the map (trees, stones, ...) are scaled at the current zoom
     static float GetZoomFactor();
     /// Draws a picture scaled by `factor`, so that the point `origin` of the original picture is at `pos`
