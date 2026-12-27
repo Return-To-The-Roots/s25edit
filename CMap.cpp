@@ -1789,39 +1789,21 @@ void CMap::modifyShading(Position pos)
 
 void CMap::modifyTexture(Position pos, bool rsu, bool usd)
 {
-    if(modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED || modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED_HARBOUR)
+    uint8_t newContent = modeContent;
+    if(newContent == TRIANGLE_TEXTURE_MEADOW_MIXED)
     {
-        int newContent = rand() % 3;
-        if(newContent == 0)
-        {
-            if(modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED)
-                newContent = TRIANGLE_TEXTURE_MEADOW1;
-            else
-                newContent = TRIANGLE_TEXTURE_MEADOW1_HARBOUR;
-        } else if(newContent == 1)
-        {
-            if(modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED)
-                newContent = TRIANGLE_TEXTURE_MEADOW2;
-            else
-                newContent = TRIANGLE_TEXTURE_MEADOW2_HARBOUR;
-        } else
-        {
-            if(modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED)
-                newContent = TRIANGLE_TEXTURE_MEADOW3;
-            else
-                newContent = TRIANGLE_TEXTURE_MEADOW3_HARBOUR;
-        }
-        if(rsu)
-            map->getVertex(pos.x, pos.y).rsuTexture = newContent;
-        if(usd)
-            map->getVertex(pos.x, pos.y).usdTexture = newContent;
-    } else
-    {
-        if(rsu)
-            map->getVertex(pos.x, pos.y).rsuTexture = modeContent;
-        if(usd)
-            map->getVertex(pos.x, pos.y).usdTexture = modeContent;
+        uint8_t newTerrain = rand() % 3;
+        if(newTerrain == 0)
+            newContent = TRIANGLE_TEXTURE_MEADOW1;
+        else if(newTerrain == 1)
+            newContent = TRIANGLE_TEXTURE_MEADOW2;
+        else
+            newContent = TRIANGLE_TEXTURE_MEADOW3;
     }
+    if(rsu)
+        map->getVertex(pos.x, pos.y).rsuTexture = newContent;
+    if(usd)
+        map->getVertex(pos.x, pos.y).usdTexture = newContent;
 
     // at least setup the possible building and the resources at the vertex and 1 section/2 sections around
     std::array<Point32, 19> tempVertices;
