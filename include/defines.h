@@ -1483,4 +1483,5 @@ enum TriangleTerrainType
       0xBF, // this will not be written to map-files, it is only a indicator for mixed meadow in editor mode
     TRIANGLE_TEXTURE_MEADOW_MIXED_HARBOUR =
       0xFF, // this will not be written to map-files, it is only a indicator for mixed meadow in editor mode
+    TRIANGLE_TEXTURE_COUNT,
 };
