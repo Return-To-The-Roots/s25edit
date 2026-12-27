@@ -18,6 +18,12 @@
 #include <iostream>
 #include <string>
 
+/// Sets the terrain of a texture value to that of another one keeping the original flags
+static constexpr void updateTerrain(uint8_t& texture, uint8_t sourceTexture)
+{
+    texture = (texture & ~0x3F) | (sourceTexture & 0x3F);
+}
+
 void bobMAP::setName(const std::string& newName)
 {
     name = newName;
@@ -357,12 +363,6 @@ void CMap::rotateMap()
     displayRect.top = 0;
 }
 
-/// Sets the terrain of a texture value to that of another one. The flags stay, because they belong to the node.
-static void copyTerrain(Uint8& texture, Uint8 sourceTexture)
-{
-    texture = (texture & ~0x3F) | (sourceTexture & 0x3F);
-}
-
 void CMap::MirrorMapOnXAxis()
 {
     // Assign (objects etc. of) nodes[y] to nodes[height - y].
@@ -380,8 +380,8 @@ void CMap::MirrorMapOnXAxis()
             calculateVerticesAround(topAround, Position(x, top));
             const MapNode& upperLeft = map->getVertex(topAround[1]);
             const MapNode& upperRight = map->getVertex(topAround[2]);
-            copyTerrain(node.rsuTexture, upperLeft.usdTexture);
-            copyTerrain(node.usdTexture, upperRight.rsuTexture);
+            updateTerrain(node.rsuTexture, upperLeft.usdTexture);
+            updateTerrain(node.usdTexture, upperRight.rsuTexture);
         }
     }
 
@@ -413,7 +413,7 @@ void CMap::MirrorMapOnYAxis()
             const Uint8 usdTexture = map->getVertex(positiveModulo(left - 1, map->width), y).usdTexture;
             MapNode& node = map->getVertex(right, y);
             node = map->getVertex(left, y);
-            copyTerrain(node.usdTexture, usdTexture);
+            updateTerrain(node.usdTexture, usdTexture);
         }
     }
 
