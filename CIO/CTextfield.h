@@ -8,7 +8,7 @@
 #include "defines.h"
 #include <SDL.h>
 #include <memory>
-#include <vector>
+#include <string>
 
 class CFont;
 
@@ -23,7 +23,8 @@ private:
     Uint16 rows;
     int pic_background;
     int pic_foreground;
-    std::vector<char> text_;
+    /// Entered text as UTF-8
+    std::string text_;
     // if active, keyboard data will be delivered and the cursor is blinking
     bool active;
     // if true, the textfield looks like a button
@@ -50,5 +51,5 @@ public:
     void draw(Position parentOrigin);
     void setColor(int color);
     void setTextColor(FontColor color);
-    std::string getText() const { return text_.data(); }
+    std::string getText() const { return text_; }
 };

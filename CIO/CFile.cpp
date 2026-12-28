@@ -70,7 +70,7 @@ std::string mapTextToUtf8(const std::string& text)
 std::string utf8ToMapText(const std::string& text)
 {
     std::string result;
-    for(const char32_t c : s25util::utf8to32(s25util::ansiToUTF8(text)))
+    for(const char32_t c : s25util::utf8to32(text))
     {
         const auto it = std::find(cp437ToUnicode.begin(), cp437ToUnicode.end(), c);
         if(c < 0x80)

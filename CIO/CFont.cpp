@@ -148,12 +148,6 @@ unsigned getCharWidth(char32_t c, FontSize fontsize)
 {
     return getCharBitmap(getUnicodeFont(fontsize), c).getWidth();
 }
-
-/// Decode UTF-8 (or Windows-1252 fallback for invalid UTF-8) to UTF-32
-std::u32string toUtf32(const std::string& text)
-{
-    return s25util::utf8to32(s25util::ansiToUTF8(text));
-}
 } // namespace
 
 unsigned getFontHeight(FontSize size)
@@ -206,7 +200,7 @@ void CFont::draw(const std::string& string, Position pos, FontSize fontsize, Fon
         return;
 
     // Measure text width for alignment
-    const std::u32string text = toUtf32(string);
+    const std::u32string text = s25util::utf8to32(string);
     unsigned totalWidth = 0;
     for(const char32_t c : text)
         totalWidth += getCharWidth(c, fontsize);
@@ -249,7 +243,7 @@ bool CFont::writeText(SDL_Surface& Surf_Dest, const std::string& string, unsigne
     auto pixel_count_loop = (align == FontAlign::Middle) || (align == FontAlign::Right);
 
     // now lets draw the chiffres
-    const std::u32string text = toUtf32(string);
+    const std::u32string text = s25util::utf8to32(string);
     auto chiffre = text.begin();
     while(chiffre != text.end())
     {
@@ -305,7 +299,7 @@ bool CFont::writeText(SDL_Surface& Surf_Dest, const std::string& string, unsigne
 unsigned CFont::getTextWidth(const std::string& string, FontSize fontsize)
 {
     unsigned w = 0;
-    for(const char32_t c : toUtf32(string))
+    for(const char32_t c : s25util::utf8to32(string))
         w += getCharWidth(c, fontsize);
 
     return w;

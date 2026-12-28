@@ -26,10 +26,10 @@ static constexpr void updateTerrain(uint8_t& texture, uint8_t sourceTexture)
 }
 
 namespace {
-/// Truncate a map name or author to the length that fits into the map file
+/// Truncate a map name or author (UTF-8) to the number of characters that fit into the map file
 std::string limitMapText(const std::string& text)
 {
-    std::u32string chars = s25util::utf8to32(s25util::ansiToUTF8(text));
+    std::u32string chars = s25util::utf8to32(text);
     if(chars.size() > bobMAP::MAX_NAME_LENGTH)
         chars.resize(bobMAP::MAX_NAME_LENGTH);
     return s25util::utf32to8(chars);
