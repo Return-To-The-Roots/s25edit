@@ -332,6 +332,10 @@ static void _TexturedLine(SDL_Surface* dest, Sint16 x1, Sint16 x2, Sint16 y, SDL
     FixedPoint xstep = (sx2 - sx1) / Sint32(x2 - x1 + 1);
     FixedPoint ystep = (sy2 - sy1) / Sint32(x2 - x1 + 1);
 
+    /* Take the texture at the center of each pixel */
+    srcx += xstep / 2;
+    srcy += ystep / 2;
+
     /* Clipping */
     assert(y >= sge_clip_ymin(dest) && y <= sge_clip_ymax(dest));
     assert(x1 <= sge_clip_xmax(dest) && x2 <= sge_clip_xmax(dest));
@@ -493,6 +497,10 @@ static void _FadedTexturedLine(SDL_Surface* dest, Sint16 x1, Sint16 x2, Sint16 y
     auto xstep = (sx2 - sx1) / Sint32(x2 - x1 + 1);
     auto ystep = (sy2 - sy1) / Sint32(x2 - x1 + 1);
 
+    /* Take the texture at the center of each pixel */
+    sx1 += xstep / 2;
+    sy1 += ystep / 2;
+
     /* Clipping */
     assert(y >= sge_clip_ymin(dest) && y <= sge_clip_ymax(dest));
     assert(x1 <= sge_clip_xmax(dest) && x2 <= sge_clip_xmax(dest));
@@ -559,6 +567,10 @@ static void _FadedTexturedLine(SDL_Surface* dest, Sint16 x1, Sint16 x2, Sint16 y
     /* Texture coords stepping value */
     auto xstep = (sx2 - sx1) / Sint32(x2 - x1 + 1);
     auto ystep = (sy2 - sy1) / Sint32(x2 - x1 + 1);
+
+    /* Take the texture at the center of each pixel */
+    sx1 += xstep / 2;
+    sy1 += ystep / 2;
 
     /* Clipping */
     assert(y >= sge_clip_ymin(dest) && y <= sge_clip_ymax(dest));
@@ -1091,19 +1103,15 @@ static void _TexturedTrigon(SDL_Surface* dest, Sint16 x1, Sint16 y1, Sint16 x2, 
         if(SDL_LockSurface(source) < 0)
             return;
 
-    /* Upper half of the triangle */
-    if(y1 == y2)
-    {
-        if(y1 >= minY && y1 <= maxY)
-            _TexturedLine<srcBytesPerPixel, dstBytesPerPixel>(dest, x1, x2, y1, source, srcx1, srcy1, srcx2, srcy2);
-    } else
+    /* Split the triangle at y2: draw the upper part, from y1 to y2 - 1 */
+    if(y1 != y2)
     {
         auto m1 = (xc - xa) / Sint32(y2 - y1);
 
         auto xstep1 = (srcx2 - srcx1) / Sint32(y2 - y1);
         auto ystep1 = (srcy2 - srcy1) / Sint32(y2 - y1);
 
-        for(y = y1; y <= std::min<int>(y2, maxY); y++)
+        for(y = y1; y <= std::min<int>(y2 - 1, maxY); y++)
         {
             if(y >= minY)
                 _TexturedLine<srcBytesPerPixel, dstBytesPerPixel>(dest, xa.toInt(), xb.toInt(), y, source, srcx1, srcy1,
@@ -1119,7 +1127,7 @@ static void _TexturedTrigon(SDL_Surface* dest, Sint16 x1, Sint16 y1, Sint16 x2, 
         }
     }
 
-    /* Lower half of the triangle */
+    /* Draw the lower part of the triangle, from y2 to y3 */
     if(y2 == y3)
     {
         if(y2 >= minY && y2 <= maxY)
@@ -1132,7 +1140,7 @@ static void _TexturedTrigon(SDL_Surface* dest, Sint16 x1, Sint16 y1, Sint16 x2, 
         auto xstep3 = FixedPoint(sx3 - sx2) / Sint32(y3 - y2);
         auto ystep3 = FixedPoint(sy3 - sy2) / Sint32(y3 - y2);
 
-        for(y = y2 + 1; y <= std::min<int>(y3, maxY); y++)
+        for(y = y2; y <= std::min<int>(y3, maxY); y++)
         {
             if(y >= minY)
                 _TexturedLine<srcBytesPerPixel, dstBytesPerPixel>(dest, xb.toInt(), xc.toInt(), y, source, srcx1_2,
@@ -1272,12 +1280,8 @@ static void _FadedTexturedTrigonColorKeys(SDL_Surface* dest, Sint16 x1, Sint16 y
         if(SDL_LockSurface(source) < 0)
             return;
 
-    /* Upper half of the triangle */
-    if(y1 == y2)
-    {
-        if(y1 >= minY && y1 <= maxY)
-            _FadedTexturedLine(dest, x1, x2, y1, source, srcx1, srcy1, srcx2, srcy2, I1, I2, args...);
-    } else
+    /* Split the triangle at y2: draw the upper part, from y1 to y2 - 1 */
+    if(y1 != y2)
     {
         auto m1 = (xc - xa) / Sint32(y2 - y1);
 
@@ -1286,7 +1290,7 @@ static void _FadedTexturedTrigonColorKeys(SDL_Surface* dest, Sint16 x1, Sint16 y
         auto xstep1 = (srcx2 - srcx1) / Sint32(y2 - y1);
         auto ystep1 = (srcy2 - srcy1) / Sint32(y2 - y1);
 
-        for(int y = y1; y <= std::min<int>(y2, maxY); y++)
+        for(int y = y1; y <= std::min<int>(y2 - 1, maxY); y++)
         {
             if(y >= minY)
                 _FadedTexturedLine(dest, xa.toInt(), xb.toInt(), y, source, srcx1, srcy1, srcx1_2, srcy1_2, i1, i2,
@@ -1306,7 +1310,7 @@ static void _FadedTexturedTrigonColorKeys(SDL_Surface* dest, Sint16 x1, Sint16 y
         }
     }
 
-    /* Lower half of the triangle */
+    /* Draw the lower part of the triangle, from y2 to y3 */
     if(y2 == y3)
     {
         if(y2 >= minY && y2 <= maxY)
@@ -1320,7 +1324,7 @@ static void _FadedTexturedTrigonColorKeys(SDL_Surface* dest, Sint16 x1, Sint16 y
         auto xstep3 = (srcx3 - srcx2) / Sint32(y3 - y2);
         auto ystep3 = (srcy3 - srcy2) / Sint32(y3 - y2);
 
-        for(int y = y2 + 1; y <= std::min<int>(y3, maxY); y++)
+        for(int y = y2; y <= std::min<int>(y3, maxY); y++)
         {
             if(y >= minY)
                 _FadedTexturedLine(dest, xb.toInt(), xc.toInt(), y, source, srcx1_2, srcy1_2, srcx2, srcy2, i2, i3,

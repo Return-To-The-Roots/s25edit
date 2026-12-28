@@ -55,6 +55,12 @@ private:
     boost::filesystem::path filepath_;
     SdlSurface Surf_Map;
     SdlSurface Surf_RightMenubar;
+    /// Step of the water and lava animation that is currently shown
+    std::optional<unsigned> waterAndLavaStep;
+    /// Sets the colors of water and lava in the terrain to the given step of their animation
+    void setWaterAndLavaColors(unsigned step);
+    /// Keeps the terrain and objects of the map, but shows and handles them as in the new landscape
+    void changeLandscape(MapType type);
     std::unique_ptr<bobMAP> map;
     DisplayRectangle displayRect;
     bool active;
@@ -256,5 +262,9 @@ private:
     void onLeftMouseDown(const Point32& pos);
 };
 
-/// Returns the terrain of a texture value from the map, or nullptr if the map's landscape has no such terrain.
+/// Returns the terrain of a texture value from the map, or nullptr if it is unknown. The second lava of the wasteland
+/// is normal lava in the other landscapes.
 const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId);
+/// Returns the texture value with the second lava of the wasteland (0x11) replaced by normal lava (0x10) if the map has
+/// a landscape where 0x11 cannot be used. All other terrain and the flags, e.g. for harbors, stay the same.
+Uint8 getLandscapeTexture(const bobMAP& map, Uint8 rawTextureId);

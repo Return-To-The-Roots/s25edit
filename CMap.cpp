@@ -98,6 +98,7 @@ CMap::~CMap()
 /// Assign the terrain of the landscape to the terrain IDs used in the map files
 static void initTerrainIds(bobMAP& map)
 {
+    map.s2IdToTerrain.clear();
     DescIdx<LandscapeDesc> lt(0);
     for(DescIdx<LandscapeDesc> i(0); i.value < global::worldDesc.landscapes.size(); i.value++)
     {
@@ -117,6 +118,12 @@ static void initTerrainIds(bobMAP& map)
             map.s2IdToTerrain[t.s2Id] = i;
         }
     }
+    // Only the wasteland has a second kind of lava. It stays on the map when the landscape changes, but is shown and
+    // handled as lava.
+    if(map.s2IdToTerrain.size() <= TRIANGLE_TEXTURE_COLOR)
+        map.s2IdToTerrain.resize(TRIANGLE_TEXTURE_COLOR + 1);
+    if(!map.s2IdToTerrain[TRIANGLE_TEXTURE_COLOR])
+        map.s2IdToTerrain[TRIANGLE_TEXTURE_COLOR] = map.s2IdToTerrain[TRIANGLE_TEXTURE_LAVA];
 }
 
 void CMap::constructMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath)
@@ -749,6 +756,34 @@ void restoreVertex(const SavedVertex& vertex, bobMAP& map)
 }
 } // namespace
 
+void CMap::changeLandscape(MapType type)
+{
+    if(map->type == type)
+        return;
+
+    callback::PleaseWait(INITIALIZING_CALL);
+
+    // we have to close the windows and initialize them again to prevent failures
+    callback::EditorCursorMenu(MAP_QUIT);
+    callback::EditorTextureMenu(MAP_QUIT);
+    callback::EditorTreeMenu(MAP_QUIT);
+    callback::EditorLandscapeMenu(MAP_QUIT);
+    callback::EditorSpecialObjectsMenu(MAP_QUIT);
+    callback::MinimapMenu(MAP_QUIT);
+    callback::EditorResourceMenu(MAP_QUIT);
+    callback::EditorAnimalMenu(MAP_QUIT);
+    callback::EditorPlayerMenu(MAP_QUIT);
+
+    map->type = type;
+    initTerrainIds(*map);
+    unloadMapPics();
+    loadMapPics();
+    // Create the map surface again with the new palette and the current water and lava colors
+    Surf_Map.reset();
+
+    callback::PleaseWait(WINDOW_QUIT_MESSAGE);
+}
+
 void CMap::setKeyboardData(const SDL_KeyboardEvent& key)
 {
     if(key.type == SDL_KEYDOWN)
@@ -943,66 +978,9 @@ void CMap::setKeyboardData(const SDL_KeyboardEvent& key)
             case SDLK_F1: // help menu
                 callback::EditorHelpMenu(INITIALIZING_CALL);
                 break;
-            case SDLK_g: // convert map to greenland
-                callback::PleaseWait(INITIALIZING_CALL);
-
-                // we have to close the windows and initialize them again to prevent failures
-                callback::EditorCursorMenu(MAP_QUIT);
-                callback::EditorTextureMenu(MAP_QUIT);
-                callback::EditorTreeMenu(MAP_QUIT);
-                callback::EditorLandscapeMenu(MAP_QUIT);
-                callback::EditorSpecialObjectsMenu(MAP_QUIT);
-                callback::MinimapMenu(MAP_QUIT);
-                callback::EditorResourceMenu(MAP_QUIT);
-                callback::EditorAnimalMenu(MAP_QUIT);
-                callback::EditorPlayerMenu(MAP_QUIT);
-
-                map->type = MAP_GREENLAND;
-                unloadMapPics();
-                loadMapPics();
-
-                callback::PleaseWait(WINDOW_QUIT_MESSAGE);
-                break;
-            case SDLK_o: // convert map to wasteland
-                callback::PleaseWait(INITIALIZING_CALL);
-
-                // we have to close the windows and initialize them again to prevent failures
-                callback::EditorCursorMenu(MAP_QUIT);
-                callback::EditorTextureMenu(MAP_QUIT);
-                callback::EditorTreeMenu(MAP_QUIT);
-                callback::EditorLandscapeMenu(MAP_QUIT);
-                callback::EditorSpecialObjectsMenu(MAP_QUIT);
-                callback::MinimapMenu(MAP_QUIT);
-                callback::EditorResourceMenu(MAP_QUIT);
-                callback::EditorAnimalMenu(MAP_QUIT);
-                callback::EditorPlayerMenu(MAP_QUIT);
-
-                map->type = MAP_WASTELAND;
-                unloadMapPics();
-                loadMapPics();
-
-                callback::PleaseWait(WINDOW_QUIT_MESSAGE);
-                break;
-            case SDLK_w: // convert map to winterland
-                callback::PleaseWait(INITIALIZING_CALL);
-
-                // we have to close the windows and initialize them again to prevent failures
-                callback::EditorCursorMenu(MAP_QUIT);
-                callback::EditorTextureMenu(MAP_QUIT);
-                callback::EditorTreeMenu(MAP_QUIT);
-                callback::EditorLandscapeMenu(MAP_QUIT);
-                callback::EditorSpecialObjectsMenu(MAP_QUIT);
-                callback::MinimapMenu(MAP_QUIT);
-                callback::EditorResourceMenu(MAP_QUIT);
-                callback::EditorAnimalMenu(MAP_QUIT);
-                callback::EditorPlayerMenu(MAP_QUIT);
-
-                map->type = MAP_WINTERLAND;
-                unloadMapPics();
-                loadMapPics();
-
-                callback::PleaseWait(WINDOW_QUIT_MESSAGE);
-                break;
+            case SDLK_g: changeLandscape(MAP_GREENLAND); break;
+            case SDLK_o: changeLandscape(MAP_WASTELAND); break;
+            case SDLK_w: changeLandscape(MAP_WINTERLAND); break;
             case SDLK_p:
                 if(BitsPerPixel == 8)
                     setBitsPerPixel(32);
@@ -1095,6 +1073,34 @@ Position CMap::vertexScreenPos(Position vertexPos) const
     return map->nearestCopy(Position(vertex.x, vertex.y) - displayRect.getOrigin(), lastMousePos_);
 }
 
+/// Palette entries of the water and lava colors, which are cycled to animate them
+constexpr unsigned firstWaterColor = 240;
+constexpr unsigned numWaterColors = 8;
+constexpr unsigned firstLavaColor = firstWaterColor + numWaterColors;
+constexpr unsigned numLavaColors = 4;
+
+void CMap::setWaterAndLavaColors(unsigned step)
+{
+    const bobPAL& palette = global::palArray[PAL_xBBM];
+    std::array<SDL_Color, numWaterColors + numLavaColors> colors;
+    for(unsigned i = 0; i < numWaterColors; i++)
+        colors[i] = palette[firstWaterColor + (i + step) % numWaterColors];
+    for(unsigned i = 0; i < numLavaColors; i++)
+        colors[numWaterColors + i] = palette[firstLavaColor + (i + step) % numLavaColors];
+
+    // In 8 bit mode the map surface holds palette indices like the tileset, so its palette is changed
+    if(BitsPerPixel == 8)
+    {
+        SDL_SetPaletteColors(Surf_Map->format->palette, colors.data(), firstWaterColor, colors.size());
+        return;
+    }
+
+    // The 32 bit tileset is drawn again from the 8 bit tileset with the colors of this step
+    SDL_Surface& tileset = CSurface::GetTileset(map->type, 8);
+    SDL_SetPaletteColors(tileset.format->palette, colors.data(), firstWaterColor, colors.size());
+    CSurface::Draw(CSurface::GetTileset(map->type, 32), &tileset, 0, 0);
+}
+
 void CMap::render()
 {
     // check if game resolution has been changed
@@ -1114,6 +1120,14 @@ void CMap::render()
             Surf_Map = makePalSurface(displayRect.getSize().x, displayRect.getSize().y, global::palArray[PAL_xBBM]);
         else
             Surf_Map = makeRGBSurface(displayRect.getSize().x, displayRect.getSize().y);
+        waterAndLavaStep.reset();
+    }
+    constexpr unsigned duration = 1575; // in ms, in which water runs through its colors once and lava twice
+    const unsigned step = CSurface::GetAnimationFrame(numWaterColors, duration);
+    if(step != waterAndLavaStep)
+    {
+        setWaterAndLavaColors(step);
+        waterAndLavaStep = step;
     }
     // Clear the surface before drawing so areas not covered by triangles stay black
     SDL_FillRect(Surf_Map.get(), nullptr, SDL_MapRGBA(Surf_Map->format, 0, 0, 0, 0));
@@ -1323,6 +1337,14 @@ const TerrainDesc* getTerrainDesc(const bobMAP& map, Uint8 rawTextureId)
             return &global::worldDesc.get(idx);
     }
     return nullptr;
+}
+
+Uint8 getLandscapeTexture(const bobMAP& map, Uint8 rawTextureId)
+{
+    // The upper 2 bits are flags, e.g. for harbors
+    if(const TerrainDesc* desc = getTerrainDesc(map, rawTextureId))
+        return (rawTextureId & ~0x3F) | desc->s2Id;
+    return rawTextureId;
 }
 
 static bool nodeHasTerrainFlag(const bobMAP& map, const MapNode& node, ETerrain flag, bool checkBoth = true)
