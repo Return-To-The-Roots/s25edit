@@ -11,20 +11,32 @@
 #include <glad/glad.h>
 #include <cmath>
 
+namespace {
+bool isUtf8ContinuationByte(char c)
+{
+    return (static_cast<unsigned char>(c) & 0xC0) == 0x80;
+}
+
+/// Estimated pixel width of numChars average alphanumeric characters
+unsigned getAverageTextWidth(unsigned numChars, FontSize fontsize)
+{
+    const std::string sample = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    const auto sampleLen = static_cast<unsigned>(sample.size());
+    return (numChars * CFont::getTextWidth(sample, fontsize) + sampleLen / 2) / sampleLen;
+}
+} // namespace
+
 CTextfield::CTextfield(Position pos, Uint16 cols, Uint16 rows, FontSize fontsize, FontColor text_color, int bg_color,
                        bool button_style)
 {
     active = false;
     this->cols = (cols < 1 ? 1 : cols);
     this->rows = (rows < 1 ? 1 : rows);
-    // calc width by maximum number of chiffres (cols) + one blinking chiffre * average pixel_width of a chiffre
-    // (fontsize-3) + tolerance for borders
-    this->size_.x = (this->cols + 1) * (static_cast<unsigned>(fontsize) - 3) + 4;
-    // calc height ----------------| this is the row_separator from CFont.cpp    |----        + tolerance for borders
+    // Width for cols characters + blinking cursor + border padding
+    this->size_.x = getAverageTextWidth(this->cols + 1, fontsize) + 4;
+    // Height for rows lines + border padding
     this->size_.y = this->rows * getLineHeight(fontsize) + 4;
     setColor(bg_color);
-    // allocate memory for the text: chiffres (cols) + '\n' for each line * rows + blinking chiffre + '\0'
-    text_.resize((this->cols + 1) * this->rows + 2);
 
     this->button_style = button_style;
     textObj = std::make_unique<CFont>("", pos, fontsize, text_color);
@@ -88,30 +100,29 @@ void CTextfield::setTextColor(FontColor color)
 
 void CTextfield::setText(const std::string& text)
 {
-    char* txtPtr = this->text_.data();
+    text_.clear();
     int col_ctr = 1, row_ctr = 1;
 
-    for(char c : text)
+    for(const char c : text)
     {
-        if(txtPtr >= &this->text_.back() - 2)
-            break;
-
-        if(col_ctr > cols)
+        // Count columns per UTF-8 code point, not per byte
+        if(!isUtf8ContinuationByte(c))
         {
-            if(row_ctr < rows)
+            if(col_ctr > cols)
             {
-                *txtPtr = '\n';
-                txtPtr++;
-                row_ctr++;
-            } else
-                break;
-            col_ctr = 1;
+                if(row_ctr < rows)
+                {
+                    text_.push_back('\n');
+                    row_ctr++;
+                } else
+                    break;
+                col_ctr = 1;
+            }
+            col_ctr++;
         }
 
-        *txtPtr++ = c;
-        col_ctr++;
+        text_.push_back(c);
     }
-    *txtPtr = '\0';
 }
 
 void CTextfield::setMouseData(SDL_MouseButtonEvent button)
@@ -130,63 +141,45 @@ void CTextfield::setMouseData(SDL_MouseButtonEvent button)
 void CTextfield::setKeyboardData(const SDL_KeyboardEvent& key)
 {
     unsigned char chiffre = '\0';
-    char* txtPtr = text_.data();
-    int col_ctr = 1, row_ctr = 1;
+    int col_ctr = 0, row_ctr = 1;
 
     if(!active)
         return;
 
     if(key.type == SDL_KEYDOWN)
     {
-        // go to '\0'
-        while(*txtPtr != '\0')
+        // Count the rows and the characters in the last row
+        for(const char c : text_)
         {
-            col_ctr++;
-            if(*txtPtr == '\n')
+            if(c == '\n')
             {
                 row_ctr++;
-                col_ctr = 1;
-            }
-            txtPtr++;
-        }
-        // decrement col_ctr cause '\0' is not counted
-        col_ctr--;
-        // end of text memory reached? ( 'cols'-chiffres from the user + '\n' in each row * rows + blinking chiffre +
-        // '\0' -1 for pointer adress range
-        if(txtPtr >= &text_.back() - 2)
-        {
-            // end reached, user may only delete chiffres
-            if(key.keysym.sym != SDLK_BACKSPACE)
-                return;
+                col_ctr = 0;
+            } else if(!isUtf8ContinuationByte(c))
+                col_ctr++;
         }
 
         switch(key.keysym.sym)
         {
             case SDLK_BACKSPACE:
-                if(txtPtr > text_.data())
-                {
-                    txtPtr--;
-                    *txtPtr = '\0';
-                }
+                // Erase the full last UTF-8 code point
+                while(!text_.empty() && isUtf8ContinuationByte(text_.back()))
+                    text_.pop_back();
+                if(!text_.empty())
+                    text_.pop_back();
                 break;
 
             case SDLK_RETURN:
                 if(row_ctr < rows)
-                {
-                    *txtPtr = '\n';
-                    txtPtr++;
-                    *txtPtr = '\0';
-                }
+                    text_.push_back('\n');
                 break;
 
             default:
                 if(col_ctr >= cols)
                 {
                     if(row_ctr < rows)
-                    {
-                        *txtPtr = '\n';
-                        txtPtr++;
-                    } else
+                        text_.push_back('\n');
+                    else
                         break;
                 }
                 // decide which chiffre to save
@@ -208,11 +201,7 @@ void CTextfield::setKeyboardData(const SDL_KeyboardEvent& key)
                 }
 
                 if(chiffre != '\0')
-                {
-                    *txtPtr = chiffre;
-                    txtPtr++;
-                    *txtPtr = '\0';
-                }
+                    text_.push_back(static_cast<char>(chiffre));
                 break;
         }
     }

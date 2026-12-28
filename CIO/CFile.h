@@ -56,7 +56,8 @@ private:
     static bool save_swd(FILE* fp, void* data);
     static bool read_bob01(FILE* fp); // not implemented yet
     static bool read_bob02(FILE* fp);
-    static bool read_bob03(FILE* fp);
+    /// Skip a font entry; text is drawn with the RTTR fonts instead
+    static bool skip_bob03(FILE* fp);
     static bool read_bob04(FILE* fp, int player_color = PLAYER_BLUE);
     static bool read_bob05(FILE* fp);
     static bool read_bob07(FILE* fp);

@@ -336,7 +336,10 @@ void CWindow::draw(Position /*parentOrigin*/)
     // 4. Title text
     if(title)
     {
-        const int titleY = pos_.y + (getBmpTexture(WINDOW_UPPER_FRAME).getSize().y - 9) / 2;
+        const int titleY = pos_.y
+                           + (static_cast<int>(getBmpTexture(WINDOW_UPPER_FRAME).getSize().y)
+                              - static_cast<int>(getFontHeight(FontSize::Small)))
+                               / 2;
         CFont::draw(title, Position(pos_.x + static_cast<int>(size_.x) / 2, titleY), FontSize::Small, FontColor::Yellow,
                     FontAlign::Middle);
     }

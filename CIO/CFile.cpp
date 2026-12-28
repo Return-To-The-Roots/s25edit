@@ -9,8 +9,10 @@
 #include "../globals.h"
 #include "libendian/libendian.h"
 #include "s25util/file_handle.h"
+#include "s25util/utf8.h"
 #include <boost/endian/conversion.hpp>
 #include <boost/nowide/cstdio.hpp>
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -31,6 +33,57 @@ bool CFile::loadPAL = false;
 #define CHECK_READ(readCmd) \
     if(!(readCmd))          \
     throw std::runtime_error("Read failed at line " LINE_STRING)
+
+namespace {
+/// Unicode characters of the CP437 bytes 0x80 to 0xFF
+constexpr std::array<char32_t, 0x80> cp437ToUnicode = {
+  0x00C7, 0x00FC, 0x00E9, 0x00E2, 0x00E4, 0x00E0, 0x00E5, 0x00E7, // 0x80
+  0x00EA, 0x00EB, 0x00E8, 0x00EF, 0x00EE, 0x00EC, 0x00C4, 0x00C5, // 0x88
+  0x00C9, 0x00E6, 0x00C6, 0x00F4, 0x00F6, 0x00F2, 0x00FB, 0x00F9, // 0x90
+  0x00FF, 0x00D6, 0x00DC, 0x00A2, 0x00A3, 0x00A5, 0x20A7, 0x0192, // 0x98
+  0x00E1, 0x00ED, 0x00F3, 0x00FA, 0x00F1, 0x00D1, 0x00AA, 0x00BA, // 0xA0
+  0x00BF, 0x2310, 0x00AC, 0x00BD, 0x00BC, 0x00A1, 0x00AB, 0x00BB, // 0xA8
+  0x2591, 0x2592, 0x2593, 0x2502, 0x2524, 0x2561, 0x2562, 0x2556, // 0xB0
+  0x2555, 0x2563, 0x2551, 0x2557, 0x255D, 0x255C, 0x255B, 0x2510, // 0xB8
+  0x2514, 0x2534, 0x252C, 0x251C, 0x2500, 0x253C, 0x255E, 0x255F, // 0xC0
+  0x255A, 0x2554, 0x2569, 0x2566, 0x2560, 0x2550, 0x256C, 0x2567, // 0xC8
+  0x2568, 0x2564, 0x2565, 0x2559, 0x2558, 0x2552, 0x2553, 0x256B, // 0xD0
+  0x256A, 0x2518, 0x250C, 0x2588, 0x2584, 0x258C, 0x2590, 0x2580, // 0xD8
+  0x03B1, 0x00DF, 0x0393, 0x03C0, 0x03A3, 0x03C3, 0x00B5, 0x03C4, // 0xE0
+  0x03A6, 0x0398, 0x03A9, 0x03B4, 0x221E, 0x03C6, 0x03B5, 0x2229, // 0xE8
+  0x2261, 0x00B1, 0x2265, 0x2264, 0x2320, 0x2321, 0x00F7, 0x2248, // 0xF0
+  0x00B0, 0x2219, 0x00B7, 0x221A, 0x207F, 0x00B2, 0x25A0, 0x00A0, // 0xF8
+};
+
+/// Convert CP437 map text to UTF-8
+std::string mapTextToUtf8(const std::string& text)
+{
+    std::u32string result;
+    for(const char c : text)
+    {
+        const auto mapChar = static_cast<unsigned char>(c);
+        result += (mapChar < 0x80) ? static_cast<char32_t>(mapChar) : cp437ToUnicode[mapChar - 0x80];
+    }
+    return s25util::utf32to8(result);
+}
+
+/// Convert UTF-8 to CP437 map text, replacing characters missing in CP437 with '?'
+std::string utf8ToMapText(const std::string& text)
+{
+    std::string result;
+    for(const char32_t c : s25util::utf8to32(text))
+    {
+        const auto it = std::find(cp437ToUnicode.begin(), cp437ToUnicode.end(), c);
+        if(c < 0x80)
+            result += static_cast<char>(c);
+        else if(it != cp437ToUnicode.end())
+            result += static_cast<char>(0x80 + (it - cp437ToUnicode.begin()));
+        else
+            result += '?';
+    }
+    return result;
+}
+} // namespace
 
 void CFile::init()
 {
@@ -195,7 +248,7 @@ bool CFile::read_lst(FILE* fp)
                 break;
 
             case BOBTYPE03:
-                if(!read_bob03(fp))
+                if(!skip_bob03(fp))
                     return false;
                 break;
 
@@ -292,7 +345,7 @@ bool CFile::open_idx(const boost::filesystem::path& filepath)
                 break;
 
             case BOBTYPE03:
-                if(!read_bob03(*fh_dat))
+                if(!skip_bob03(*fh_dat))
                     return false;
                 break;
 
@@ -549,13 +602,14 @@ bobMAP* CFile::read_wld(FILE* fp)
 {
     auto myMap = std::make_unique<bobMAP>();
     std::array<char, 10> map_version;
-    std::array<char, 20> tmpNameAuthor;
+    // Names that fill the whole field have no terminating NUL in the file, so keep space for one
+    std::array<char, bobMAP::MAX_NAME_LENGTH + 1> tmpNameAuthor;
 
     CHECK_READ(libendian::read(map_version, fp));
     CHECK_READ(std::string(map_version.begin(), map_version.end()) == "WORLD_V1.0");
     tmpNameAuthor.fill('\0');
-    CHECK_READ(libendian::read(tmpNameAuthor, fp));
-    myMap->setName(tmpNameAuthor.data());
+    CHECK_READ(libendian::read(tmpNameAuthor.data(), bobMAP::MAX_NAME_LENGTH, fp));
+    myMap->setName(mapTextToUtf8(tmpNameAuthor.data()));
     CHECK_READ(libendian::le_read_us(&myMap->width_old, fp));
     CHECK_READ(libendian::le_read_us(&myMap->height_old, fp));
     uint8_t mapType;
@@ -564,8 +618,8 @@ bobMAP* CFile::read_wld(FILE* fp)
     myMap->type = MapType(mapType);
     CHECK_READ(libendian::read(&myMap->player, 1, fp));
     tmpNameAuthor.fill('\0');
-    CHECK_READ(libendian::read(tmpNameAuthor, fp));
-    myMap->setAuthor(tmpNameAuthor.data());
+    CHECK_READ(libendian::read(tmpNameAuthor.data(), bobMAP::MAX_NAME_LENGTH, fp));
+    myMap->setAuthor(mapTextToUtf8(tmpNameAuthor.data()));
     for(unsigned short& i : myMap->HQx)
         CHECK_READ(libendian::le_read_us(&i, fp));
     for(unsigned short& i : myMap->HQy)
@@ -804,8 +858,9 @@ bool CFile::save_wld(FILE* fp, void* data)
     // first of all the map header
     // WORLD_V1.0
     libendian::write(map_version, 10, fp);
-    auto makeNameArray = [](const std::string& name) {
-        std::array<char, 20> ar;
+    auto makeNameArray = [](const std::string& utf8Name) {
+        const std::string name = utf8ToMapText(utf8Name);
+        std::array<char, bobMAP::MAX_NAME_LENGTH> ar;
         auto size = std::min(name.size(), ar.size());
         ar.fill(0);
         std::copy_n(name.begin(), size, ar.begin());
@@ -1127,43 +1182,28 @@ bool CFile::read_bob02(FILE* fp)
     return true;
 }
 
-bool CFile::read_bob03(FILE* fp)
+bool CFile::skip_bob03(FILE* fp)
 {
-    // temporary skip x- and y-spacing (2x 1 Byte) --> we will handle this later
+    // skip x- and y-spacing (2x 1 Byte)
     fseek(fp, 2, SEEK_CUR);
 
-    // read bobtype04 115 times (for 115 ansi chars)
+    // one bobtype04 picture for each of the 115 font characters
     for(int i = 1; i <= 115; i++)
     {
-        // bobtype of the entry
         Uint16 bobtype;
-        // following data blocks are bobtype04 for some ascii chars, bobtype is repeated at the beginning of each data
-        // block
         CHECK_READ(libendian::le_read_us(&bobtype, fp));
 
-        // bobtype should be 04. if not, it's possible that there are a lot of zeros till the next block begins
+        // pictures may be separated by zero padding
+        while(bobtype == 0)
+            CHECK_READ(libendian::le_read_us(&bobtype, fp));
         if(bobtype != BOBTYPE04)
-        {
-            // read the zeros (2 Bytes for each zero)
-            while(bobtype == 0)
-                CHECK_READ(libendian::le_read_us(&bobtype, fp));
+            return false;
 
-            // at the end of all the zeros --> if bobtype is STILL NOT 04, an error has occured
-            if(bobtype != BOBTYPE04)
-                return false;
-        }
-
-        // now read the picture for each player color
-        const auto offset = ftell(fp);
-        constexpr std::array<int, 7> player_colors{
-          PLAYER_BLUE, PLAYER_RED, PLAYER_ORANGE, PLAYER_GREEN, PLAYER_MINTGREEN, PLAYER_YELLOW, PLAYER_RED_BRIGHT,
-        };
-        for(const int player_color : player_colors)
-        {
-            fseek(fp, offset, SEEK_SET);
-            if(!read_bob04(fp, player_color))
-                return false;
-        }
+        // skip zeropoint, unknown data, width, height and unknown data (14 Bytes) up to the length of the pixel data
+        fseek(fp, 14, SEEK_CUR);
+        Uint32 length;
+        CHECK_READ(libendian::le_read_ui(&length, fp));
+        fseek(fp, static_cast<long>(length), SEEK_CUR);
     }
 
     return true;

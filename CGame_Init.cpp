@@ -5,6 +5,7 @@
 
 #include "CGame.h"
 #include "CIO/CFile.h"
+#include "CIO/CFont.h"
 #include "CIO/CMenu.h"
 #include "CIO/CWindow.h"
 #include "CMap.h"
@@ -273,6 +274,12 @@ bool CGame::Init()
     }
     // set back palette
     CFile::setPalToNextEmpty();
+    std::cout << "\nLoading RTTR fonts...";
+    if(!CFont::loadFonts())
+    {
+        std::cout << "failure";
+        return false;
+    }
     // load only the palette at this time from editio.idx
     std::cout << "\nLoading palette from file: DATA/IO/EDITIO.IDX...";
     if(!CFile::open_file(global::gameDataFilePath / "DATA/IO/EDITIO.IDX", IDX, true))

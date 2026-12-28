@@ -135,11 +135,11 @@ void CGame::Render()
     const auto diffTicks = curTicks - lastFpsTick;
     if(diffTicks > 1000)
     {
-        lastFps.setText(std::to_string((framesPassedSinceLastFps * 1000) / diffTicks) + " FPS");
+        lastFps = std::to_string((framesPassedSinceLastFps * 1000) / diffTicks) + " FPS";
         framesPassedSinceLastFps = 0;
         lastFpsTick = curTicks;
     }
-    lastFps.draw(Position(0, 0));
+    CFont::draw(lastFps, Position(0, 0), FontSize::Medium);
 
     const auto& cursorImg = Cursor.clicked ? (Cursor.button.right ? cross_ : cursorClicked_) : cursor_;
     cursorImg.draw(Cursor.pos);

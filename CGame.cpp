@@ -11,6 +11,7 @@
 #include "callbacks.h"
 #include "files.h"
 #include "globals.h"
+#include "s25util/LocaleHelper.h"
 #include "s25util/file_handle.h"
 #include <libsiedler2/ArchivItem_Ini.h>
 #include <libsiedler2/ErrorCodes.h>
@@ -36,8 +37,7 @@ namespace bfs = boost::filesystem;
 boost::program_options::variables_map parse_cmdline_args(int argc, char* argv[]);
 
 CGame::CGame(Extent GameResolution_, bool fullscreen_)
-    : GameResolution(GameResolution_), fullscreen(fullscreen_), Running(true), showLoadScreen(true),
-      lastFps("", Position{0, 0}, FontSize::Medium)
+    : GameResolution(GameResolution_), fullscreen(fullscreen_), Running(true), showLoadScreen(true)
 {
     global::s2 = this;
 }
@@ -58,7 +58,6 @@ int CGame::Execute()
         return -1;
 
     SDL_Event Event;
-    lastFps.setText("");
     lastFpsTick = SDL_GetTicks();
     lastFrameTime = SDL_GetTicks();
     framesPassedSinceLastFps = 0;
@@ -323,6 +322,12 @@ int main(int argc, char* argv[])
 {
     auto programOptions = parse_cmdline_args(argc, argv);
 
+    // Enable UTF-8 locale for paths and text
+    if(!LocaleHelper::init())
+    {
+        WaitForEnter();
+        return 1;
+    }
     if(!RTTRCONFIG.init())
     {
         std::cerr << "Failed to init program!" << std::endl;

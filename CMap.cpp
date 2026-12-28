@@ -13,6 +13,7 @@
 #include "globals.h"
 #include "gameData/LandscapeDesc.h"
 #include "gameData/TerrainDesc.h"
+#include "s25util/utf8.h"
 #include <algorithm>
 #include <cassert>
 #include <iostream>
@@ -24,17 +25,24 @@ static constexpr void updateTerrain(uint8_t& texture, uint8_t sourceTexture)
     texture = (texture & ~0x3F) | (sourceTexture & 0x3F);
 }
 
+namespace {
+/// Truncate a map name or author (UTF-8) to the number of characters that fit into the map file
+std::string limitMapText(const std::string& text)
+{
+    std::u32string chars = s25util::utf8to32(text);
+    if(chars.size() > bobMAP::MAX_NAME_LENGTH)
+        chars.resize(bobMAP::MAX_NAME_LENGTH);
+    return s25util::utf32to8(chars);
+}
+} // namespace
+
 void bobMAP::setName(const std::string& newName)
 {
-    name = newName;
-    if(name.size() > 20)
-        name.resize(20u);
+    name = limitMapText(newName);
 }
 void bobMAP::setAuthor(const std::string& newAuthor)
 {
-    author = newAuthor;
-    if(author.size() > 20)
-        author.resize(20);
+    author = limitMapText(newAuthor);
 }
 
 void bobMAP::initVertexCoords()
@@ -637,7 +645,6 @@ void CMap::onLeftMouseDown(const Point32& pos)
         auto newMap = loadMap(filepath);
         if(!newMap)
         {
-            callback::ShowStatus(INITIALIZING_CALL);
             callback::ShowStatus(callback::SHOW_LOADING_FAILED);
             return;
         }
@@ -665,10 +672,7 @@ void CMap::onLeftMouseDown(const Point32& pos)
         callback::PleaseWait(INITIALIZING_CALL);
         callback::ShowStatus(MAP_QUIT);
         if(!CFile::save_file(global::userMapsPath / "quicksave.swd", SWD, getMap()))
-        {
-            callback::ShowStatus(INITIALIZING_CALL);
             callback::ShowStatus(callback::SHOW_SAVING_FAILED);
-        }
         callback::PleaseWait(WINDOW_QUIT_MESSAGE);
     } else if(pos.x >= (displaySize.x - 37) && pos.x <= (displaySize.x) && pos.y >= (displaySize.y / 2 - 239)
               && pos.y <= (displaySize.y / 2 - 202))

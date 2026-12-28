@@ -68,6 +68,9 @@ public:
         return writeText(Surf_Dest, string, pos.x, pos.y, fontsize, color, align);
     }
 
+    /// Load RTTR Unicode fonts
+    static bool loadFonts();
+
     /// Compute the pixel width of a string without drawing it.
     static unsigned getTextWidth(const std::string& string, FontSize fontsize);
 };

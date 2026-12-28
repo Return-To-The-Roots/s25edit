@@ -21,6 +21,7 @@
 #include "globals.h"
 #include "helpers/MaxEnumValue.h"
 #include "helpers/format.hpp"
+#include "s25util/fileFuncs.h"
 #include "s25util/strAlgos.h"
 #include <glad/glad.h>
 #include <boost/filesystem.hpp>
@@ -114,35 +115,33 @@ void callback::PleaseWait(int Param)
 void callback::ShowStatus(int Param)
 {
     static CWindow* WND = nullptr;
-    static CFont* txt = nullptr;
 
     enum
     {
         WINDOWQUIT
     };
 
+    // Show the message in a new dialog, because an older one could be hidden behind other windows
+    const auto openDialog = [](const std::string& text, FontColor color) {
+        if(WND)
+            WND->setWaste();
+        WND = global::s2->RegisterWindow(std::make_unique<CWindow>(ShowStatus, WINDOWQUIT, WindowPos::Center,
+                                                                   Extent(250, 110), "Status", WINDOW_GREEN1,
+                                                                   WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
+        const int innerWidth = static_cast<int>(WND->getSize().x - WND->getBorderSize().x);
+        const int textWidth = static_cast<int>(CFont::getTextWidth(text, FontSize::Large));
+        WND->addText(text, Position((innerWidth - textWidth) / 2, 20), FontSize::Large, color);
+        const Extent buttonSize(90, 20);
+        WND->addButton(ShowStatus, WINDOWQUIT, Position((innerWidth - static_cast<int>(buttonSize.x)) / 2, 50),
+                       buttonSize, BUTTON_GREY, "OK");
+    };
+
     switch(Param)
     {
-        case INITIALIZING_CALL:
-            // An older message could be hidden behind other windows
-            if(WND)
-                WND->setWaste();
-            WND = global::s2->RegisterWindow(std::make_unique<CWindow>(ShowStatus, WINDOWQUIT, WindowPos::Center,
-                                                                       Extent(250, 90), "Status", WINDOW_GREEN1,
-                                                                       WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
-            txt = WND->addText("", Position(26, 20), FontSize::Large, FontColor::Yellow);
-            break;
-        case SHOW_SAVED:
-            assert(txt);
-            txt->setText("Map saved!");
-            txt->setColor(FontColor::Green);
-            break;
-        case SHOW_SAVING_FAILED:
-        case SHOW_LOADING_FAILED:
-            assert(txt);
-            txt->setText(Param == SHOW_SAVING_FAILED ? "Saving failed!" : "Loading failed!");
-            txt->setColor(FontColor::BrightRed);
-            break;
+        case SHOW_SAVED: openDialog("Map saved!", FontColor::Green); break;
+        case SHOW_SAVING_FAILED: openDialog("Saving failed!", FontColor::BrightRed); break;
+        case SHOW_LOADING_FAILED: openDialog("Loading failed!", FontColor::BrightRed); break;
+        case SHOW_INVALID_FILENAME: openDialog("Invalid filename!", FontColor::BrightRed); break;
 
         case WINDOWQUIT:
         case MAP_QUIT:
@@ -238,8 +237,10 @@ void callback::submenuOptions(int Param)
             if(TextResolution)
                 SubMenu->delText(TextResolution);
             TextResolution = SubMenu->addText(
-              helpers::format("Game Resolution: %d*%d / %s", global::s2->GameResolution.x, global::s2->GameResolution.y,
-                              (global::s2->fullscreen ? "Fullscreen" : "Window")),
+              // Avoid locale-dependent thousands separators from helpers::format
+              "Game Resolution: " + std::to_string(global::s2->GameResolution.x) + "*"
+                + std::to_string(global::s2->GameResolution.y) + " / "
+                + (global::s2->fullscreen ? "Fullscreen" : "Window"),
               Position(global::s2->GameResolution.x / 2 - 110, 50), FontSize::Medium);
             if(ButtonFullscreen)
                 SubMenu->delButton(ButtonFullscreen);
@@ -288,12 +289,13 @@ void callback::submenuOptions(int Param)
                     if(res.first < 800 && res.second < 600)
                         continue;
                     auto ratio = getAspectRatio(res.first, res.second);
-                    std::string label = helpers::format("%dx%d", res.first, res.second);
+                    // Avoid locale-dependent thousands separators from helpers::format
+                    std::string label = std::to_string(res.first) + "x" + std::to_string(res.second);
                     // Pad to 9 chars (4+1+4 = "1234x5678") for alignment
                     int padding = 9 - static_cast<int>(label.size());
                     if(padding > 0)
                         label.append(padding, ' ');
-                    label += helpers::format(" (%d:%d)", ratio.first, ratio.second);
+                    label += " (" + std::to_string(ratio.first) + ":" + std::to_string(ratio.second) + ")";
                     SelectBoxRes->addOption(label, [res](int) {
                         global::s2->GameResolution.x = res.first;
                         global::s2->GameResolution.y = res.second;
@@ -361,9 +363,10 @@ void callback::EditorHelpMenu(int Param)
         case INITIALIZING_CALL:
             if(WNDHelp)
                 break;
-            WNDHelp = global::s2->RegisterWindow(
-              std::make_unique<CWindow>(EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(640, 380), "Hilfe",
-                                        WINDOW_GREEN2, WINDOW_CLOSE | WINDOW_MOVE | WINDOW_RESIZE | WINDOW_MINIMIZE));
+            // Wide enough for the longest help line, but never wider than the screen
+            WNDHelp = global::s2->RegisterWindow(std::make_unique<CWindow>(
+              EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(std::min(760u, global::s2->getRes().x), 380),
+              "Hilfe", WINDOW_GREEN2, WINDOW_CLOSE | WINDOW_MOVE | WINDOW_RESIZE | WINDOW_MINIMIZE));
 
             SelectBoxHelp = WNDHelp->addSelectBox(Position(0, 0), Extent(WNDHelp->getSize() - WNDHelp->getBorderSize()),
                                                   FontSize::Medium, FontColor::Yellow, BUTTON_GREEN1);
@@ -617,7 +620,6 @@ void callback::EditorLoadMenu(int Param)
             auto newMap = CMap::loadMap(filepath);
             if(!newMap)
             {
-                ShowStatus(INITIALIZING_CALL);
                 ShowStatus(SHOW_LOADING_FAILED);
                 break;
             }
@@ -666,6 +668,9 @@ void callback::EditorSaveMenu(int Param)
     static CTextfield* TXTF_Mapname = nullptr;
     static CTextfield* TXTF_Author = nullptr;
     static CMap* MapObj = nullptr;
+    // Saving with an unchanged name must overwrite the loaded file, even if the text field truncated the name
+    static bfs::path initialFilename;
+    static std::string initialFilenameText;
 
     enum
     {
@@ -687,7 +692,9 @@ void callback::EditorSaveMenu(int Param)
                 WNDSave->addText("Filename", Position(100, 2), FontSize::Small);
                 TXTF_Filename = WNDSave->addTextfield(Position(10, 13), 21, 1);
                 const bfs::path filePath = MapObj->getFilepath().empty() ? "MyMap" : MapObj->getFilepath();
-                TXTF_Filename->setText(filePath.filename().string());
+                initialFilename = filePath.filename();
+                TXTF_Filename->setText(initialFilename.string());
+                initialFilenameText = TXTF_Filename->getText();
                 WNDSave->addText("Mapname", Position(100, 38), FontSize::Small);
                 TXTF_Mapname = WNDSave->addTextfield(Position(10, 50), 21, 1);
                 TXTF_Mapname->setText(MapObj->getMapname());
@@ -713,17 +720,28 @@ void callback::EditorSaveMenu(int Param)
 
         case SAVEMAP:
         {
+            const std::string& filenameText = TXTF_Filename->getText();
+            const bool unchangedFilename = filenameText == initialFilenameText;
+            // Validate new filenames for cross-platform compatibility; keep unchanged loaded names as-is
+            if(!unchangedFilename && !isValidFileName(filenameText))
+            {
+                ShowStatus(SHOW_INVALID_FILENAME);
+                break;
+            }
+            bfs::path filename = unchangedFilename ? initialFilename : bfs::path(filenameText);
+            // Map loaders only recognize .swd and .wld
+            const std::string ext = s25util::toLower(filename.extension().string());
+            if(ext != ".swd" && ext != ".wld")
+                filename += ".SWD";
+
             PleaseWait(INITIALIZING_CALL);
 
             MapObj->setMapname(TXTF_Mapname->getText());
             MapObj->setAuthor(TXTF_Author->getText());
-            bfs::path filepath = global::userMapsPath / TXTF_Filename->getText();
-            if(!filepath.has_extension())
-                filepath.replace_extension("SWD");
+            const bfs::path filepath = global::userMapsPath / filename;
             MapObj->setFilepath(filepath);
             bool result = CFile::save_file(filepath, WLD, MapObj->getMap());
 
-            ShowStatus(INITIALIZING_CALL);
             ShowStatus(result ? SHOW_SAVED : SHOW_SAVING_FAILED);
 
             PleaseWait(WINDOW_QUIT_MESSAGE);
@@ -1613,7 +1631,8 @@ void callback::EditorCursorMenu(int Param)
     static CMap* MapObj = nullptr;
     static int trianglePictureArrowUp = -1;
     static int trianglePictureArrowDown = -1;
-    static int trianglePictureRandom = -1;
+    static bool triangleRandom = false;
+    static CButton* TriangleButton = nullptr;
     static CButton* CursorModeButton = nullptr;
     static CButton* CursorRandomButton = nullptr;
     static Position Pos{0, 0};
@@ -1643,7 +1662,8 @@ void callback::EditorCursorMenu(int Param)
                                                     BUTTON_GREY, "Hexagon");
             CursorRandomButton = WNDCursor->addButton(EditorCursorMenu, CURSORRANDOM, Position(2, 34), Extent(196, 32),
                                                       BUTTON_GREY, "Cursor-Activity: static");
-            WNDCursor->addButton(EditorCursorMenu, TRIANGLE, Position(2, 66), Extent(32, 32), BUTTON_GREY, nullptr);
+            TriangleButton =
+              WNDCursor->addButton(EditorCursorMenu, TRIANGLE, Position(2, 66), Extent(32, 32), BUTTON_GREY, nullptr);
             trianglePictureArrowUp = WNDCursor->addStaticPicture(Position(8, 74), CURSOR_SYMBOL_ARROW_UP);
             trianglePictureArrowDown = WNDCursor->addStaticPicture(Position(17, 77), CURSOR_SYMBOL_ARROW_DOWN);
             if(MapObj)
@@ -1667,13 +1687,15 @@ void callback::EditorCursorMenu(int Param)
                 WNDCursor->delStaticPicture(trianglePictureArrowDown);
                 trianglePictureArrowDown = -1;
                 // add random if necessary
-                if(trianglePictureRandom == -1)
-                    trianglePictureRandom =
-                      WNDCursor->addStaticPicture(Position(14, 76), FONT14_SPACE + 31 * 7 + 5); // Interrogation point
+                if(!triangleRandom)
+                {
+                    TriangleButton->setButtonText("?");
+                    triangleRandom = true;
+                }
                 MapObj->setVertexFillRSU(false);
                 MapObj->setVertexFillUSD(false);
                 MapObj->setVertexFillRandom(true);
-            } else if(trianglePictureArrowUp == -1 && trianglePictureRandom == -1)
+            } else if(trianglePictureArrowUp == -1 && !triangleRandom)
             {
                 // only arrow down is shown, so upgrade to both arrows
                 // add arrow up
@@ -1684,7 +1706,7 @@ void callback::EditorCursorMenu(int Param)
                 MapObj->setVertexFillRSU(true);
                 MapObj->setVertexFillUSD(true);
                 MapObj->setVertexFillRandom(false);
-            } else if(trianglePictureArrowDown == -1 && trianglePictureRandom == -1)
+            } else if(trianglePictureArrowDown == -1 && !triangleRandom)
             {
                 // only arrow up is shown, so delete arrow up and add arrow down
                 // delete arrow up if necessary
@@ -1700,8 +1722,8 @@ void callback::EditorCursorMenu(int Param)
             } else
             {
                 // the interrogation point is shown, so set to arrow up
-                WNDCursor->delStaticPicture(trianglePictureRandom);
-                trianglePictureRandom = -1;
+                TriangleButton->setButtonText(nullptr);
+                triangleRandom = false;
                 // add arrow up if necessary
                 if(trianglePictureArrowUp == -1)
                     trianglePictureArrowUp = WNDCursor->addStaticPicture(Position(8, 74), CURSOR_SYMBOL_ARROW_UP);
@@ -1768,7 +1790,8 @@ void callback::EditorCursorMenu(int Param)
             MapObj = nullptr;
             trianglePictureArrowUp = -1;
             trianglePictureArrowDown = -1;
-            trianglePictureRandom = -1;
+            triangleRandom = false;
+            TriangleButton = nullptr;
             CursorModeButton = nullptr;
             CursorRandomButton = nullptr;
             break;
