@@ -7,6 +7,7 @@
 
 #include "CControlContainer.h"
 #include <array>
+#include <string>
 
 class CMap;
 
@@ -98,4 +99,6 @@ public:
     // etc.) is active to not deliver the input to other gui-element in the event system
     bool hasActiveInputElement();
     void setColor(int color);
+    /// Add text centered horizontally in the window
+    CFont* addCenteredText(std::string text, int y, FontSize fontsize, FontColor color = FontColor::Yellow);
 };

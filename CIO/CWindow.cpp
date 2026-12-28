@@ -54,6 +54,12 @@ void CWindow::setColor(int color)
     setBackgroundPicture(color);
 }
 
+CFont* CWindow::addCenteredText(std::string text, int y, FontSize fontsize, FontColor color)
+{
+    const auto innerWidth = static_cast<int>(size_.x - getBorderSize().x);
+    return addText(std::move(text), Position(innerWidth / 2, y), fontsize, color, FontAlign::Middle);
+}
+
 bool CWindow::hasActiveInputElement()
 {
     return helpers::containsIf(getTextFields(), [](const auto& text) { return text->isActive(); });

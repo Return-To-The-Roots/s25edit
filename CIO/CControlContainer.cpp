@@ -102,11 +102,11 @@ bool CControlContainer::delButton(CButton* ButtonToDelete)
     return eraseElement(buttons, ButtonToDelete);
 }
 
-CFont* CControlContainer::addText(std::string string, Position pos, FontSize fontsize, FontColor color)
+CFont* CControlContainer::addText(std::string string, Position pos, FontSize fontsize, FontColor color, FontAlign align)
 {
     pos = pos + Position(border.left, border.top);
 
-    texts.emplace_back(std::make_unique<CFont>(std::move(string), pos, fontsize, color));
+    texts.emplace_back(std::make_unique<CFont>(std::move(string), pos, fontsize, color, align));
     return texts.back().get();
 }
 

@@ -16,17 +16,18 @@ class CFont
     friend class CDebug;
 
 private:
-    Position pos_; ///< Position of the text (top-left)
+    Position pos_; ///< Top of the text, and its left edge, center or right edge depending on the alignment
     Extent size_;  ///< Pixel extent of the rendered text
     std::string string_;
     FontSize fontsize_;
     FontColor color_, initialColor_;
+    FontAlign align_;
     std::function<void(int)> callback;
     int clickedParam;
 
 public:
     CFont(std::string text, Position pos = {0, 0}, FontSize fontsize = FontSize::Small,
-          FontColor color = FontColor::Yellow);
+          FontColor color = FontColor::Yellow, FontAlign align = FontAlign::Left);
     // Access
     Position getPos() const { return pos_; }
     Extent getSize() const { return size_; }
