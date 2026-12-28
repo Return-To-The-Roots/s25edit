@@ -80,6 +80,8 @@ public:
     int getPriority() const { return priority; }
     void setPriority(int priority) { this->priority = priority; }
     void setTitle(const char* title);
+    /// Return the thickness of the window frame on each edge
+    static BorderSizes getFrameSizes();
     void onMouseMotion(const SDL_MouseMotionEvent& motion) final;
     void onMouseButton(const SDL_MouseButtonEvent& button) final;
     void onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos) final;

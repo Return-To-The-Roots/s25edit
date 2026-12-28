@@ -150,6 +150,22 @@ void CGame::EventHandling(SDL_Event* Event)
             break;
         }
 
+        case SDL_TEXTINPUT:
+        {
+            if(CWindow* window = getWindowWithActiveTextfield())
+                window->onTextInput(Event->text);
+            else
+            {
+                for(auto& Menu : Menus)
+                {
+                    if(Menu->isActive() && !Menu->isWaste())
+                        Menu->onTextInput(Event->text);
+                }
+            }
+
+            break;
+        }
+
         case SDL_MOUSEMOTION:
         {
             if(MapObj)

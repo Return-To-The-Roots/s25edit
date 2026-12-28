@@ -20,9 +20,8 @@
 
 CWindow::CWindow(void callback(int), int callbackQuitMessage, Position pos, Extent size, const char* title, int color,
                  Uint8 flags)
-    : CControlContainer(color, {global::bmpArray[WINDOW_LEFT_FRAME].w, global::bmpArray[WINDOW_UPPER_FRAME].h,
-                                global::bmpArray[WINDOW_RIGHT_FRAME].w, global::bmpArray[WINDOW_LOWER_FRAME].h}),
-      pos_(pos), size_(size), title(title), callback_(callback), callbackQuitMessage(callbackQuitMessage)
+    : CControlContainer(color, getFrameSizes()), pos_(pos), size_(size), title(title), callback_(callback),
+      callbackQuitMessage(callbackQuitMessage)
 {
     assert(callback);
     canMove = (flags & WINDOW_MOVE) != 0;
@@ -43,6 +42,12 @@ CWindow::CWindow(void callback(int), int callbackQuitMessage, WindowPos pos, Ext
                  const char* title /*= nullptr*/, int color /*= WINDOW_GREEN1*/, Uint8 flags /*= 0*/)
     : CWindow(callback, callbackQuitMessage, makePos(pos, size), size, title, color, flags)
 {}
+
+BorderSizes CWindow::getFrameSizes()
+{
+    return {global::bmpArray[WINDOW_LEFT_FRAME].w, global::bmpArray[WINDOW_UPPER_FRAME].h,
+            global::bmpArray[WINDOW_RIGHT_FRAME].w, global::bmpArray[WINDOW_LOWER_FRAME].h};
+}
 
 void CWindow::setTitle(const char* title)
 {

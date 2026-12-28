@@ -79,6 +79,7 @@ public:
     virtual void onMouseMotion(const SDL_MouseMotionEvent& motion);
     virtual void onMouseButton(const SDL_MouseButtonEvent& button);
     void onKey(const SDL_KeyboardEvent& key);
+    void onTextInput(const SDL_TextInputEvent& input);
     virtual void onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos);
     void setWaste() { waste = true; }
     bool isWaste() const { return waste; }
@@ -93,9 +94,8 @@ public:
     bool delPicture(CPicture* PictureToDelete);
     int addStaticPicture(Position pos, int picture);
     bool delStaticPicture(int picId);
-    CTextfield* addTextfield(Position pos = {0, 0}, Uint16 cols = 10, Uint16 rows = 1,
-                             FontSize fontsize = FontSize::Large, FontColor text_color = FontColor::Yellow,
-                             int bg_color = -1, bool button_style = false);
+    CTextfield* addTextfield(Position pos = {0, 0}, unsigned maxChars = 10, FontSize fontsize = FontSize::Large,
+                             FontColor text_color = FontColor::Yellow, int bg_color = -1, bool button_style = false);
     bool delTextfield(CTextfield* TextfieldToDelete);
     CSelectBox* addSelectBox(Position pos, Extent size, FontSize fontsize = FontSize::Large,
                              FontColor text_color = FontColor::Yellow, int bg_color = -1);

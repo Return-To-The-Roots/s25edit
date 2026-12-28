@@ -680,25 +680,34 @@ void callback::EditorSaveMenu(int Param)
             if(WNDSave)
                 break;
             {
+                constexpr int margin = 10;
+                constexpr FontSize fieldFont = FontSize::Large;
+                const Extent buttonSize(90, 20);
+                const auto fieldWidth = static_cast<int>(CTextfield::calcWidth(bobMAP::MAX_NAME_LENGTH, fieldFont));
+                const BorderSizes frame = CWindow::getFrameSizes();
+                const int buttonX = margin + fieldWidth - static_cast<int>(buttonSize.x);
+
                 WNDSave = global::s2->RegisterWindow(
-                  std::make_unique<CWindow>(EditorSaveMenu, WINDOWQUIT, WindowPos::Center, Extent(280, 200), "Save",
+                  std::make_unique<CWindow>(EditorSaveMenu, WINDOWQUIT, WindowPos::Center,
+                                            Extent(fieldWidth + 2 * margin + frame.left + frame.right, 200), "Save",
                                             WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MOVE));
                 MapObj = global::s2->getMapObj();
 
                 WNDSave->addCenteredText("Filename", 2, FontSize::Small);
-                TXTF_Filename = WNDSave->addTextfield(Position(10, 13), 21, 1);
+                // Same limit as the map name and author to keep the fields equally wide
+                TXTF_Filename = WNDSave->addTextfield(Position(margin, 13), bobMAP::MAX_NAME_LENGTH, fieldFont);
                 const bfs::path filePath = MapObj->getFilepath().empty() ? "MyMap" : MapObj->getFilepath();
                 initialFilename = filePath.filename();
                 TXTF_Filename->setText(initialFilename.string());
                 initialFilenameText = TXTF_Filename->getText();
                 WNDSave->addCenteredText("Mapname", 38, FontSize::Small);
-                TXTF_Mapname = WNDSave->addTextfield(Position(10, 50), 21, 1);
+                TXTF_Mapname = WNDSave->addTextfield(Position(margin, 50), bobMAP::MAX_NAME_LENGTH, fieldFont);
                 TXTF_Mapname->setText(MapObj->getMapname());
                 WNDSave->addCenteredText("Author", 75, FontSize::Small);
-                TXTF_Author = WNDSave->addTextfield(Position(10, 87), 21, 1);
+                TXTF_Author = WNDSave->addTextfield(Position(margin, 87), bobMAP::MAX_NAME_LENGTH, fieldFont);
                 TXTF_Author->setText(MapObj->getAuthor());
-                WNDSave->addButton(EditorSaveMenu, SAVEMAP, Position(170, 120), Extent(90, 20), BUTTON_GREY, "Save");
-                WNDSave->addButton(EditorSaveMenu, WINDOWQUIT, Position(170, 145), Extent(90, 20), BUTTON_RED1,
+                WNDSave->addButton(EditorSaveMenu, SAVEMAP, Position(buttonX, 120), buttonSize, BUTTON_GREY, "Save");
+                WNDSave->addButton(EditorSaveMenu, WINDOWQUIT, Position(buttonX, 145), buttonSize, BUTTON_RED1,
                                    "Abort");
                 break;
             }
@@ -2771,7 +2780,7 @@ void callback::submenu1(int Param)
             picObject = SubMenu->addPicture(submenu1, PICOBJECT, Position(200, 30), MIS0BOBS_SHIP);
             picObject->setMotionParams(PICOBJECTENTRY, PICOBJECTLEAVE);
             SubMenu->addText("Textblock", Position(400, 200), FontSize::Large);
-            testTextfield = SubMenu->addTextfield(Position(400, 300), 10, 3);
+            testTextfield = SubMenu->addTextfield(Position(400, 300), 10);
             testSelectBox = SubMenu->addSelectBox(Position(500, 500), Extent(300, 200));
             testSelectBox->addOption("Erste Option", submenu1, SELECTBOX_OPTION1);
             testSelectBox->addOption("Zweite Option", submenu1, SELECTBOX_OPTION2);
@@ -2835,8 +2844,8 @@ void callback::submenu1(int Param)
                 testWindowPicture =
                   testWindow->addPicture(submenu1, TESTWINDOWPICTURE, Position(10, 60), MIS2BOBS_FORTRESS);
                 testWindowPicture->setMotionParams(TESTWINDOWPICTUREENTRY, TESTWINDOWPICTURELEAVE);
-                testTextfield_testWindow = testWindow->addTextfield(Position(130, 30), 10, 3, FontSize::Large,
-                                                                    FontColor::Red, BUTTON_GREY, true);
+                testTextfield_testWindow =
+                  testWindow->addTextfield(Position(130, 30), 10, FontSize::Large, FontColor::Red, BUTTON_GREY, true);
                 testTextfield_testWindow->setText(
                   "This is a very long test text in order to destroy the text field completely once and for all");
             }

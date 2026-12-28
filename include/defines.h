@@ -298,8 +298,8 @@ struct bobMAP
     // Name and author are always UTF-8; map files store them in CP437.
     const std::string& getName() const { return name; }
     const std::string& getAuthor() const { return author; }
-    void setName(const std::string& newName);
-    void setAuthor(const std::string& newAuthor);
+    void setName(const std::string& newName) { name = newName; }
+    void setAuthor(const std::string& newAuthor) { author = newAuthor; }
 
 private:
     std::string name;
