@@ -543,17 +543,15 @@ void CMap::stopScrolling()
     startScrollPos = std::nullopt;
 }
 
-void CMap::onMouseMotion(const SDL_MouseMotionEvent& motion)
+void CMap::stopActionsOfReleasedButtons(const Uint32 heldButtons)
 {
-    // The right button was released outside of the window or while another one had the focus
-    if(!(motion.state & SDL_BUTTON_RMASK))
+    if(!(heldButtons & SDL_BUTTON_RMASK))
         stopScrolling();
-    // Same for the left button, otherwise we would keep modifying the vertices
-    if(!(motion.state & SDL_BUTTON_LMASK))
+    if(!(heldButtons & SDL_BUTTON_LMASK))
         stopModifying();
 }
 
-void CMap::setMouseData(const SDL_MouseMotionEvent& motion)
+void CMap::onMouseMotion(const SDL_MouseMotionEvent& motion)
 {
     // following code important for blitting the right field of the map
     // Are we scrolling? (right mouse button held)
@@ -692,7 +690,7 @@ void CMap::onLeftMouseDown(const Point32& pos)
     }
 }
 
-void CMap::setMouseData(const SDL_MouseButtonEvent& button)
+void CMap::onMouseButton(const SDL_MouseButtonEvent& button)
 {
     if(button.state == SDL_PRESSED)
     {
@@ -788,7 +786,7 @@ void CMap::changeLandscape(MapType type)
     callback::PleaseWait(WINDOW_QUIT_MESSAGE);
 }
 
-void CMap::setKeyboardData(const SDL_KeyboardEvent& key)
+void CMap::onKey(const SDL_KeyboardEvent& key)
 {
     if(key.type == SDL_KEYDOWN)
     {

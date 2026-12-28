@@ -82,6 +82,8 @@ private:
     bool isMapCursorFrozen() const;
     /// The position of button events may differ slightly from the frozen cursor
     void useFrozenCursorPos(SDL_MouseButtonEvent& button) const;
+    /// Return the topmost window if it is marked and one of its text fields is active, or nullptr
+    CWindow* getWindowWithActiveTextfield() const;
 
 public:
     // Apply current GameResolution and fullscreen settings to the window/display.

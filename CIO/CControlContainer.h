@@ -76,10 +76,10 @@ public:
         return {static_cast<unsigned>(border.left + border.right), static_cast<unsigned>(border.top + border.bottom)};
     }
     void setBackgroundPicture(int pic_background);
-    virtual void setMouseData(SDL_MouseMotionEvent motion);
-    virtual void setMouseData(SDL_MouseButtonEvent button);
-    void setKeyboardData(const SDL_KeyboardEvent& key);
-    virtual void setMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos);
+    virtual void onMouseMotion(const SDL_MouseMotionEvent& motion);
+    virtual void onMouseButton(const SDL_MouseButtonEvent& button);
+    void onKey(const SDL_KeyboardEvent& key);
+    virtual void onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos);
     void setWaste() { waste = true; }
     bool isWaste() const { return waste; }
     // Methods

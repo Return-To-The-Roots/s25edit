@@ -125,7 +125,7 @@ void CTextfield::setText(const std::string& text)
     }
 }
 
-void CTextfield::setMouseData(SDL_MouseButtonEvent button)
+void CTextfield::onMouseButton(const SDL_MouseButtonEvent& button)
 {
     // left button is pressed
     if(button.button == SDL_BUTTON_LEFT)
@@ -138,7 +138,7 @@ void CTextfield::setMouseData(SDL_MouseButtonEvent button)
     }
 }
 
-void CTextfield::setKeyboardData(const SDL_KeyboardEvent& key)
+void CTextfield::onKey(const SDL_KeyboardEvent& key)
 {
     unsigned char chiffre = '\0';
     int col_ctr = 0, row_ctr = 1;

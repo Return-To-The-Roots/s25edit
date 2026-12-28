@@ -46,8 +46,8 @@ public:
     void setActive() { active = true; }
     void setInactive() { active = false; }
     bool isActive() const { return active; }
-    void setMouseData(SDL_MouseButtonEvent button);
-    void setKeyboardData(const SDL_KeyboardEvent& key);
+    void onMouseButton(const SDL_MouseButtonEvent& button);
+    void onKey(const SDL_KeyboardEvent& key);
     void draw(Position parentOrigin);
     void setColor(int color);
     void setTextColor(FontColor color);

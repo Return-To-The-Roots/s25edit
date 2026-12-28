@@ -79,9 +79,9 @@ public:
     int getPriority() const { return priority; }
     void setPriority(int priority) { this->priority = priority; }
     void setTitle(const char* title);
-    void setMouseData(SDL_MouseMotionEvent motion) final;
-    void setMouseData(SDL_MouseButtonEvent button) final;
-    void setMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos) final;
+    void onMouseMotion(const SDL_MouseMotionEvent& motion) final;
+    void onMouseButton(const SDL_MouseButtonEvent& button) final;
+    void onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos) final;
     void setActive()
     {
         active = true;

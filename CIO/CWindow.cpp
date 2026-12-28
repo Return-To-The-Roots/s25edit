@@ -59,7 +59,7 @@ bool CWindow::hasActiveInputElement()
     return helpers::containsIf(getTextFields(), [](const auto& text) { return text->isActive(); });
 }
 
-void CWindow::setMouseData(SDL_MouseMotionEvent motion)
+void CWindow::onMouseMotion(const SDL_MouseMotionEvent& motion)
 {
     // cursor is on the title frame (+/-2 and +/-4 are only for a good optic)
     const Position titleFrameLT = pos_ + Position(global::bmpArray[WINDOW_LEFT_UPPER_CORNER].w + 2, 4);
@@ -140,19 +140,20 @@ void CWindow::setMouseData(SDL_MouseMotionEvent motion)
         // IMPORTANT: we use the left upper corner of the window as (x,y)=(0,0), so we have to manipulate
         //           the motion-structure before give it to buttons, pictures....: x_absolute - x_window, y_absolute -
         //           y_window
-        motion.x -= pos_.x;
-        motion.y -= pos_.y;
-        CControlContainer::setMouseData(motion);
+        SDL_MouseMotionEvent relativeMotion = motion;
+        relativeMotion.x -= pos_.x;
+        relativeMotion.y -= pos_.y;
+        CControlContainer::onMouseMotion(relativeMotion);
     }
 }
 
-void CWindow::setMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
+void CWindow::onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
 {
     if(!minimized)
-        CControlContainer::setMouseWheel(wheel, mousePos);
+        CControlContainer::onMouseWheel(wheel, mousePos);
 }
 
-void CWindow::setMouseData(SDL_MouseButtonEvent button)
+void CWindow::onMouseButton(const SDL_MouseButtonEvent& button)
 {
     // at first check if the right mouse button was pressed, cause in this case we will close the window
     if(button.button == SDL_BUTTON_RIGHT && button.state == SDL_PRESSED)
@@ -237,9 +238,10 @@ void CWindow::setMouseData(SDL_MouseButtonEvent button)
         // IMPORTANT: we use the left upper corner of the window as (x,y)=(0,0), so we have to manipulate
         //           the motion-structure before give it to buttons, pictures....: x_absolute - x_window, y_absolute -
         //           y_window
-        button.x -= pos_.x;
-        button.y -= pos_.y;
-        CControlContainer::setMouseData(button);
+        SDL_MouseButtonEvent relativeButton = button;
+        relativeButton.x -= pos_.x;
+        relativeButton.y -= pos_.y;
+        CControlContainer::onMouseButton(relativeButton);
     }
 
     // A picture is only selected when the mouse button is released over it. Activating the tool of the window when the

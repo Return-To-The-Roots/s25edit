@@ -143,12 +143,12 @@ public:
     /// positions.
     bool isCursorFrozen() const { return isScrolling() && !dragScrolling_; }
     void stopScrolling();
-    /// Called for every mouse motion, even over windows
-    void onMouseMotion(const SDL_MouseMotionEvent& motion);
+    /// Stop scrolling or modifying the map if the mouse button for it is no longer held
+    void stopActionsOfReleasedButtons(Uint32 heldButtons);
     void stopModifying() { modify = false; }
-    void setMouseData(const SDL_MouseMotionEvent& motion);
-    void setMouseData(const SDL_MouseButtonEvent& button);
-    void setKeyboardData(const SDL_KeyboardEvent& key);
+    void onMouseMotion(const SDL_MouseMotionEvent& motion);
+    void onMouseButton(const SDL_MouseButtonEvent& button);
+    void onKey(const SDL_KeyboardEvent& key);
     void setActive() { active = true; }
     void setInactive() { active = false; }
     bool isActive() const { return active; }

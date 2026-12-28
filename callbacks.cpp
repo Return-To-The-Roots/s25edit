@@ -568,15 +568,12 @@ void callback::EditorLoadMenu(int Param)
             if(!WNDLoad || !CB_Filename || !BtnLoad || !BtnAbort)
                 break;
 
-            int borderL = global::bmpArray[WINDOW_LEFT_FRAME].w;
-            int borderR = global::bmpArray[WINDOW_RIGHT_FRAME].w;
-            int borderT = global::bmpArray[WINDOW_UPPER_FRAME].h;
-            int borderB = global::bmpArray[WINDOW_LOWER_FRAME].h;
+            const BorderSizes border = WNDLoad->getBorderSizes();
 
             int window_w = static_cast<int>(WNDLoad->getSize().x);
             int window_h = static_cast<int>(WNDLoad->getSize().y);
-            int client_w = window_w - borderL - borderR;
-            int client_h = window_h - borderT - borderB;
+            int client_w = window_w - border.left - border.right;
+            int client_h = window_h - border.top - border.bottom;
 
             // minimum size
             if(client_w < 200)
@@ -589,8 +586,8 @@ void callback::EditorLoadMenu(int Param)
             const int margin = 10;
             const int gap = 5;
 
-            int sb_x = borderL + margin;
-            int sb_y = borderT + gap;
+            int sb_x = border.left + margin;
+            int sb_y = border.top + gap;
             int sb_w = client_w - margin - gap - btn_w - margin; // left margin + gap to buttons + button + right margin
             int sb_h = client_h - gap - gap;                     // top gap + bottom gap
             if(sb_w < 50)
@@ -601,7 +598,7 @@ void callback::EditorLoadMenu(int Param)
             CB_Filename->setPos(Position(sb_x, sb_y));
             CB_Filename->setSize(Extent(sb_w, sb_h));
 
-            // buttons: same Y as original (140/165 + borderT),
+            // buttons: same Y as original (140/165 + top border),
             // X just right of the selectbox with a gap
             int btn_x = sb_x + sb_w + gap;
 

@@ -40,8 +40,8 @@ public:
     void setY(int y) { pos_.y = y; };
     void setButtonPicture(int picture);
     void setButtonText(const char* text);
-    void setMouseData(const SDL_MouseMotionEvent& motion);
-    void setMouseData(const SDL_MouseButtonEvent& button);
+    void onMouseMotion(const SDL_MouseMotionEvent& motion);
+    void onMouseButton(const SDL_MouseButtonEvent& button);
     void draw(Position parentOrigin) const;
     void setColor(int color);
     void setTextColor(FontColor color) { button_text_color = color; };

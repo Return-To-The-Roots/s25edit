@@ -34,7 +34,7 @@ CPicture::CPicture(void callback(int), int clickedParam, Position pos, int pictu
     motionLeaveParam = -1;
 }
 
-void CPicture::setMouseData(const SDL_MouseMotionEvent& motion)
+void CPicture::onMouseMotion(const SDL_MouseMotionEvent& motion)
 {
     // cursor is on the picture
     if(isPointInRect(motion.x, motion.y, mouseArea_))
@@ -54,7 +54,7 @@ void CPicture::setMouseData(const SDL_MouseMotionEvent& motion)
     }
 }
 
-bool CPicture::setMouseData(const SDL_MouseButtonEvent& button)
+bool CPicture::onMouseButton(const SDL_MouseButtonEvent& button)
 {
     // left button is pressed
     if(button.button == SDL_BUTTON_LEFT)

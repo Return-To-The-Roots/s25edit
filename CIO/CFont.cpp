@@ -52,7 +52,7 @@ void CFont::setText(std::string text)
     size_ = Extent(getTextWidth(string_, fontsize_), getLineHeight(fontsize_));
 }
 
-void CFont::setMouseData(SDL_MouseButtonEvent button, const Rect& clickArea)
+void CFont::onMouseButton(const SDL_MouseButtonEvent& button, const Rect& clickArea)
 {
     if(!callback)
         return;

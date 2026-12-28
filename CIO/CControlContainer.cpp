@@ -25,54 +25,54 @@ void CControlContainer::setBackgroundPicture(int pic_background)
     this->pic_background = pic_background;
 }
 
-void CControlContainer::setMouseData(const SDL_MouseMotionEvent motion)
+void CControlContainer::onMouseMotion(const SDL_MouseMotionEvent& motion)
 {
     for(const auto& picture : pictures)
     {
-        picture->setMouseData(motion);
+        picture->onMouseMotion(motion);
     }
     for(const auto& button : buttons)
     {
-        button->setMouseData(motion);
+        button->onMouseMotion(motion);
     }
     for(const auto& selectbox : selectboxes)
     {
-        selectbox->setMouseData(motion);
+        selectbox->onMouseMotion(motion);
     }
 }
 
-void CControlContainer::setMouseData(const SDL_MouseButtonEvent button)
+void CControlContainer::onMouseButton(const SDL_MouseButtonEvent& button)
 {
     for(const auto& picture : pictures)
     {
-        if(picture->setMouseData(button))
+        if(picture->onMouseButton(button))
             selectedPicture_ = picture.get();
     }
     for(const auto& i : buttons)
     {
-        i->setMouseData(button);
+        i->onMouseButton(button);
     }
     for(const auto& textfield : textfields)
     {
-        textfield->setMouseData(button);
+        textfield->onMouseButton(button);
     }
     for(const auto& selectbox : selectboxes)
     {
-        selectbox->setMouseData(button);
+        selectbox->onMouseButton(button);
     }
 }
 
-void CControlContainer::setMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
+void CControlContainer::onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
 {
     for(const auto& selectbox : selectboxes)
-        selectbox->setMouseWheel(wheel, mousePos);
+        selectbox->onMouseWheel(wheel, mousePos);
 }
 
-void CControlContainer::setKeyboardData(const SDL_KeyboardEvent& key)
+void CControlContainer::onKey(const SDL_KeyboardEvent& key)
 {
     for(const auto& textfield : textfields)
     {
-        textfield->setKeyboardData(key);
+        textfield->onKey(key);
     }
 }
 
