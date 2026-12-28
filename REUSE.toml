@@ -1,0 +1,10 @@
+version = 1
+SPDX-PackageName = "s25edit"
+SPDX-PackageSupplier = "Settlers Freaks <sf-team at siedler25.org>"
+SPDX-PackageDownloadLocation = "https://github.com/Return-To-The-Roots/s25edit"
+
+[[annotations]]
+path = "data/RTTR/editor/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Settlers Freaks <sf-team at siedler25.org>"
+SPDX-License-Identifier = "GPL-3.0-or-later"

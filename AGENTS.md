@@ -1,3 +1,9 @@
+<!--
+Copyright (C) 2026 Settlers Freaks <sf-team at siedler25.org>
+
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
 # Guidance for AI agents ( & humans) working on this codebase
 
 - **References over pointers for non-null params.** Use `T&` when a value must not be null; pointers only when null is valid. Applies to all newly added code.
