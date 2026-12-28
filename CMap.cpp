@@ -190,6 +190,7 @@ void CMap::constructMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem:
     calculateVertices();
     setupVerticesActivity();
     lastMode = EDITOR_MODE_HEIGHT_RAISE;
+    heldModeKey_ = SDLK_UNKNOWN;
     modeContent = 0x00;
     modeContent2 = 0x00;
     modify = false;
@@ -611,6 +612,8 @@ void CMap::onLeftMouseDown(const Point32& pos)
     {
         // the player-mode picture was clicked
         ChangeSection_ = 0;
+        // Releasing a held B or H must not restore the previous cursor size
+        lastChangeSection = 0;
         setupVerticesActivity();
         callback::EditorPlayerMenu(INITIALIZING_CALL);
     } else if(pos.x >= (displaySize.x / 2 + 96) && pos.x <= (displaySize.x / 2 + 133) && pos.y >= (displaySize.y - 35)
@@ -786,6 +789,24 @@ void CMap::changeLandscape(MapType type)
     callback::PleaseWait(WINDOW_QUIT_MESSAGE);
 }
 
+namespace {
+int getModeWithoutShift(int mode)
+{
+    switch(mode)
+    {
+        case EDITOR_MODE_HEIGHT_REDUCE: return EDITOR_MODE_HEIGHT_RAISE;
+        case EDITOR_MODE_RESOURCE_REDUCE: return EDITOR_MODE_RESOURCE_RAISE;
+        case EDITOR_MODE_FLAG_DELETE: return EDITOR_MODE_FLAG;
+        default: return mode;
+    }
+}
+
+int getModeWithoutAlt(int mode)
+{
+    return mode == EDITOR_MODE_HEIGHT_PLANE ? EDITOR_MODE_HEIGHT_RAISE : mode;
+}
+} // namespace
+
 void CMap::onKey(const SDL_KeyboardEvent& key)
 {
     if(key.type == SDL_KEYDOWN)
@@ -845,30 +866,26 @@ void CMap::onKey(const SDL_KeyboardEvent& key)
                 }
                 break;
             case SDLK_LCTRL:
-                if(!key.repeat)
+                if(heldModeKey_ == SDLK_UNKNOWN)
                 {
+                    heldModeKey_ = SDLK_LCTRL;
                     lastMode = mode;
                     mode = EDITOR_MODE_CUT;
                 }
                 break;
             case SDLK_b:
-                if(mode != EDITOR_MODE_HEIGHT_MAKE_BIG_HOUSE && mode != EDITOR_MODE_TEXTURE_MAKE_HARBOUR)
-                {
-                    lastMode = mode;
-                    lastChangeSection = ChangeSection_;
-                    ChangeSection_ = 0;
-                    setupVerticesActivity();
-                    mode = EDITOR_MODE_HEIGHT_MAKE_BIG_HOUSE;
-                }
-                break;
             case SDLK_h:
-                if(mode != EDITOR_MODE_HEIGHT_MAKE_BIG_HOUSE && mode != EDITOR_MODE_TEXTURE_MAKE_HARBOUR)
+                if(heldModeKey_ == SDLK_UNKNOWN)
                 {
+                    heldModeKey_ = key.keysym.sym;
                     lastMode = mode;
                     lastChangeSection = ChangeSection_;
                     ChangeSection_ = 0;
                     setupVerticesActivity();
-                    mode = EDITOR_MODE_TEXTURE_MAKE_HARBOUR;
+                    if(key.keysym.sym == SDLK_b)
+                        mode = EDITOR_MODE_HEIGHT_MAKE_BIG_HOUSE;
+                    else
+                        mode = EDITOR_MODE_TEXTURE_MAKE_HARBOUR;
                 }
                 break;
             case SDLK_r:
@@ -1001,27 +1018,34 @@ void CMap::onKey(const SDL_KeyboardEvent& key)
     {
         switch(key.keysym.sym)
         {
-            case SDLK_LSHIFT: // user probably released EDITOR_MODE_HEIGHT_REDUCE
-                if(mode == EDITOR_MODE_HEIGHT_REDUCE)
-                    mode = EDITOR_MODE_HEIGHT_RAISE;
-                else if(mode == EDITOR_MODE_RESOURCE_REDUCE)
-                    mode = EDITOR_MODE_RESOURCE_RAISE;
-                else if(mode == EDITOR_MODE_FLAG_DELETE)
-                    mode = EDITOR_MODE_FLAG;
+            // Ctrl, B or H may still be held, so also correct the mode to return to
+            case SDLK_LSHIFT:
+                mode = getModeWithoutShift(mode);
+                lastMode = getModeWithoutShift(lastMode);
                 break;
-            case SDLK_LALT: // user probably released EDITOR_MODE_HEIGHT_PLANE
-                if(mode == EDITOR_MODE_HEIGHT_PLANE)
-                    mode = EDITOR_MODE_HEIGHT_RAISE;
+            case SDLK_LALT:
+                mode = getModeWithoutAlt(mode);
+                lastMode = getModeWithoutAlt(lastMode);
                 break;
-            case SDLK_LCTRL: // user probably released EDITOR_MODE_CUT
-                if(mode == EDITOR_MODE_CUT)
-                    mode = lastMode;
+            case SDLK_LCTRL:
+                if(heldModeKey_ == SDLK_LCTRL)
+                {
+                    heldModeKey_ = SDLK_UNKNOWN;
+                    if(mode == EDITOR_MODE_CUT)
+                        mode = lastMode;
+                }
                 break;
-            case SDLK_b: // user probably released EDITOR_MODE_HEIGHT_MAKE_BIG_HOUSE
-            case SDLK_h: // user probably released EDITOR_MODE_TEXTURE_MAKE_HARBOUR
-                mode = lastMode;
-                ChangeSection_ = lastChangeSection;
-                setupVerticesActivity();
+            case SDLK_b:
+            case SDLK_h:
+                if(heldModeKey_ == key.keysym.sym)
+                {
+                    heldModeKey_ = SDLK_UNKNOWN;
+                    // Keep a tool that was picked while the key was held
+                    if(mode == EDITOR_MODE_HEIGHT_MAKE_BIG_HOUSE || mode == EDITOR_MODE_TEXTURE_MAKE_HARBOUR)
+                        mode = lastMode;
+                    ChangeSection_ = lastChangeSection;
+                    setupVerticesActivity();
+                }
                 break;
             default: break;
         }

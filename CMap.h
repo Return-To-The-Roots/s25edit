@@ -70,8 +70,10 @@ private:
     int BitsPerPixel;
     // editor mode variables
     int mode;
-    // necessary for release the EDITOR_MODE_CUT (set back to last used mode)
+    /// Mode to return to when the held key is released
     int lastMode;
+    /// Held key that temporarily switched the mode, or SDLK_UNKNOWN
+    SDL_Keycode heldModeKey_ = SDLK_UNKNOWN;
     // these variables are used by the callback functions to define what new data should go into the vertex
     int modeContent;
     int modeContent2;
