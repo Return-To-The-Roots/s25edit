@@ -51,5 +51,5 @@ public:
     void draw(Position parentOrigin);
     void setColor(int color);
     void setTextColor(FontColor color);
-    std::string getText() const { return text_; }
+    const std::string& getText() const { return text_; }
 };

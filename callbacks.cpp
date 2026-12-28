@@ -23,7 +23,6 @@
 #include "helpers/format.hpp"
 #include "s25util/fileFuncs.h"
 #include "s25util/strAlgos.h"
-#include "s25util/utf8.h"
 #include <glad/glad.h>
 #include <boost/filesystem.hpp>
 #include <algorithm>
@@ -371,7 +370,7 @@ void callback::EditorHelpMenu(int Param)
 
             SelectBoxHelp = WNDHelp->addSelectBox(Position(0, 0), Extent(WNDHelp->getSize() - WNDHelp->getBorderSize()),
                                                   FontSize::Medium, FontColor::Yellow, BUTTON_GREEN1);
-            SelectBoxHelp->addOption("User map path: " + s25util::ansiToUTF8(global::userMapsPath.string()));
+            SelectBoxHelp->addOption("User map path: " + global::userMapsPath.string());
             SelectBoxHelp->addOption("");
             SelectBoxHelp->addOption("Help-Menu........................................................................"
                                      "..............................F1");
@@ -543,8 +542,7 @@ void callback::EditorLoadMenu(int Param)
                         continue;
 
                     const std::string filename = itFile.path().filename().string();
-                    // File names on Linux are not necessarily UTF-8
-                    CB_Filename->addOption(s25util::ansiToUTF8(filename), [filename](int) { curFilename = filename; });
+                    CB_Filename->addOption(filename, [filename](int) { curFilename = filename; });
                 }
             }
             BtnLoad =
@@ -670,8 +668,7 @@ void callback::EditorSaveMenu(int Param)
     static CTextfield* TXTF_Mapname = nullptr;
     static CTextfield* TXTF_Author = nullptr;
     static CMap* MapObj = nullptr;
-    // Keep loaded filename and displayed text so saving unchanged overwrites the original file even if
-    // truncated or converted from non-UTF-8 by the textfield
+    // Saving with an unchanged name must overwrite the loaded file, even if the text field truncated the name
     static bfs::path initialFilename;
     static std::string initialFilenameText;
 
@@ -696,7 +693,7 @@ void callback::EditorSaveMenu(int Param)
                 TXTF_Filename = WNDSave->addTextfield(Position(10, 13), 21, 1);
                 const bfs::path filePath = MapObj->getFilepath().empty() ? "MyMap" : MapObj->getFilepath();
                 initialFilename = filePath.filename();
-                TXTF_Filename->setText(s25util::ansiToUTF8(initialFilename.string()));
+                TXTF_Filename->setText(initialFilename.string());
                 initialFilenameText = TXTF_Filename->getText();
                 WNDSave->addText("Mapname", Position(100, 38), FontSize::Small);
                 TXTF_Mapname = WNDSave->addTextfield(Position(10, 50), 21, 1);
@@ -723,7 +720,7 @@ void callback::EditorSaveMenu(int Param)
 
         case SAVEMAP:
         {
-            const std::string filenameText = TXTF_Filename->getText();
+            const std::string& filenameText = TXTF_Filename->getText();
             const bool unchangedFilename = filenameText == initialFilenameText;
             // Validate new filenames for cross-platform compatibility; keep unchanged loaded names as-is
             if(!unchangedFilename && !isValidFileName(filenameText))

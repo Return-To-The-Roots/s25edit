@@ -295,7 +295,7 @@ struct bobMAP
     /// Returns the position closest to `ref` that shows the same point of the repeated map as `pos`.
     Point32 nearestCopy(Point32 pos, Point32 ref) const;
 
-    // Name and author are always UTF-8. Only the map file contains them as CP437.
+    // Name and author are always UTF-8; map files store them in CP437.
     const std::string& getName() const { return name; }
     const std::string& getAuthor() const { return author; }
     void setName(const std::string& newName);
