@@ -18,6 +18,12 @@
 #include <iostream>
 #include <string>
 
+/// Sets the terrain of a texture value to that of another one keeping the original flags
+static constexpr void updateTerrain(uint8_t& texture, uint8_t sourceTexture)
+{
+    texture = (texture & ~0x3F) | (sourceTexture & 0x3F);
+}
+
 void bobMAP::setName(const std::string& newName)
 {
     name = newName;
@@ -357,12 +363,6 @@ void CMap::rotateMap()
     displayRect.top = 0;
 }
 
-/// Sets the terrain of a texture value to that of another one. The flags stay, because they belong to the node.
-static void copyTerrain(Uint8& texture, Uint8 sourceTexture)
-{
-    texture = (texture & ~0x3F) | (sourceTexture & 0x3F);
-}
-
 void CMap::MirrorMapOnXAxis()
 {
     // Assign (objects etc. of) nodes[y] to nodes[height - y].
@@ -380,8 +380,8 @@ void CMap::MirrorMapOnXAxis()
             calculateVerticesAround(topAround, Position(x, top));
             const MapNode& upperLeft = map->getVertex(topAround[1]);
             const MapNode& upperRight = map->getVertex(topAround[2]);
-            copyTerrain(node.rsuTexture, upperLeft.usdTexture);
-            copyTerrain(node.usdTexture, upperRight.rsuTexture);
+            updateTerrain(node.rsuTexture, upperLeft.usdTexture);
+            updateTerrain(node.usdTexture, upperRight.rsuTexture);
         }
     }
 
@@ -413,7 +413,7 @@ void CMap::MirrorMapOnYAxis()
             const Uint8 usdTexture = map->getVertex(positiveModulo(left - 1, map->width), y).usdTexture;
             MapNode& node = map->getVertex(right, y);
             node = map->getVertex(left, y);
-            copyTerrain(node.usdTexture, usdTexture);
+            updateTerrain(node.usdTexture, usdTexture);
         }
     }
 
@@ -1789,39 +1789,21 @@ void CMap::modifyShading(Position pos)
 
 void CMap::modifyTexture(Position pos, bool rsu, bool usd)
 {
-    if(modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED || modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED_HARBOUR)
+    uint8_t newContent = modeContent;
+    if(newContent == TRIANGLE_TEXTURE_MEADOW_MIXED)
     {
-        int newContent = rand() % 3;
-        if(newContent == 0)
-        {
-            if(modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED)
-                newContent = TRIANGLE_TEXTURE_MEADOW1;
-            else
-                newContent = TRIANGLE_TEXTURE_MEADOW1_HARBOUR;
-        } else if(newContent == 1)
-        {
-            if(modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED)
-                newContent = TRIANGLE_TEXTURE_MEADOW2;
-            else
-                newContent = TRIANGLE_TEXTURE_MEADOW2_HARBOUR;
-        } else
-        {
-            if(modeContent == TRIANGLE_TEXTURE_MEADOW_MIXED)
-                newContent = TRIANGLE_TEXTURE_MEADOW3;
-            else
-                newContent = TRIANGLE_TEXTURE_MEADOW3_HARBOUR;
-        }
-        if(rsu)
-            map->getVertex(pos.x, pos.y).rsuTexture = newContent;
-        if(usd)
-            map->getVertex(pos.x, pos.y).usdTexture = newContent;
-    } else
-    {
-        if(rsu)
-            map->getVertex(pos.x, pos.y).rsuTexture = modeContent;
-        if(usd)
-            map->getVertex(pos.x, pos.y).usdTexture = modeContent;
+        uint8_t newTerrain = rand() % 3;
+        if(newTerrain == 0)
+            newContent = TRIANGLE_TEXTURE_MEADOW1;
+        else if(newTerrain == 1)
+            newContent = TRIANGLE_TEXTURE_MEADOW2;
+        else
+            newContent = TRIANGLE_TEXTURE_MEADOW3;
     }
+    if(rsu)
+        map->getVertex(pos.x, pos.y).rsuTexture = newContent;
+    if(usd)
+        map->getVertex(pos.x, pos.y).usdTexture = newContent;
 
     // at least setup the possible building and the resources at the vertex and 1 section/2 sections around
     std::array<Point32, 19> tempVertices;

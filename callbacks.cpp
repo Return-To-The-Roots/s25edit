@@ -26,10 +26,34 @@
 #include <boost/filesystem.hpp>
 #include <algorithm>
 #include <cctype>
+#include <map>
 #include <numeric>
 #include <set>
 
 namespace bfs = boost::filesystem;
+
+/// Base for the parameters of clicks on the picture of a tool: The id of the tool (its number in its menu or its
+/// object type in the map format) plus this base is sent to the menu callback. This keeps the parameters of the
+/// pictures apart from the fixed window parameters
+constexpr int PIC_TOOL_BASE = 0x100;
+
+// Convert a real ID to a ID/param of a tool icon
+static constexpr int pictureId(unsigned realIdx)
+{
+    return PIC_TOOL_BASE + realIdx;
+}
+// Convert a real ID to a ID/param of a tool icon
+static constexpr int pictureId(LandscapeObject object)
+{
+    return pictureId(static_cast<int>(object));
+}
+
+/// Convert a picture ID back to its real ID,
+/// purposely yielding a large value for values outside the range
+static constexpr unsigned pictureIdToId(int picId)
+{
+    return static_cast<unsigned>(picId >= PIC_TOOL_BASE ? picId - PIC_TOOL_BASE : -1);
+}
 
 void callback::PleaseWait(int Param)
 {
@@ -777,32 +801,13 @@ void callback::EditorTextureMenu(int Param)
     static CWindow* WNDTexture = nullptr;
     static CMap* MapObj = nullptr;
     static bobMAP* map = nullptr;
-    static int textureIndex = 0;
     static int lastContent = 0x00;
     static Position Pos{0, 0};
 
-    enum
+    enum CurWndParam
     {
         WINDOWQUIT,
-        PICSNOW,
-        PICSTEPPE,
-        PICSWAMP,
-        PICFLOWER,
-        PICMINING1,
-        PICMINING2,
-        PICMINING3,
-        PICMINING4,
-        PICSTEPPE_MEADOW1,
-        PICMEADOW1,
-        PICMEADOW2,
-        PICMEADOW3,
-        PICSTEPPE_MEADOW2,
-        PICMINING_MEADOW,
-        PICWATER,
-        PICLAVA,
-        PICMEADOW_MIXED
     };
-
     if(Param != INITIALIZING_CALL && Param != MAP_QUIT)
     {
         assert(MapObj);
@@ -812,6 +817,7 @@ void callback::EditorTextureMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
+        {
             if(WNDTexture) // already open, so only return to its selected tool
                 return EditorTextureMenu(WINDOW_CLICKED_CALL);
             WNDTexture = global::s2->RegisterWindow(
@@ -819,54 +825,45 @@ void callback::EditorTextureMenu(int Param)
                                         WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             MapObj = global::s2->getMapObj();
             map = MapObj->getMap();
+            int iconIndex;
+            // Ids of the textures in the map format, do not follow the order of the icons in the menu.
+            // Add icons in menu order and define the corresponding texture as param.
+            // This allows to unify UI for all map types
+            const auto addIcon = [&iconIndex](TriangleTerrainType texture, Position pos) {
+                WNDTexture->addPicture(EditorTextureMenu, pictureId(texture), pos, iconIndex++);
+            };
             switch(map->type)
             {
-                case MAP_GREENLAND: textureIndex = PICTURE_GREENLAND_TEXTURE_SNOW; break;
-                case MAP_WASTELAND: textureIndex = PICTURE_WASTELAND_TEXTURE_SNOW; break;
-                case MAP_WINTERLAND: textureIndex = PICTURE_WINTERLAND_TEXTURE_SNOW; break;
-                default: textureIndex = PICTURE_GREENLAND_TEXTURE_SNOW; break;
+                case MAP_GREENLAND: iconIndex = PICTURE_GREENLAND_TEXTURE_SNOW; break;
+                case MAP_WASTELAND: iconIndex = PICTURE_WASTELAND_TEXTURE_SNOW; break;
+                case MAP_WINTERLAND: iconIndex = PICTURE_WINTERLAND_TEXTURE_SNOW; break;
+                default: iconIndex = PICTURE_GREENLAND_TEXTURE_SNOW; break;
             }
-            MapObj->setMode(EDITOR_MODE_TEXTURE);
-            MapObj->setModeContent(TRIANGLE_TEXTURE_SNOW);
-
-            WNDTexture->addPicture(EditorTextureMenu, PICSNOW, Position(2, 2), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICSTEPPE, Position(36, 2), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICSWAMP, Position(70, 2), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICFLOWER, Position(104, 2), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICMINING1, Position(138, 2), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICMINING2, Position(172, 2), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICMINING3, Position(2, 36), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICMINING4, Position(36, 36), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICSTEPPE_MEADOW1, Position(70, 36), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICMEADOW1, Position(104, 36), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICMEADOW2, Position(138, 36), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICMEADOW3, Position(172, 36), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICSTEPPE_MEADOW2, Position(2, 70), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICMINING_MEADOW, Position(36, 70), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICWATER, Position(70, 70), textureIndex++);
-            WNDTexture->addPicture(EditorTextureMenu, PICLAVA, Position(104, 70), textureIndex++);
+            addIcon(TRIANGLE_TEXTURE_SNOW, Position(2, 2));
+            addIcon(TRIANGLE_TEXTURE_STEPPE, Position(36, 2));
+            addIcon(TRIANGLE_TEXTURE_SWAMP, Position(70, 2));
+            addIcon(TRIANGLE_TEXTURE_FLOWER, Position(104, 2));
+            addIcon(TRIANGLE_TEXTURE_MINING1, Position(138, 2));
+            addIcon(TRIANGLE_TEXTURE_MINING2, Position(172, 2));
+            addIcon(TRIANGLE_TEXTURE_MINING3, Position(2, 36));
+            addIcon(TRIANGLE_TEXTURE_MINING4, Position(36, 36));
+            addIcon(TRIANGLE_TEXTURE_STEPPE_MEADOW1, Position(70, 36));
+            addIcon(TRIANGLE_TEXTURE_MEADOW1, Position(104, 36));
+            addIcon(TRIANGLE_TEXTURE_MEADOW2, Position(138, 36));
+            addIcon(TRIANGLE_TEXTURE_MEADOW3, Position(172, 36));
+            addIcon(TRIANGLE_TEXTURE_STEPPE_MEADOW2, Position(2, 70));
+            addIcon(TRIANGLE_TEXTURE_MINING_MEADOW, Position(36, 70));
+            addIcon(TRIANGLE_TEXTURE_WATER, Position(70, 70));
+            addIcon(TRIANGLE_TEXTURE_LAVA, Position(104, 70));
             if(map->type != MAP_WASTELAND)
-                WNDTexture->addPicture(EditorTextureMenu, PICMEADOW_MIXED, Position(138, 70), textureIndex);
-            WNDTexture->initToolPictures(PICSNOW);
+                addIcon(TRIANGLE_TEXTURE_MEADOW_MIXED, Position(138, 70));
+            // Select snow as the default tool
+            const auto defaultTool = pictureId(TRIANGLE_TEXTURE_SNOW);
+            EditorTextureMenu(defaultTool);
+            EditorTextureMenu(WINDOW_CLICKED_CALL);
+            WNDTexture->initToolPictures(defaultTool);
             break;
-
-        case PICSNOW: MapObj->setModeContent(TRIANGLE_TEXTURE_SNOW); break;
-        case PICSTEPPE: MapObj->setModeContent(TRIANGLE_TEXTURE_STEPPE); break;
-        case PICSWAMP: MapObj->setModeContent(TRIANGLE_TEXTURE_SWAMP); break;
-        case PICFLOWER: MapObj->setModeContent(TRIANGLE_TEXTURE_FLOWER); break;
-        case PICMINING1: MapObj->setModeContent(TRIANGLE_TEXTURE_MINING1); break;
-        case PICMINING2: MapObj->setModeContent(TRIANGLE_TEXTURE_MINING2); break;
-        case PICMINING3: MapObj->setModeContent(TRIANGLE_TEXTURE_MINING3); break;
-        case PICMINING4: MapObj->setModeContent(TRIANGLE_TEXTURE_MINING4); break;
-        case PICSTEPPE_MEADOW1: MapObj->setModeContent(TRIANGLE_TEXTURE_STEPPE_MEADOW1); break;
-        case PICMEADOW1: MapObj->setModeContent(TRIANGLE_TEXTURE_MEADOW1); break;
-        case PICMEADOW2: MapObj->setModeContent(TRIANGLE_TEXTURE_MEADOW2); break;
-        case PICMEADOW3: MapObj->setModeContent(TRIANGLE_TEXTURE_MEADOW3); break;
-        case PICSTEPPE_MEADOW2: MapObj->setModeContent(TRIANGLE_TEXTURE_STEPPE_MEADOW2); break;
-        case PICMINING_MEADOW: MapObj->setModeContent(TRIANGLE_TEXTURE_MINING_MEADOW); break;
-        case PICWATER: MapObj->setModeContent(TRIANGLE_TEXTURE_WATER); break;
-        case PICLAVA: MapObj->setModeContent(TRIANGLE_TEXTURE_LAVA); break;
-        case PICMEADOW_MIXED: MapObj->setModeContent(TRIANGLE_TEXTURE_MEADOW_MIXED); break;
+        }
 
         case WINDOW_CLICKED_CALL:
             if(MapObj)
@@ -888,7 +885,6 @@ void callback::EditorTextureMenu(int Param)
             lastContent = 0x00;
             MapObj = nullptr;
             map = nullptr;
-            textureIndex = 0;
             break;
 
         case MAP_QUIT:
@@ -902,10 +898,13 @@ void callback::EditorTextureMenu(int Param)
             lastContent = 0x00;
             MapObj = nullptr;
             map = nullptr;
-            textureIndex = 0;
             break;
 
-        default: break;
+        default:
+            // Click on the picture of a texture: select it
+            if(const auto id = pictureIdToId(Param); id < TRIANGLE_TEXTURE_COUNT)
+                MapObj->setModeContent(id);
+            break;
     }
     if(MapObj)
         lastContent = MapObj->getModeContent();
@@ -920,22 +919,33 @@ void callback::EditorTreeMenu(int Param)
     static int lastContent2 = 0x00;
     static Position Pos{230, 0};
 
-    enum
+    enum CurWndParam
     {
         WINDOWQUIT,
-        PICPINE,
-        PICBIRCH,
-        PICOAK,
-        PICPALM1,
-        PICPALM2,
-        PICPINEAPPLE,
-        PICCYPRESS,
-        PICCHERRY,
-        PICFIR,
-        PICSPIDER,
-        PICFLAPHAT,
-        PICWOOD_MIXED,
-        PICPALM_MIXED
+    };
+    /// Params for the trees
+    struct TreeTool
+    {
+        int content;  // object type written to the map
+        int content2; // object info written to the map
+    };
+    /// The trees of the menu, keyed by the icon ID
+    static const std::map<int, TreeTool> TREES = {
+      // clang-format off
+      {PICTURE_TREE_PINE, TreeTool{0x30, 0xC4}},
+      {PICTURE_TREE_BIRCH, TreeTool{0x70, 0xC4}},
+      {PICTURE_TREE_OAK, TreeTool{0xB0, 0xC4}},
+      {PICTURE_TREE_PALM1, TreeTool{0xF0, 0xC4}},
+      {PICTURE_TREE_PALM2, TreeTool{0x30, 0xC5}},
+      {PICTURE_TREE_PINEAPPLE, TreeTool{0x70, 0xC5}},
+      {PICTURE_TREE_CYPRESS, TreeTool{0xB0, 0xC5}},
+      {PICTURE_TREE_CHERRY, TreeTool{0xF0, 0xC5}},
+      {PICTURE_TREE_FIR, TreeTool{0x30, 0xC6}},
+      {PICTURE_TREE_SPIDER, TreeTool{0x30, 0xC4}},
+      {PICTURE_TREE_FLAPHAT, TreeTool{0x70, 0xC4}},
+      {PICTURE_TREE_WOOD_MIXED, TreeTool{0xFF, 0xC4}},
+      {PICTURE_TREE_PALM_MIXED, TreeTool{0xFF, 0xC5}},
+      // clang-format on
     };
 
     if(Param != INITIALIZING_CALL && Param != MAP_QUIT)
@@ -944,6 +954,7 @@ void callback::EditorTreeMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
+        {
             if(WNDTree) // already open, so only return to its selected tool
                 return EditorTreeMenu(WINDOW_CLICKED_CALL);
             WNDTree = global::s2->RegisterWindow(
@@ -951,121 +962,45 @@ void callback::EditorTreeMenu(int Param)
                                         WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             MapObj = global::s2->getMapObj();
             map = MapObj->getMap();
+
+            const auto addIcon = [](int picture, Position pos) {
+                WNDTree->addPicture(EditorTreeMenu, pictureId(picture), pos, picture);
+            };
             switch(map->type)
             {
                 case MAP_GREENLAND:
-                    WNDTree->addPicture(EditorTreeMenu, PICPINE, Position(2, 2), PICTURE_TREE_PINE);
-                    WNDTree->addPicture(EditorTreeMenu, PICBIRCH, Position(36, 2), PICTURE_TREE_BIRCH);
-                    WNDTree->addPicture(EditorTreeMenu, PICOAK, Position(70, 2), PICTURE_TREE_OAK);
-                    WNDTree->addPicture(EditorTreeMenu, PICPALM1, Position(104, 2), PICTURE_TREE_PALM1);
-                    WNDTree->addPicture(EditorTreeMenu, PICPALM2, Position(2, 36), PICTURE_TREE_PALM2);
-                    WNDTree->addPicture(EditorTreeMenu, PICPINEAPPLE, Position(36, 36), PICTURE_TREE_PINEAPPLE);
-                    WNDTree->addPicture(EditorTreeMenu, PICCYPRESS, Position(70, 36), PICTURE_TREE_CYPRESS);
-                    WNDTree->addPicture(EditorTreeMenu, PICCHERRY, Position(104, 36), PICTURE_TREE_CHERRY);
-                    WNDTree->addPicture(EditorTreeMenu, PICFIR, Position(2, 72), PICTURE_TREE_FIR);
-                    WNDTree->addPicture(EditorTreeMenu, PICWOOD_MIXED, Position(36, 70), PICTURE_TREE_WOOD_MIXED);
-                    WNDTree->addPicture(EditorTreeMenu, PICPALM_MIXED, Position(70, 70), PICTURE_TREE_PALM_MIXED);
+                    addIcon(PICTURE_TREE_PINE, Position(2, 2));
+                    addIcon(PICTURE_TREE_BIRCH, Position(36, 2));
+                    addIcon(PICTURE_TREE_OAK, Position(70, 2));
+                    addIcon(PICTURE_TREE_PALM1, Position(104, 2));
+                    addIcon(PICTURE_TREE_PALM2, Position(2, 36));
+                    addIcon(PICTURE_TREE_PINEAPPLE, Position(36, 36));
+                    addIcon(PICTURE_TREE_CYPRESS, Position(70, 36));
+                    addIcon(PICTURE_TREE_CHERRY, Position(104, 36));
+                    addIcon(PICTURE_TREE_FIR, Position(2, 72));
+                    addIcon(PICTURE_TREE_WOOD_MIXED, Position(36, 70));
+                    addIcon(PICTURE_TREE_PALM_MIXED, Position(70, 70));
                     break;
                 case MAP_WASTELAND:
-                    WNDTree->addPicture(EditorTreeMenu, PICFLAPHAT, Position(2, 2), PICTURE_TREE_FLAPHAT);
-                    WNDTree->addPicture(EditorTreeMenu, PICSPIDER, Position(36, 2), PICTURE_TREE_SPIDER);
-                    WNDTree->addPicture(EditorTreeMenu, PICPINEAPPLE, Position(70, 2), PICTURE_TREE_PINEAPPLE);
-                    WNDTree->addPicture(EditorTreeMenu, PICCHERRY, Position(104, 2), PICTURE_TREE_CHERRY);
+                    addIcon(PICTURE_TREE_FLAPHAT, Position(2, 2));
+                    addIcon(PICTURE_TREE_SPIDER, Position(36, 2));
+                    addIcon(PICTURE_TREE_PINEAPPLE, Position(70, 2));
+                    addIcon(PICTURE_TREE_CHERRY, Position(104, 2));
                     break;
                 case MAP_WINTERLAND:
-                    WNDTree->addPicture(EditorTreeMenu, PICPINE, Position(2, 2), PICTURE_TREE_PINE);
-                    WNDTree->addPicture(EditorTreeMenu, PICBIRCH, Position(36, 2), PICTURE_TREE_BIRCH);
-                    WNDTree->addPicture(EditorTreeMenu, PICCYPRESS, Position(70, 2), PICTURE_TREE_CYPRESS);
-                    WNDTree->addPicture(EditorTreeMenu, PICFIR, Position(104, 2), PICTURE_TREE_FIR);
-                    WNDTree->addPicture(EditorTreeMenu, PICWOOD_MIXED, Position(2, 36), PICTURE_TREE_WOOD_MIXED);
+                    addIcon(PICTURE_TREE_PINE, Position(2, 2));
+                    addIcon(PICTURE_TREE_BIRCH, Position(36, 2));
+                    addIcon(PICTURE_TREE_CYPRESS, Position(70, 2));
+                    addIcon(PICTURE_TREE_FIR, Position(104, 2));
+                    addIcon(PICTURE_TREE_WOOD_MIXED, Position(2, 36));
                     break;
             }
-            MapObj->setMode(EDITOR_MODE_TREE);
-            MapObj->setModeContent(0x30);
-            MapObj->setModeContent2(0xC4);
-            lastContent = 0x30;
-            lastContent2 = 0xC4;
-            WNDTree->initToolPictures(map->type == MAP_WASTELAND ? PICSPIDER : PICPINE);
+            const auto defaultTool = pictureId(map->type == MAP_WASTELAND ? PICTURE_TREE_FLAPHAT : PICTURE_TREE_PINE);
+            EditorTreeMenu(defaultTool);
+            EditorTreeMenu(WINDOW_CLICKED_CALL);
+            WNDTree->initToolPictures(defaultTool);
             break;
-
-        case PICPINE:
-            MapObj->setModeContent(0x30);
-            MapObj->setModeContent2(0xC4);
-            lastContent = 0x30;
-            lastContent2 = 0xC4;
-            break;
-        case PICBIRCH:
-            MapObj->setModeContent(0x70);
-            MapObj->setModeContent2(0xC4);
-            lastContent = 0x70;
-            lastContent2 = 0xC4;
-            break;
-        case PICOAK:
-            MapObj->setModeContent(0xB0);
-            MapObj->setModeContent2(0xC4);
-            lastContent = 0xB0;
-            lastContent2 = 0xC4;
-            break;
-        case PICPALM1:
-            MapObj->setModeContent(0xF0);
-            MapObj->setModeContent2(0xC4);
-            lastContent = 0xF0;
-            lastContent2 = 0xC4;
-            break;
-        case PICPALM2:
-            MapObj->setModeContent(0x30);
-            MapObj->setModeContent2(0xC5);
-            lastContent = 0x30;
-            lastContent2 = 0xC5;
-            break;
-        case PICPINEAPPLE:
-            MapObj->setModeContent(0x70);
-            MapObj->setModeContent2(0xC5);
-            lastContent = 0x70;
-            lastContent2 = 0xC5;
-            break;
-        case PICCYPRESS:
-            MapObj->setModeContent(0xB0);
-            MapObj->setModeContent2(0xC5);
-            lastContent = 0xB0;
-            lastContent2 = 0xC5;
-            break;
-        case PICCHERRY:
-            MapObj->setModeContent(0xF0);
-            MapObj->setModeContent2(0xC5);
-            lastContent = 0xF0;
-            lastContent2 = 0xC5;
-            break;
-        case PICFIR:
-            MapObj->setModeContent(0x30);
-            MapObj->setModeContent2(0xC6);
-            lastContent = 0x30;
-            lastContent2 = 0xC6;
-            break;
-        case PICFLAPHAT:
-            MapObj->setModeContent(0x70);
-            MapObj->setModeContent2(0xC4);
-            lastContent = 0x70;
-            lastContent2 = 0xC4;
-            break;
-        case PICSPIDER:
-            MapObj->setModeContent(0x30);
-            MapObj->setModeContent2(0xC4);
-            lastContent = 0x30;
-            lastContent2 = 0xC4;
-            break;
-        case PICWOOD_MIXED:
-            MapObj->setModeContent(0xFF);
-            MapObj->setModeContent2(0xC4);
-            lastContent = 0xFF;
-            lastContent2 = 0xC4;
-            break;
-        case PICPALM_MIXED:
-            MapObj->setModeContent(0xFF);
-            MapObj->setModeContent2(0xC5);
-            lastContent = 0xFF;
-            lastContent2 = 0xC5;
-            break;
+        }
 
         case WINDOW_CLICKED_CALL:
             if(MapObj)
@@ -1106,7 +1041,16 @@ void callback::EditorTreeMenu(int Param)
             map = nullptr;
             break;
 
-        default: break;
+        default:
+            // Click on the picture of a tree: select it
+            if(const auto it = TREES.find(pictureIdToId(Param)); it != TREES.end())
+            {
+                lastContent = it->second.content;
+                lastContent2 = it->second.content2;
+                MapObj->setModeContent(lastContent);
+                MapObj->setModeContent2(lastContent2);
+            }
+            break;
     }
 }
 
@@ -1117,13 +1061,18 @@ void callback::EditorResourceMenu(int Param)
     static int lastContent = 0x00;
     static Position Pos{0, 140};
 
-    enum
+    enum CurWndParam
     {
         WINDOWQUIT,
-        PICGOLD,
-        PICORE,
-        PICCOAL,
-        PICGRANITE
+    };
+    /// A resource of the resource menu as written to the map
+    using ResourceTool = int;
+    /// The resources keyed by icon id
+    static const std::map<int, ResourceTool> RESOURCES = {
+      {PICTURE_RESOURCE_GOLD, 0x51},
+      {PICTURE_RESOURCE_ORE, 0x49},
+      {PICTURE_RESOURCE_COAL, 0x41},
+      {PICTURE_RESOURCE_GRANITE, 0x59},
     };
 
     if(Param != INITIALIZING_CALL && Param != MAP_QUIT)
@@ -1132,6 +1081,7 @@ void callback::EditorResourceMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
+        {
             if(WNDResource) // already open, so only return to its selected tool
                 return EditorResourceMenu(WINDOW_CLICKED_CALL);
             WNDResource = global::s2->RegisterWindow(
@@ -1139,33 +1089,19 @@ void callback::EditorResourceMenu(int Param)
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
             MapObj = global::s2->getMapObj();
 
-            WNDResource->addPicture(EditorResourceMenu, PICGOLD, Position(2, 2), PICTURE_RESOURCE_GOLD);
-            WNDResource->addPicture(EditorResourceMenu, PICORE, Position(36, 2), PICTURE_RESOURCE_ORE);
-            WNDResource->addPicture(EditorResourceMenu, PICCOAL, Position(70, 2), PICTURE_RESOURCE_COAL);
-            WNDResource->addPicture(EditorResourceMenu, PICGRANITE, Position(104, 2), PICTURE_RESOURCE_GRANITE);
-
-            MapObj->setMode(EDITOR_MODE_RESOURCE_RAISE);
-            MapObj->setModeContent(0x51);
-            lastContent = 0x51;
-            WNDResource->initToolPictures(PICGOLD);
+            const auto addIcon = [](int icon, Position pos) {
+                WNDResource->addPicture(EditorResourceMenu, pictureId(icon), pos, icon);
+            };
+            addIcon(PICTURE_RESOURCE_GOLD, Position(2, 2));
+            addIcon(PICTURE_RESOURCE_ORE, Position(36, 2));
+            addIcon(PICTURE_RESOURCE_COAL, Position(70, 2));
+            addIcon(PICTURE_RESOURCE_GRANITE, Position(104, 2));
+            const auto defaultTool = pictureId(PICTURE_RESOURCE_GOLD);
+            EditorResourceMenu(defaultTool);
+            EditorResourceMenu(WINDOW_CLICKED_CALL);
+            WNDResource->initToolPictures(defaultTool);
             break;
-
-        case PICGOLD:
-            MapObj->setModeContent(0x51);
-            lastContent = 0x51;
-            break;
-        case PICORE:
-            MapObj->setModeContent(0x49);
-            lastContent = 0x49;
-            break;
-        case PICCOAL:
-            MapObj->setModeContent(0x41);
-            lastContent = 0x41;
-            break;
-        case PICGRANITE:
-            MapObj->setModeContent(0x59);
-            lastContent = 0x59;
-            break;
+        }
 
         case WINDOW_CLICKED_CALL:
             if(MapObj)
@@ -1200,7 +1136,14 @@ void callback::EditorResourceMenu(int Param)
             MapObj = nullptr;
             break;
 
-        default: break;
+        default:
+            // Click on the picture of a resource: select it
+            if(const auto it = RESOURCES.find(pictureIdToId(Param)); it != RESOURCES.end())
+            {
+                lastContent = it->second;
+                MapObj->setModeContent(lastContent);
+            }
+            break;
     }
 }
 
@@ -1212,15 +1155,6 @@ static void addNotRemovablePicture(CWindow& window, Position pos, Extent size)
     // Keep a small distance to the right, as the frame of the landscape window covers the edge of its last column
     const int distance = global::bmpArray[PICTURE_NOT_REMOVABLE].w + 3;
     window.addStaticPicture(pos + Position(static_cast<int>(size.x) - distance, 0), PICTURE_NOT_REMOVABLE);
-}
-
-/// Base offset for landscape picture IDs
-constexpr int PIC_LANDSCAPE_OBJECT_BASE = 0x100;
-const int PIC_LAST_LANDSCAPE_OBJECT = PIC_LANDSCAPE_OBJECT_BASE + helpers::MaxEnumValue_v<LandscapeObject>;
-
-static constexpr int pictureId(LandscapeObject object)
-{
-    return PIC_LANDSCAPE_OBJECT_BASE + static_cast<int>(object);
 }
 
 /// Add a picture control of a landscape object to a tool menu. Clicking it selects the object for the map.
@@ -1271,55 +1205,52 @@ void callback::EditorLandscapeMenu(int Param)
             MapObj = global::s2->getMapObj();
             map = MapObj->getMap();
             // Most objects have dedicated icons, possibly differing on map type
-            const auto addIcon = [iconSize](LandscapeObject object, Position pos, int icon = -1) {
-                addLandscapeObjectPicture(*WNDLandscape, EditorLandscapeMenu, object, pos, iconSize, icon);
+            Position curGridPos(1, 0);
+            const auto addIcon = [iconSize, &curGridPos](LandscapeObject object, int icon = -1) {
+                Position curPos = curGridPos * Offset::all(34) + Offset::all(2);
+                addLandscapeObjectPicture(*WNDLandscape, EditorLandscapeMenu, object, curPos, iconSize, icon);
+                if(++curGridPos.x >= 3)
+                {
+                    curGridPos.x = 0;
+                    ++curGridPos.y;
+                }
             };
             switch(map->type)
             {
                 case MAP_GREENLAND:
-                    WNDLandscape->addPicture(EditorLandscapeMenu, PICGRANITE, Position(2, 2),
-                                             PICTURE_LANDSCAPE_GRANITE);
-                    addIcon(LandscapeObject::DeadTreeTrunk, Position(36, 2), PICTURE_LANDSCAPE_TREE_DEAD);
-                    addIcon(LandscapeObject::Stone1, Position(70, 2), PICTURE_LANDSCAPE_STONE);
-                    addIcon(LandscapeObject::Cactus1, Position(2, 36), PICTURE_LANDSCAPE_CACTUS);
-                    addIcon(LandscapeObject::Pebble1, Position(36, 36), PICTURE_LANDSCAPE_PEBBLE);
-                    addIcon(LandscapeObject::Bush1, Position(70, 36), PICTURE_LANDSCAPE_BUSH);
-                    addIcon(LandscapeObject::Shrub1, Position(2, 70), PICTURE_LANDSCAPE_SHRUB);
-                    addIcon(LandscapeObject::Bone1, Position(36, 70), PICTURE_LANDSCAPE_BONE);
-                    addIcon(LandscapeObject::Mushroom1, Position(70, 70), PICTURE_LANDSCAPE_MUSHROOM);
-                    addIcon(LandscapeObject::Flowers, Position(5, 107), MAPPIC_FLOWERS);
-                    break;
                 case MAP_WASTELAND:
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICGRANITE, Position(2, 2),
                                              PICTURE_LANDSCAPE_GRANITE);
-                    addIcon(LandscapeObject::DeadTreeTrunk, Position(36, 2), PICTURE_LANDSCAPE_TREE_DEAD);
-                    addIcon(LandscapeObject::Stone1, Position(70, 2), PICTURE_LANDSCAPE_STONE);
-                    addIcon(LandscapeObject::Stalagmite1, Position(2, 36), PICTURE_LANDSCAPE_STALAGMITE);
-                    addIcon(LandscapeObject::Pebble1, Position(36, 36), PICTURE_LANDSCAPE_PEBBLE);
-                    addIcon(LandscapeObject::Bush1, Position(70, 36), PICTURE_LANDSCAPE_BUSH);
-                    addIcon(LandscapeObject::Shrub1, Position(2, 70), PICTURE_LANDSCAPE_SHRUB);
-                    addIcon(LandscapeObject::Bone1, Position(36, 70), PICTURE_LANDSCAPE_BONE);
-                    addIcon(LandscapeObject::Mushroom1, Position(70, 70), PICTURE_LANDSCAPE_MUSHROOM);
-                    addIcon(LandscapeObject::Flowers, Position(5, 107), MAPPIC_FLOWERS);
+                    addIcon(LandscapeObject::DeadTreeTrunk, PICTURE_LANDSCAPE_TREE_DEAD);
+                    addIcon(LandscapeObject::Stone1, PICTURE_LANDSCAPE_STONE);
+                    if(map->type == MAP_GREENLAND)
+                        addIcon(LandscapeObject::Cactus1, PICTURE_LANDSCAPE_CACTUS);
+                    else
+                        addIcon(LandscapeObject::Stalagmite1, PICTURE_LANDSCAPE_STALAGMITE);
+                    addIcon(LandscapeObject::Pebble1, PICTURE_LANDSCAPE_PEBBLE);
+                    addIcon(LandscapeObject::Bush1, PICTURE_LANDSCAPE_BUSH);
+                    addIcon(LandscapeObject::Shrub1, PICTURE_LANDSCAPE_SHRUB);
+                    addIcon(LandscapeObject::Bone1, PICTURE_LANDSCAPE_BONE);
+                    addIcon(LandscapeObject::Mushroom1, PICTURE_LANDSCAPE_MUSHROOM);
                     break;
                 case MAP_WINTERLAND:
                     WNDLandscape->addPicture(EditorLandscapeMenu, PICGRANITE, Position(2, 2),
                                              PICTURE_LANDSCAPE_GRANITE_WINTER);
-                    addIcon(LandscapeObject::DeadTreeTrunk, Position(36, 2), PICTURE_LANDSCAPE_TREE_DEAD_WINTER);
-                    addIcon(LandscapeObject::Stone1, Position(70, 2), PICTURE_LANDSCAPE_STONE_WINTER);
-                    addIcon(LandscapeObject::Pebble1, Position(2, 36), PICTURE_LANDSCAPE_PEBBLE_WINTER);
-                    addIcon(LandscapeObject::Bone1, Position(36, 36), PICTURE_LANDSCAPE_BONE_WINTER);
-                    addIcon(LandscapeObject::Mushroom1, Position(70, 36), PICTURE_LANDSCAPE_MUSHROOM_WINTER);
-                    addIcon(LandscapeObject::Flowers, Position(73, 73), MAPPIC_FLOWERS);
+                    addIcon(LandscapeObject::DeadTreeTrunk, PICTURE_LANDSCAPE_TREE_DEAD_WINTER);
+                    addIcon(LandscapeObject::Stone1, PICTURE_LANDSCAPE_STONE_WINTER);
+                    addIcon(LandscapeObject::Pebble1, PICTURE_LANDSCAPE_PEBBLE_WINTER);
+                    addIcon(LandscapeObject::Bone1, PICTURE_LANDSCAPE_BONE_WINTER);
+                    addIcon(LandscapeObject::Mushroom1, PICTURE_LANDSCAPE_MUSHROOM_WINTER);
                     break;
             }
-            addIcon(LandscapeObject::BigRock, Position(36, 104));
+            addIcon(LandscapeObject::Flowers, MAPPIC_FLOWERS);
+            addIcon(LandscapeObject::BigRock);
             // The icons of these two tools show the second variant of the object, which a click may place
-            addIcon(LandscapeObject::BigDeadTree1, Position(70, 104), MIS1BOBS_TREE2);
-            addIcon(LandscapeObject::Stone4, Position(2, 138), MAPPIC_STONE5);
-            addIcon(LandscapeObject::RibCage, Position(36, 138));
-            addIcon(LandscapeObject::BigGrass, Position(70, 138));
-            addIcon(LandscapeObject::Snowman, Position(2, 172));
+            addIcon(LandscapeObject::BigDeadTree1, MIS1BOBS_TREE2);
+            addIcon(LandscapeObject::Stone4, MAPPIC_STONE5);
+            addIcon(LandscapeObject::RibCage);
+            addIcon(LandscapeObject::BigGrass);
+            addIcon(LandscapeObject::Snowman);
             // Select granite, the default tool
             EditorLandscapeMenu(PICGRANITE);
             EditorLandscapeMenu(WINDOW_CLICKED_CALL);
@@ -1373,9 +1304,9 @@ void callback::EditorLandscapeMenu(int Param)
 
         default:
             // Click on the picture of a landscape object: select it
-            if(Param >= PIC_LANDSCAPE_OBJECT_BASE && Param <= PIC_LAST_LANDSCAPE_OBJECT)
+            if(const auto id = pictureIdToId(Param); id < helpers::NumEnumValues_v<LandscapeObject>)
             {
-                lastContent = Param - PIC_LANDSCAPE_OBJECT_BASE;
+                lastContent = id;
                 lastContent2 = 0xC8;
             }
             break;
@@ -1449,8 +1380,8 @@ void callback::EditorSpecialObjectsMenu(int Param)
 
         default:
             // Click on the picture of a landscape object: select it
-            if(Param >= PIC_LANDSCAPE_OBJECT_BASE && Param <= PIC_LAST_LANDSCAPE_OBJECT)
-                lastObject = static_cast<LandscapeObject>(Param - PIC_LANDSCAPE_OBJECT_BASE);
+            if(const auto id = pictureIdToId(Param); id < helpers::NumEnumValues_v<LandscapeObject>)
+                lastObject = static_cast<LandscapeObject>(id);
             break;
     }
 }
@@ -1462,15 +1393,20 @@ void callback::EditorAnimalMenu(int Param)
     static int lastContent = 0x00;
     static Position Pos{510, 0};
 
-    enum
+    enum CurWndParam
     {
         WINDOWQUIT,
+        // Those follow the order of the corresponding icons
+        // The offset matches the map ID
+        PIC_FIRST_ANIMAL = pictureId(PICTURE_ANIMAL_BEAR),
+        // Bear not placable, map ID 1 is rabbit
         PICRABBIT,
         PICFOX,
         PICSTAG,
         PICROE,
         PICDUCK,
-        PICSHEEP
+        PICSHEEP,
+        PIC_LAST_ANIMAL = PICSHEEP
     };
 
     if(Param != INITIALIZING_CALL && Param != MAP_QUIT)
@@ -1479,49 +1415,31 @@ void callback::EditorAnimalMenu(int Param)
     switch(Param)
     {
         case INITIALIZING_CALL:
+        {
             if(WNDAnimal) // already open, so only return to its selected tool
                 return EditorAnimalMenu(WINDOW_CLICKED_CALL);
             WNDAnimal = global::s2->RegisterWindow(
               std::make_unique<CWindow>(EditorAnimalMenu, WINDOWQUIT, Pos, Extent(116, 106), "Animals", WINDOW_GREEN1,
                                         WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
-            WNDAnimal->addPicture(EditorAnimalMenu, PICRABBIT, Position(2, 2), PICTURE_ANIMAL_RABBIT);
-            WNDAnimal->addPicture(EditorAnimalMenu, PICFOX, Position(36, 2), PICTURE_ANIMAL_FOX);
-            WNDAnimal->addPicture(EditorAnimalMenu, PICSTAG, Position(70, 2), PICTURE_ANIMAL_STAG);
-            WNDAnimal->addPicture(EditorAnimalMenu, PICROE, Position(2, 36), PICTURE_ANIMAL_ROE);
-            WNDAnimal->addPicture(EditorAnimalMenu, PICDUCK, Position(36, 36), PICTURE_ANIMAL_DUCK);
-            WNDAnimal->addPicture(EditorAnimalMenu, PICSHEEP, Position(70, 36), PICTURE_ANIMAL_SHEEP);
+
+            // The pictures of the animals follow each other in the same order as the animals
+            const auto addIcon = [](int iconId, Position pos) {
+                WNDAnimal->addPicture(EditorAnimalMenu, iconId, pos, pictureIdToId(iconId));
+            };
+            addIcon(PICRABBIT, Position(2, 2));
+            addIcon(PICFOX, Position(36, 2));
+            addIcon(PICSTAG, Position(70, 2));
+            addIcon(PICROE, Position(2, 36));
+            addIcon(PICDUCK, Position(36, 36));
+            addIcon(PICSHEEP, Position(70, 36));
 
             MapObj = global::s2->getMapObj();
-            MapObj->setMode(EDITOR_MODE_ANIMAL);
-            MapObj->setModeContent(0x01);
-            lastContent = 0x01;
+            // Select the rabbit, the default tool
+            EditorAnimalMenu(PICRABBIT);
+            EditorAnimalMenu(WINDOW_CLICKED_CALL);
             WNDAnimal->initToolPictures(PICRABBIT);
             break;
-
-        case PICRABBIT:
-            MapObj->setModeContent(0x01);
-            lastContent = 0x01;
-            break;
-        case PICFOX:
-            MapObj->setModeContent(0x02);
-            lastContent = 0x02;
-            break;
-        case PICSTAG:
-            MapObj->setModeContent(0x03);
-            lastContent = 0x03;
-            break;
-        case PICROE:
-            MapObj->setModeContent(0x04);
-            lastContent = 0x04;
-            break;
-        case PICDUCK:
-            MapObj->setModeContent(0x05);
-            lastContent = 0x05;
-            break;
-        case PICSHEEP:
-            MapObj->setModeContent(0x06);
-            lastContent = 0x06;
-            break;
+        }
 
         case WINDOW_CLICKED_CALL:
             if(MapObj)
@@ -1556,7 +1474,14 @@ void callback::EditorAnimalMenu(int Param)
             MapObj = nullptr;
             break;
 
-        default: break;
+        default:
+            // Click on the picture of an animal: select it.
+            if(Param >= PIC_FIRST_ANIMAL && Param <= PIC_LAST_ANIMAL)
+            {
+                lastContent = Param - PIC_FIRST_ANIMAL;
+                MapObj->setModeContent(lastContent);
+            }
+            break;
     }
 }
 
