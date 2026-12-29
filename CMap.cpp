@@ -2007,8 +2007,8 @@ void CMap::modifyAnimal(Position pos)
         map->getVertex(pos.x, pos.y).animal = 0x00;
     } else if(mode == EDITOR_MODE_ANIMAL)
     {
-        // if there is another object at the vertex, return
-        if(map->getVertex(pos.x, pos.y).animal != 0x00)
+        // An animal that is already there stays
+        if(map->getVertex(pos.x, pos.y).hasAnimal())
             return;
 
         if(modeContent > 0x00 && modeContent <= 0x06)

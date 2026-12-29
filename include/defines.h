@@ -247,6 +247,9 @@ struct MapNode
     Uint8 shading;    /* section 13 */
     Uint8 unknown5;   /* section 14 */
 
+    /// Returns whether this node has an animal. A few maps contain higher values, which are meaningless leftovers.
+    bool hasAnimal() const { return animal >= 0x01 && animal <= 0x06; }
+
     operator IntVector() const
     {
         IntVector result;

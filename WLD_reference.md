@@ -272,7 +272,8 @@ Wasteland and winterland have the same values, but other names.
 
 Block 7:
 ========
-animal data
+animal at each vertex, 0x00 = none. RTTR places the animals from this block, S2 from the list of animals after block 14.
+A few maps contain higher values, which are meaningless leftovers.
 
 0x01	rabbit
 0x02	fox
@@ -352,3 +353,17 @@ Block 14:
 =========
 unknown
 
+
+List of animals
+===============
+A list with one entry per animal follows the last block. It ends with 0xFF, so a map without animals has only this single byte.
+S2 places the animals from this list and ignores block 7.
+S2's editor has a bug: It swaps the width and height of the map when it searches for the animals to write. So the list of a map
+that isn't square can lack animals and contain entries outside the map. All other entries are correct.
+
+Position	Length	Content
+1		1	animal, same values as in block 7
+2		2	x-coord
+3		2	y-coord
+
+Example: a map with only one sheep at x = 8, y = 18 ends with 06 08 00 12 00 FF
