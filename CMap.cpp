@@ -169,7 +169,7 @@ void CMap::constructMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem:
     calculateVertices();
     setupVerticesActivity();
     lastMode = EDITOR_MODE_HEIGHT_RAISE;
-    heldModeKey_ = SDLK_UNKNOWN;
+    heldModeKey_.reset();
     modeContent = 0x00;
     modeContent2 = 0x00;
     modify = false;
@@ -845,7 +845,7 @@ void CMap::onKey(const SDL_KeyboardEvent& key)
                 }
                 break;
             case SDLK_LCTRL:
-                if(heldModeKey_ == SDLK_UNKNOWN)
+                if(!heldModeKey_)
                 {
                     heldModeKey_ = SDLK_LCTRL;
                     lastMode = mode;
@@ -854,7 +854,7 @@ void CMap::onKey(const SDL_KeyboardEvent& key)
                 break;
             case SDLK_b:
             case SDLK_h:
-                if(heldModeKey_ == SDLK_UNKNOWN)
+                if(!heldModeKey_)
                 {
                     heldModeKey_ = key.keysym.sym;
                     lastMode = mode;
@@ -1009,7 +1009,7 @@ void CMap::onKey(const SDL_KeyboardEvent& key)
             case SDLK_LCTRL:
                 if(heldModeKey_ == SDLK_LCTRL)
                 {
-                    heldModeKey_ = SDLK_UNKNOWN;
+                    heldModeKey_.reset();
                     if(mode == EDITOR_MODE_CUT)
                         mode = lastMode;
                 }
@@ -1018,7 +1018,7 @@ void CMap::onKey(const SDL_KeyboardEvent& key)
             case SDLK_h:
                 if(heldModeKey_ == key.keysym.sym)
                 {
-                    heldModeKey_ = SDLK_UNKNOWN;
+                    heldModeKey_.reset();
                     // Keep a tool that was picked while the key was held
                     if(mode == EDITOR_MODE_HEIGHT_MAKE_BIG_HOUSE || mode == EDITOR_MODE_TEXTURE_MAKE_HARBOUR)
                         mode = lastMode;

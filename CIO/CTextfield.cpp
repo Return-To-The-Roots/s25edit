@@ -31,8 +31,8 @@ CTextfield::CTextfield(Position pos, unsigned maxChars, FontSize fontsize, FontC
 
 unsigned CTextfield::calcWidth(unsigned maxChars, FontSize fontsize)
 {
-    const unsigned widestCharWidth = CFont::getTextWidth("W", fontsize);
-    return maxChars * widestCharWidth + CFont::getTextWidth(cursorText, fontsize) + 2 * horizontalPadding;
+    const unsigned charWidth = CFont::getTextWidth("W", fontsize);
+    return maxChars * charWidth + CFont::getTextWidth(cursorText, fontsize) + 2 * horizontalPadding;
 }
 
 Position CTextfield::getPos() const
@@ -170,9 +170,7 @@ void CTextfield::draw(Position parentOrigin)
 
     // Add blinking cursor if active
     if(blinking_chiffre && active)
-    {
         displayText += cursorText;
-    }
 
     // Draw the text
     if(!displayText.empty())

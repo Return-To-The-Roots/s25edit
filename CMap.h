@@ -72,8 +72,8 @@ private:
     int mode;
     /// Mode to return to when the held key is released
     int lastMode;
-    /// Held key that temporarily switched the mode, or SDLK_UNKNOWN
-    SDL_Keycode heldModeKey_ = SDLK_UNKNOWN;
+    /// Held key that temporarily switched the mode
+    std::optional<SDL_Keycode> heldModeKey_;
     // these variables are used by the callback functions to define what new data should go into the vertex
     int modeContent;
     int modeContent2;

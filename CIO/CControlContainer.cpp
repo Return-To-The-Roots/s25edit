@@ -28,17 +28,11 @@ void CControlContainer::setBackgroundPicture(int pic_background)
 void CControlContainer::onMouseMotion(const SDL_MouseMotionEvent& motion)
 {
     for(const auto& picture : pictures)
-    {
         picture->onMouseMotion(motion);
-    }
     for(const auto& button : buttons)
-    {
         button->onMouseMotion(motion);
-    }
     for(const auto& selectbox : selectboxes)
-    {
         selectbox->onMouseMotion(motion);
-    }
 }
 
 void CControlContainer::onMouseButton(const SDL_MouseButtonEvent& button)
@@ -49,17 +43,11 @@ void CControlContainer::onMouseButton(const SDL_MouseButtonEvent& button)
             selectedPicture_ = picture.get();
     }
     for(const auto& i : buttons)
-    {
         i->onMouseButton(button);
-    }
     for(const auto& textfield : textfields)
-    {
         textfield->onMouseButton(button);
-    }
     for(const auto& selectbox : selectboxes)
-    {
         selectbox->onMouseButton(button);
-    }
 }
 
 void CControlContainer::onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
@@ -71,17 +59,13 @@ void CControlContainer::onMouseWheel(const SDL_MouseWheelEvent& wheel, Position 
 void CControlContainer::onKey(const SDL_KeyboardEvent& key)
 {
     for(const auto& textfield : textfields)
-    {
         textfield->onKey(key);
-    }
 }
 
 void CControlContainer::onTextInput(const SDL_TextInputEvent& input)
 {
     for(const auto& textfield : textfields)
-    {
         textfield->onTextInput(input);
-    }
 }
 
 template<class T, class U>
