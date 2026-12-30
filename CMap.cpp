@@ -516,7 +516,8 @@ void CMap::stopScrolling()
     if(startScrollPos && !dragScrolling_)
     {
         SDL_SetRelativeMouseMode(SDL_FALSE);
-        // SDL moved the cursor while the map was scrolled. When another window has the focus, the cursor belongs to it.
+        // SDL may have moved the cursor while the map was scrolled. When another window has the focus, the cursor
+        // belongs to it.
         if(SDL_GetKeyboardFocus())
         {
             const Position windowPos = global::s2->viewToWindow(*startScrollPos);
