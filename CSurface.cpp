@@ -688,10 +688,8 @@ void CSurface::DrawTriangle(SDL_Surface& display, const DisplayRectangle& displa
                 drawScaled(display, bmp, p2 - Point32(0, std::lround(4 * i * zoomFactor)), zoomFactor);
         }
         // blit animals
-        if(P2.animal > 0x00 && P2.animal <= 0x06)
-        {
+        if(P2.hasAnimal())
             drawScaled(display, global::bmpArray.at(PICTURE_SMALL_BEAR + P2.animal), p2, zoomFactor);
-        }
     }
 
     // blit buildings

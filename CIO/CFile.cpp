@@ -1047,7 +1047,18 @@ bool CFile::save_wld(FILE* fp, void* data)
             libendian::write(&myMap->getVertex(i, j).unknown5, 1, fp);
     }
 
-    // at least write the map footer (ends in 0xFF)
+    // The map ends with a list of all animals, which is the only place where S2 reads them from
+    for(const MapNode& vertex : myMap->vertex)
+    {
+        if(vertex.hasAnimal())
+        {
+            libendian::write(&vertex.animal, 1, fp);
+            libendian::le_write_us(vertex.VertexX, fp);
+            libendian::le_write_us(vertex.VertexY, fp);
+        }
+    }
+
+    // 0xFF marks the end of the list of animals
     temp = char(0xFF);
     libendian::write(&temp, 1, fp);
 
