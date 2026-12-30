@@ -64,6 +64,12 @@ private:
     void forwardMouseButtonToEntries(const SDL_MouseButtonEvent& button);
 
 public:
+    /// Height needed to show the given number of entries without a scrollbar
+    static unsigned getHeightForEntries(unsigned numEntries, FontSize fontsize)
+    {
+        return numEntries * getLineHeight(fontsize) + textPadding;
+    }
+
     CSelectBox(Position pos, Extent size, FontSize fontsize = FontSize::Large, FontColor text_color = FontColor::Yellow,
                int bg_color = -1);
     Position getPos() const { return pos_; }
@@ -77,6 +83,7 @@ public:
     void setColor(int color);
     void setTextColor(FontColor color) { text_color = color; }
     void addOption(const std::string& string, std::function<void(int)> callback = nullptr, int param = 0);
+    void clearHighlight();
     void setSize(Extent size);
     void setPos(Position pos);
 };

@@ -7,6 +7,7 @@
 #include "../Texture.h"
 #include "../globals.h"
 #include "CButton.h"
+#include "CDropDown.h"
 #include "CFont.h"
 #include "CPicture.h"
 #include "CSelectBox.h"
@@ -33,10 +34,18 @@ void CControlContainer::onMouseMotion(const SDL_MouseMotionEvent& motion)
         button->onMouseMotion(motion);
     for(const auto& selectbox : selectboxes)
         selectbox->onMouseMotion(motion);
+    for(const auto& dropDown : dropDowns)
+        dropDown->onMouseMotion(motion);
 }
 
 void CControlContainer::onMouseButton(const SDL_MouseButtonEvent& button)
 {
+    // Open drop-down lists are on top of the other controls
+    for(const auto& dropDown : dropDowns)
+    {
+        if(dropDown->onMouseButton(button))
+            return;
+    }
     for(const auto& picture : pictures)
     {
         if(picture->onMouseButton(button))
@@ -175,6 +184,15 @@ bool CControlContainer::delSelectBox(CSelectBox* SelectBoxToDelete)
     return eraseElement(selectboxes, SelectBoxToDelete);
 }
 
+void CControlContainer::addDropDown(Position pos, Extent size, std::vector<std::string> items, unsigned selectedIndex,
+                                    std::function<void(unsigned)> callback)
+{
+    pos += Position(border.left, border.top);
+
+    dropDowns.emplace_back(
+      std::make_unique<CDropDown>(pos, size, std::move(items), selectedIndex, std::move(callback)));
+}
+
 void CControlContainer::drawChildren(Position origin)
 {
     for(const auto& picture : pictures)
@@ -191,4 +209,7 @@ void CControlContainer::drawChildren(Position origin)
     {
         getBmpTexture(static_picture.pic).draw(origin + static_picture.pos);
     }
+    // Keep open drop-down lists on top of the other controls
+    for(const auto& dropDown : dropDowns)
+        dropDown->draw(origin);
 }

@@ -41,6 +41,12 @@ void CSelectBox::addOption(const std::string& string, std::function<void(int)> c
     Entries.emplace_back(std::move(Entry));
 }
 
+void CSelectBox::clearHighlight()
+{
+    for(const auto& entry : Entries)
+        entry->setColor(FontColor::Yellow);
+}
+
 void CSelectBox::setColor(int color)
 {
     switch(color)
