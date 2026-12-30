@@ -118,5 +118,4 @@ public:
     CMap* getMapObj();
     void delMapObj();
     void enterEditor(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath = {});
-    auto getRes() const { return viewSize; }
 };

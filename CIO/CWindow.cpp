@@ -33,7 +33,7 @@ CWindow::CWindow(void callback(int), int callbackQuitMessage, Position pos, Exte
 static Position makePos(WindowPos pos, Extent size)
 {
     if(pos == WindowPos::Center)
-        return (global::s2->getRes() - size) / 2;
+        return (global::s2->viewSize - size) / 2;
     else
         return {};
 }
@@ -91,8 +91,8 @@ void CWindow::onMouseMotion(const SDL_MouseMotionEvent& motion)
     {
         pos_ += Position(motion.xrel, motion.yrel);
         // Clamp window position so it stays on screen
-        const auto res = global::s2->getRes();
-        const auto maxPos = res - elMin(size_, res);
+        const auto& viewSize = global::s2->viewSize;
+        const auto maxPos = viewSize - elMin(size_, viewSize);
         pos_ = elMin(elMax(pos_, Position(0, 0)), Position(maxPos));
     }
 
@@ -137,8 +137,8 @@ void CWindow::onMouseMotion(const SDL_MouseMotionEvent& motion)
             if(!minimized)
             {
                 size_ = Extent(static_cast<int>(size_.x) + motion.xrel, static_cast<int>(size_.y) + motion.yrel);
-                const auto res = global::s2->getRes();
-                const auto maxSize = Extent(elMax(Position(res) - pos_, Position(1, 1)));
+                const auto& viewSize = global::s2->viewSize;
+                const auto maxSize = Extent(elMax(Position(viewSize) - pos_, Position(1, 1)));
                 size_ = elMin(elMax(size_, Extent::all(1u)), maxSize);
                 callback_(WINDOW_RESIZED_CALL);
             }
@@ -316,7 +316,7 @@ void CWindow::draw(Position /*parentOrigin*/)
     // 2. Content (if not minimized) — clipped to the area inside frames
     if(!minimized)
     {
-        const auto viewH = global::s2->getRes().y;
+        const auto viewH = global::s2->viewSize.y;
         const auto& b = getBorderSizes();
         const auto contentOrigin = pos_ + Position(b.left, b.top);
         const auto contentSize = getSize() - getBorderSize();

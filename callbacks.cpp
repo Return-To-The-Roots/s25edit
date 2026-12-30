@@ -363,7 +363,7 @@ void callback::EditorHelpMenu(int Param)
                 break;
             // Wide enough for the longest help line, but never wider than the view
             WNDHelp = global::s2->RegisterWindow(std::make_unique<CWindow>(
-              EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(std::min(760u, global::s2->getRes().x), 380),
+              EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(std::min(760u, global::s2->viewSize.x), 380),
               "Hilfe", WINDOW_GREEN2, WINDOW_CLOSE | WINDOW_MOVE | WINDOW_RESIZE | WINDOW_MINIMIZE));
 
             SelectBoxHelp = WNDHelp->addSelectBox(Position(0, 0), Extent(WNDHelp->getSize() - WNDHelp->getBorderSize()),
@@ -2519,8 +2519,8 @@ void callback::MinimapMenu(int Param)
                 height = map->height / scaleNum;
                 //--> 12px is width of left and right window frame and 30px is height of the upper and lower window
                 // frame
-                if((static_cast<int>(global::s2->getRes().x) - 12 < width)
-                   || (static_cast<int>(global::s2->getRes().y) - 30 < height))
+                if((static_cast<int>(global::s2->viewSize.x) - 12 < width)
+                   || (static_cast<int>(global::s2->viewSize.y) - 30 < height))
                     break;
                 WNDMinimap = global::s2->RegisterWindow(std::make_unique<CMinimapWindow>(
                   MinimapMenu, WINDOWQUIT, WindowPos::Center, Extent(width + 12, height + 30), "Overview",
