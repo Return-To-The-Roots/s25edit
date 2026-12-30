@@ -28,8 +28,6 @@
 #include <algorithm>
 #include <cctype>
 #include <map>
-#include <numeric>
-#include <set>
 
 namespace bfs = boost::filesystem;
 
@@ -207,137 +205,90 @@ void callback::mainmenu(int Param)
 void callback::submenuOptions(int Param)
 {
     static CMenu* SubMenu = nullptr;
-    static CFont* TextResolution = nullptr;
-    static CButton* ButtonFullscreen = nullptr;
-    static CButton* ButtonDragScrolling = nullptr;
-    static CSelectBox* SelectBoxRes = nullptr;
+    // Changes are only applied when saved
+    static bool pendingFullscreen = false;
+    static bool pendingDragScrolling = false;
+    // Applied state the menu was built for
+    static bool builtFullscreen = false;
+    static Extent builtViewSize(0, 0);
 
     enum
     {
         MAINMENU = 1,
-        FULLSCREEN,
-        DRAG_SCROLLING,
-        GRAPHICS_CHANGE
-    };
-    const auto dragScrollingText = [] {
-        return global::s2->dragScrolling ? "Scrolling: Drag map" : "Scrolling: Fixed cursor";
+        SAVE,
+        REBUILD
     };
 
     switch(Param)
     {
         case INITIALIZING_CALL:
-            SubMenu = global::s2->RegisterMenu(std::make_unique<CMenu>(SPLASHSCREEN_SUBMENU3));
-            // add button for "back to main menu"
-            SubMenu->addButton(submenuOptions, MAINMENU, Position(global::s2->viewSize.x / 2 - 100, 440),
-                               Extent(200, 20), BUTTON_RED1, "back");
-            // add menu title
-            SubMenu->addText("Options", Position(global::s2->viewSize.x / 2 - 20, 10), FontSize::Large);
-            // add screen resolution
-            if(TextResolution)
-                SubMenu->delText(TextResolution);
-            TextResolution = SubMenu->addText(
-              // Avoid locale-dependent thousands separators from helpers::format
-              "Game Resolution: " + std::to_string(global::s2->viewSize.x) + "*"
-                + std::to_string(global::s2->viewSize.y) + " / " + (global::s2->fullscreen ? "Fullscreen" : "Window"),
-              Position(global::s2->viewSize.x / 2 - 110, 50), FontSize::Medium);
-            if(ButtonFullscreen)
-                SubMenu->delButton(ButtonFullscreen);
-            ButtonFullscreen =
-              SubMenu->addButton(submenuOptions, FULLSCREEN, Position(global::s2->viewSize.x / 2 - 100, 380),
-                                 Extent(200, 20), BUTTON_RED1, (global::s2->fullscreen ? "WINDOW" : "FULLSCREEN"));
-            if(ButtonDragScrolling)
-                SubMenu->delButton(ButtonDragScrolling);
-            ButtonDragScrolling =
-              SubMenu->addButton(submenuOptions, DRAG_SCROLLING, ButtonFullscreen->getPos() + Position(0, 30),
-                                 Extent(200, 20), BUTTON_RED1, dragScrollingText());
-            SelectBoxRes = SubMenu->addSelectBox(ButtonFullscreen->getPos() - Position(0, 310), Extent(200, 300),
-                                                 FontSize::Medium, FontColor::Yellow, BUTTON_GREY);
-            // Query supported display resolutions from SDL and format like s25client
+        case REBUILD:
+        {
+            // Rebuilds keep the registration and the unsaved choices
+            if(Param == INITIALIZING_CALL)
             {
-                auto getAspectRatio = [](int w, int h) -> std::pair<int, int> {
-                    // Some resolutions have conventional aspect ratios
-                    if(w == 1360 && h == 1024)
-                        return {4, 3};
-                    if((w == 1360 && h == 768) || (w == 1366 && h == 768))
-                        return {16, 9};
-                    int divisor = std::gcd(w, h);
-                    std::pair<int, int> ratio = {w / divisor, h / divisor};
-                    if(ratio == std::pair<int, int>(8, 5))
-                        return {16, 10};
-                    if(ratio == std::pair<int, int>(5, 3))
-                        return {15, 9};
-                    return ratio;
-                };
+                global::s2->RegisterCallback(submenuOptions);
+                pendingDragScrolling = global::s2->dragScrolling;
+            }
+            // Fullscreen may have been toggled outside the menu (e.g. with Alt+Enter)
+            if(Param == INITIALIZING_CALL || global::s2->fullscreen != builtFullscreen)
+                pendingFullscreen = global::s2->fullscreen;
+            builtFullscreen = global::s2->fullscreen;
+            builtViewSize = global::s2->viewSize;
 
-                std::set<std::pair<int, int>> resolutions;
-                int numDisplays = SDL_GetNumVideoDisplays();
-                for(int d = 0; d < numDisplays; ++d)
-                {
-                    int numModes = SDL_GetNumDisplayModes(d);
-                    for(int m = 0; m < numModes; ++m)
-                    {
-                        SDL_DisplayMode mode;
-                        if(SDL_GetDisplayMode(d, m, &mode) == 0)
-                            resolutions.insert({mode.w, mode.h});
-                    }
-                }
-                for(const auto& res : resolutions)
-                {
-                    // Skip resolutions smaller than 800x600 (like s25client's MinWindowSize)
-                    if(res.first < 800 && res.second < 600)
-                        continue;
-                    auto ratio = getAspectRatio(res.first, res.second);
-                    // Avoid locale-dependent thousands separators from helpers::format
-                    std::string label = std::to_string(res.first) + "x" + std::to_string(res.second);
-                    // Pad to 9 chars (4+1+4 = "1234x5678") for alignment
-                    int padding = 9 - static_cast<int>(label.size());
-                    if(padding > 0)
-                        label.append(padding, ' ');
-                    label += " (" + std::to_string(ratio.first) + ":" + std::to_string(ratio.second) + ")";
-                    SelectBoxRes->addOption(label, [res](int) {
-                        global::s2->viewSize.x = res.first;
-                        global::s2->viewSize.y = res.second;
-                        submenuOptions(GRAPHICS_CHANGE);
-                    });
-                }
+            SubMenu = global::s2->RegisterMenu(std::make_unique<CMenu>(SPLASHSCREEN_SUBMENU3));
+            const int centerX = static_cast<int>(global::s2->viewSize.x / 2);
+            SubMenu->addText("Options", Position(centerX, 10), FontSize::Large, FontColor::Yellow, FontAlign::Middle);
+
+            constexpr Extent dropDownSize(140, 20);
+            constexpr int columnGap = 20;
+            const Position columnOffset(static_cast<int>(dropDownSize.x) + columnGap, 0);
+            const Position displayModePos(centerX - columnGap / 2 - static_cast<int>(dropDownSize.x), 110);
+            const Position scrollingPos = displayModePos + columnOffset;
+            constexpr Position labelOffset(0, -20);
+            SubMenu->addText("Display mode", displayModePos + labelOffset, FontSize::Medium);
+            SubMenu->addText("Map scrolling", scrollingPos + labelOffset, FontSize::Medium);
+
+            SubMenu->addDropDown(displayModePos, dropDownSize, {"Window", "Fullscreen"}, pendingFullscreen ? 1u : 0u,
+                                 [](unsigned index) noexcept { pendingFullscreen = index == 1; });
+
+            SubMenu->addDropDown(scrollingPos, dropDownSize, {"Fixed cursor", "Drag map"},
+                                 pendingDragScrolling ? 1u : 0u,
+                                 [](unsigned index) noexcept { pendingDragScrolling = index == 1; });
+
+            constexpr Extent buttonSize(200, 20);
+            const int buttonX = centerX - static_cast<int>(buttonSize.x) / 2;
+            SubMenu->addButton(submenuOptions, SAVE, Position(buttonX, 430), buttonSize, BUTTON_GREEN2, "Save");
+            SubMenu->addButton(submenuOptions, MAINMENU, Position(buttonX, 460), buttonSize, BUTTON_RED1, "Back");
+            break;
+        }
+
+        case CALL_FROM_GAMELOOP:
+            assert(SubMenu);
+            if(builtFullscreen != global::s2->fullscreen || builtViewSize != global::s2->viewSize)
+            {
+                SubMenu->setWaste();
+                submenuOptions(REBUILD);
             }
             break;
 
         case MAINMENU:
-            assert(SubMenu);
+        case MAP_QUIT:
+            if(!SubMenu)
+                break;
+            global::s2->UnregisterCallback(submenuOptions);
             SubMenu->setWaste();
-            TextResolution = nullptr;
-            ButtonFullscreen = nullptr;
-            ButtonDragScrolling = nullptr;
-            SelectBoxRes = nullptr;
             SubMenu = nullptr;
-            mainmenu(INITIALIZING_CALL);
+            if(Param == MAINMENU)
+                mainmenu(INITIALIZING_CALL);
             break;
 
-        case FULLSCREEN:
-            global::s2->fullscreen = !global::s2->fullscreen;
-
-            submenuOptions(GRAPHICS_CHANGE);
-            break;
-
-        case DRAG_SCROLLING:
-            assert(ButtonDragScrolling);
-            global::s2->dragScrolling = !global::s2->dragScrolling;
-            ButtonDragScrolling->setButtonText(dragScrollingText());
-            global::s2->SaveSettings();
-            break;
-
-        case GRAPHICS_CHANGE:
+        case SAVE:
             assert(SubMenu);
+            global::s2->fullscreen = pendingFullscreen;
+            global::s2->dragScrolling = pendingDragScrolling;
             global::s2->ApplyWindowChanges();
             global::s2->SaveSettings();
-            SubMenu->setWaste();
-            TextResolution = nullptr;
-            ButtonFullscreen = nullptr;
-            ButtonDragScrolling = nullptr;
-            SelectBoxRes = nullptr;
-            SubMenu = nullptr;
-            submenuOptions(INITIALIZING_CALL);
             break;
 
         default: break;

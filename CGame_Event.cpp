@@ -408,28 +408,22 @@ void CGame::EventHandling(SDL_Event* Event)
 
         case SDL_WINDOWEVENT:
         {
-            // The buttons may be released in another window (e.g. after Alt+Tab), so stop scrolling/modifying the map
-            if(Event->window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+            switch(Event->window.event)
             {
-                Cursor.clicked = false;
-                if(MapObj)
-                {
-                    MapObj->stopScrolling();
-                    MapObj->stopModifying();
-                }
-            }
-            if(Event->window.event == SDL_WINDOWEVENT_RESIZED)
-            {
-                // In fullscreen the compositor (e.g. Wayland) may report a size
-                // different from the one we requested. We already applied the
-                // resolution ourselves, so don't let the event override it.
-                if(fullscreen)
+                // Stop scrolling/modifying, since the buttons may be released in another window (e.g. after Alt+Tab)
+                case SDL_WINDOWEVENT_FOCUS_LOST:
+                    Cursor.clicked = false;
+                    if(MapObj)
+                    {
+                        MapObj->stopScrolling();
+                        MapObj->stopModifying();
+                    }
                     break;
-                const Extent newSize(Event->window.data1, Event->window.data2);
-                // Ignore events matching the resolution we already applied.
-                if(newSize == appliedResolution_)
-                    break;
-                UpdateDisplaySize(newSize);
+                case SDL_WINDOWEVENT_SIZE_CHANGED:
+                // The maximized state may change without a new size
+                case SDL_WINDOWEVENT_MAXIMIZED:
+                case SDL_WINDOWEVENT_RESTORED: syncWindowState(); break;
+                default: break;
             }
             break;
         }

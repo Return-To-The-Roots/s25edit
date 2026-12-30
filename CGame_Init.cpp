@@ -16,16 +16,41 @@
 #include <glad/glad.h>
 #include <iostream>
 
+namespace {
+/// Smallest window in which all buttons of the menus are reachable
+constexpr Extent minWindowSize{640, 480};
+/// Share of the usable display size for windows that would be too large, leaving room for title bar and borders
+constexpr unsigned reducedWindowPercent = 80;
+} // namespace
+
 bool CGame::CreateWindowAndGLContext()
 {
     if(window_)
         return false;
 
+    Extent minSize = minWindowSize;
+    SDL_Rect usableArea;
+    if(SDL_GetDisplayUsableBounds(0, &usableArea) == 0)
+    {
+        const Extent usableSize(usableArea.w, usableArea.h);
+        const Extent reducedSize = usableSize * reducedWindowPercent / 100u;
+        // The usual minimum may be too large for a small display
+        minSize = elMin(minSize, reducedSize);
+        // A window that doesn't fit the display opens maximized and can be restored to a size that fits
+        if(normalWindowSize.x > usableSize.x || normalWindowSize.y > usableSize.y)
+        {
+            maximized = true;
+            normalWindowSize = elMin(normalWindowSize, reducedSize);
+        }
+    }
+    normalWindowSize = elMax(normalWindowSize, minSize);
+
     window_.reset(SDL_CreateWindow("Return to the Roots Map editor [BETA]", SDL_WINDOWPOS_CENTERED,
-                                   SDL_WINDOWPOS_CENTERED, viewSize.x, viewSize.y,
+                                   SDL_WINDOWPOS_CENTERED, normalWindowSize.x, normalWindowSize.y,
                                    SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE));
     if(!window_)
         return false;
+    SDL_SetWindowMinimumSize(window_.get(), minSize.x, minSize.y);
 
     glContext_ = SDL_GL_CreateContext(window_.get());
     if(!glContext_ || !gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress))
@@ -38,6 +63,8 @@ bool CGame::CreateWindowAndGLContext()
     glClearColor(0, 0, 0, 1);
 
     SDL_ShowWindow(window_.get());
+    if(maximized)
+        SDL_MaximizeWindow(window_.get());
 
     ApplyWindowChanges();
 
@@ -51,56 +78,9 @@ void CGame::ApplyWindowChanges()
     if(!window_)
         return;
 
-    if(fullscreen)
-    {
-        SDL_DisplayMode dm;
-        SDL_zero(dm);
-        dm.w = static_cast<int>(viewSize.x);
-        dm.h = static_cast<int>(viewSize.y);
-        dm.format = 0; // let SDL pick a supported format
-        dm.refresh_rate = 0;
-        if(SDL_SetWindowDisplayMode(window_.get(), &dm) != 0)
-        {
-            std::cerr << "SDL_SetWindowDisplayMode failed: " << SDL_GetError() << std::endl;
-            return;
-        }
-
-        const Uint32 flags = SDL_GetWindowFlags(window_.get());
-        if(!(flags & SDL_WINDOW_FULLSCREEN))
-        {
-            if(SDL_SetWindowFullscreen(window_.get(), SDL_WINDOW_FULLSCREEN) != 0)
-            {
-                std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
-                return;
-            }
-        } else if(viewSize != appliedResolution_)
-        {
-            // Already fullscreen and the resolution changed. Toggle fullscreen off and
-            // back on so SDL/Wayland actually applies the new display mode.
-            if(SDL_SetWindowFullscreen(window_.get(), 0) != 0)
-            {
-                std::cerr << "SDL_SetWindowFullscreen(0) failed: " << SDL_GetError() << std::endl;
-                return;
-            }
-            SDL_SetWindowSize(window_.get(), viewSize.x, viewSize.y);
-            if(SDL_SetWindowFullscreen(window_.get(), SDL_WINDOW_FULLSCREEN) != 0)
-            {
-                std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
-                return;
-            }
-        }
-    } else
-    {
-        if(SDL_SetWindowFullscreen(window_.get(), 0) != 0)
-        {
-            std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
-            return;
-        }
-        SDL_SetWindowSize(window_.get(), viewSize.x, viewSize.y);
-        SDL_SetWindowPosition(window_.get(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-    }
-
-    UpdateDisplaySize(viewSize);
+    if(SDL_SetWindowFullscreen(window_.get(), fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0) != 0)
+        std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
+    syncWindowState();
 }
 
 void CGame::setGLViewport() // NOLINT(readability-make-member-function-const)
@@ -126,11 +106,25 @@ void CGame::setScissor(const Rect& rect) const
               static_cast<int>(size.y));
 }
 
-void CGame::UpdateDisplaySize(const Extent& newSize)
+void CGame::syncWindowState()
 {
-    viewSize = newSize;
-    appliedResolution_ = viewSize;
-    appliedFullscreen_ = fullscreen;
+    int width = 0, height = 0;
+    SDL_GetWindowSize(window_.get(), &width, &height);
+    // The size can be 0 while the window is minimized
+    if(width <= 0 || height <= 0)
+        return;
+    viewSize = Extent(width, height);
+
+    const auto windowFlags = SDL_GetWindowFlags(window_.get());
+    // The system can also toggle fullscreen, e.g. with a desktop shortcut
+    fullscreen = (windowFlags & SDL_WINDOW_FULLSCREEN) != 0;
+    if(!fullscreen)
+    {
+        // Remember the size and maximized state for the next start
+        maximized = (windowFlags & SDL_WINDOW_MAXIMIZED) != 0;
+        if(!maximized)
+            normalWindowSize = viewSize;
+    }
 
     setGLViewport();
     for(const auto& window : Windows)

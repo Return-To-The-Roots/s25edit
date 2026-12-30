@@ -24,6 +24,9 @@ class CGame
 
 public:
     Extent viewSize;
+    /// Size of the window while it is neither maximized nor fullscreen
+    Extent normalWindowSize;
+    bool maximized = false;
     bool fullscreen;
     /// Scroll the map by dragging it with the cursor instead of keeping the cursor in place
     bool dragScrolling = false;
@@ -45,8 +48,6 @@ private:
     std::string lastFps;
 
     Uint32 lastFrameTime = 0;
-    Extent appliedResolution_ = Extent{0, 0}; ///< Last resolution we applied to the window/display
-    bool appliedFullscreen_ = false;          ///< Last fullscreen state we applied
 
     // Textures for splash screen and cursor
     Texture splashBg_;
@@ -78,6 +79,8 @@ private:
 
     void SetAppIcon();
     void setGLViewport();
+    /// Read window size and state from SDL and update the view and tool windows
+    void syncWindowState();
     bool CreateWindowAndGLContext();
     bool isMapCursorFrozen() const;
     /// The position of button events may differ slightly from the frozen cursor
@@ -86,19 +89,18 @@ private:
     CWindow* getWindowWithActiveTextfield() const;
 
 public:
-    // Apply current viewSize and fullscreen settings to the window/display.
+    /// Apply the fullscreen setting to the window
     void ApplyWindowChanges();
 
     void LoadSettings();
     void SaveSettings() const;
 
-    CGame(Extent viewSize_, bool fullscreen_);
+    CGame(Extent normalWindowSize, bool fullscreen);
     ~CGame();
 
     int Execute();
 
     bool Init();
-    void UpdateDisplaySize(const Extent& newSize);
 
     void EventHandling(SDL_Event* Event);
 

@@ -37,8 +37,9 @@ namespace bfs = boost::filesystem;
 
 boost::program_options::variables_map parse_cmdline_args(int argc, char* argv[]);
 
-CGame::CGame(Extent viewSize_, bool fullscreen_)
-    : viewSize(viewSize_), fullscreen(fullscreen_), Running(true), showLoadScreen(true)
+CGame::CGame(Extent normalWindowSize, bool fullscreen)
+    : viewSize(normalWindowSize), normalWindowSize(normalWindowSize), fullscreen(fullscreen), Running(true),
+      showLoadScreen(true)
 {
     global::s2 = this;
 }
@@ -72,6 +73,8 @@ int CGame::Execute()
         Render();
     }
 
+    // The window may have been resized or maximized since the last save
+    SaveSettings();
     return 0;
 }
 
@@ -171,6 +174,8 @@ void CGame::enterEditor(std::unique_ptr<bobMAP> newMap, const boost::filesystem:
     for(auto& menu : Menus)
         menu->setWaste();
     callback::ShowStatus(MAP_QUIT);
+    // A map can also be loaded while the options menu is open, so stop its callback as well
+    callback::submenuOptions(MAP_QUIT);
     // Close the old map first. Closing it later would delete the pictures of the new map.
     delMapObj();
     setMapObj(std::make_unique<CMap>(std::move(newMap), filepath));
@@ -192,7 +197,8 @@ void CGame::LoadSettings()
     const int width = getInt("width", 0);
     const int height = getInt("height", 0);
     if(width > 0 && height > 0)
-        viewSize = Extent(width, height);
+        normalWindowSize = Extent(width, height);
+    maximized = getInt("maximized", maximized) != 0;
     fullscreen = getInt("fullscreen", fullscreen) != 0;
     dragScrolling = getInt("drag_scrolling", dragScrolling) != 0;
 }
@@ -202,8 +208,9 @@ void CGame::SaveSettings() const
     libsiedler2::Archiv settings;
     settings.push(std::make_unique<libsiedler2::ArchivItem_Ini>("editor"));
     auto& ini = dynamic_cast<libsiedler2::ArchivItem_Ini&>(*settings.find("editor"));
-    ini.setValue("width", viewSize.x);
-    ini.setValue("height", viewSize.y);
+    ini.setValue("width", static_cast<int>(normalWindowSize.x));
+    ini.setValue("height", static_cast<int>(normalWindowSize.y));
+    ini.setValue("maximized", static_cast<int>(maximized));
     ini.setValue("fullscreen", static_cast<int>(fullscreen));
     ini.setValue("drag_scrolling", static_cast<int>(dragScrolling));
     const bfs::path settingsPath = RTTRCONFIG.expandPath("<RTTR_USERDATA>/s25edit.ini");
@@ -386,9 +393,12 @@ int main(int argc, char* argv[])
         s2->LoadSettings();
         // Options given on the command line take precedence over the stored settings
         if(!widthOpt.defaulted())
-            s2->viewSize.x = widthOpt.as<unsigned>();
+            s2->normalWindowSize.x = widthOpt.as<unsigned>();
         if(!heightOpt.defaulted())
-            s2->viewSize.y = heightOpt.as<unsigned>();
+            s2->normalWindowSize.y = heightOpt.as<unsigned>();
+        // A size only makes sense for a normal window
+        if(!widthOpt.defaulted() || !heightOpt.defaulted())
+            s2->maximized = s2->fullscreen = false;
         if(!fullscreenOpt.defaulted())
             s2->fullscreen = fullscreenOpt.as<bool>();
         result = s2->Execute();
