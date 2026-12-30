@@ -119,6 +119,13 @@ void CGame::setGLViewport() // NOLINT(readability-make-member-function-const)
     glLoadIdentity();
 }
 
+void CGame::setScissor(const Rect& rect) const
+{
+    const auto size = rect.getSize();
+    glScissor(rect.left, static_cast<int>(viewSize.y) - rect.bottom, static_cast<int>(size.x),
+              static_cast<int>(size.y));
+}
+
 void CGame::UpdateDisplaySize(const Extent& newSize)
 {
     viewSize = newSize;
