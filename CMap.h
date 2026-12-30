@@ -17,7 +17,7 @@
 #include <string>
 
 /// Area of the special objects icon in the right menu bar that opens the menu when clicked,
-/// relative to the middle of the window's right edge
+/// relative to the middle of the view's right edge
 constexpr Rect SPECIAL_OBJECTS_ICON_AREA(-37, -202, 37, 37);
 /// Area of the tent picture drawn as that icon, relative to the same point
 constexpr Rect SPECIAL_OBJECTS_ICON_PICTURE_AREA(SPECIAL_OBJECTS_ICON_AREA.left + 1, SPECIAL_OBJECTS_ICON_AREA.top + 9,

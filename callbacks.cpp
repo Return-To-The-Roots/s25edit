@@ -228,23 +228,22 @@ void callback::submenuOptions(int Param)
         case INITIALIZING_CALL:
             SubMenu = global::s2->RegisterMenu(std::make_unique<CMenu>(SPLASHSCREEN_SUBMENU3));
             // add button for "back to main menu"
-            SubMenu->addButton(submenuOptions, MAINMENU, Position(global::s2->GameResolution.x / 2 - 100, 440),
+            SubMenu->addButton(submenuOptions, MAINMENU, Position(global::s2->viewSize.x / 2 - 100, 440),
                                Extent(200, 20), BUTTON_RED1, "back");
             // add menu title
-            SubMenu->addText("Options", Position(global::s2->GameResolution.x / 2 - 20, 10), FontSize::Large);
+            SubMenu->addText("Options", Position(global::s2->viewSize.x / 2 - 20, 10), FontSize::Large);
             // add screen resolution
             if(TextResolution)
                 SubMenu->delText(TextResolution);
             TextResolution = SubMenu->addText(
               // Avoid locale-dependent thousands separators from helpers::format
-              "Game Resolution: " + std::to_string(global::s2->GameResolution.x) + "*"
-                + std::to_string(global::s2->GameResolution.y) + " / "
-                + (global::s2->fullscreen ? "Fullscreen" : "Window"),
-              Position(global::s2->GameResolution.x / 2 - 110, 50), FontSize::Medium);
+              "Game Resolution: " + std::to_string(global::s2->viewSize.x) + "*"
+                + std::to_string(global::s2->viewSize.y) + " / " + (global::s2->fullscreen ? "Fullscreen" : "Window"),
+              Position(global::s2->viewSize.x / 2 - 110, 50), FontSize::Medium);
             if(ButtonFullscreen)
                 SubMenu->delButton(ButtonFullscreen);
             ButtonFullscreen =
-              SubMenu->addButton(submenuOptions, FULLSCREEN, Position(global::s2->GameResolution.x / 2 - 100, 380),
+              SubMenu->addButton(submenuOptions, FULLSCREEN, Position(global::s2->viewSize.x / 2 - 100, 380),
                                  Extent(200, 20), BUTTON_RED1, (global::s2->fullscreen ? "WINDOW" : "FULLSCREEN"));
             if(ButtonDragScrolling)
                 SubMenu->delButton(ButtonDragScrolling);
@@ -296,8 +295,8 @@ void callback::submenuOptions(int Param)
                         label.append(padding, ' ');
                     label += " (" + std::to_string(ratio.first) + ":" + std::to_string(ratio.second) + ")";
                     SelectBoxRes->addOption(label, [res](int) {
-                        global::s2->GameResolution.x = res.first;
-                        global::s2->GameResolution.y = res.second;
+                        global::s2->viewSize.x = res.first;
+                        global::s2->viewSize.y = res.second;
                         submenuOptions(GRAPHICS_CHANGE);
                     });
                 }
@@ -362,7 +361,7 @@ void callback::EditorHelpMenu(int Param)
         case INITIALIZING_CALL:
             if(WNDHelp)
                 break;
-            // Wide enough for the longest help line, but never wider than the screen
+            // Wide enough for the longest help line, but never wider than the view
             WNDHelp = global::s2->RegisterWindow(std::make_unique<CWindow>(
               EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(std::min(760u, global::s2->getRes().x), 380),
               "Hilfe", WINDOW_GREEN2, WINDOW_CLOSE | WINDOW_MOVE | WINDOW_RESIZE | WINDOW_MINIMIZE));
@@ -1824,7 +1823,7 @@ void callback::EditorCreateMenu(int Param)
     static CFont* TextBorder = nullptr;
     static int border = 0;
     static int border_texture = TRIANGLE_TEXTURE_SNOW;
-    static Position Pos(global::s2->GameResolution.x / 2 - 125, global::s2->GameResolution.y / 2 - 175);
+    static Position Pos(global::s2->viewSize.x / 2 - 125, global::s2->viewSize.y / 2 - 175);
 
     enum
     {
@@ -2817,7 +2816,7 @@ void callback::submenu1(int Param)
         case GREATMOON:
             SubMenu->addText("Title!", Position(300, 10), FontSize::Large);
             SubMenu->addText(
-              helpers::format("Window X: %d Window Y: %d", global::s2->GameResolution.x, global::s2->GameResolution.y),
+              helpers::format("Window X: %d Window Y: %d", global::s2->viewSize.x, global::s2->viewSize.y),
               Position(10, 10), FontSize::Large);
             break;
 

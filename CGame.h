@@ -23,7 +23,7 @@ class CGame
     friend class CDebug;
 
 public:
-    Extent GameResolution;
+    Extent viewSize;
     bool fullscreen;
     /// Scroll the map by dragging it with the cursor instead of keeping the cursor in place
     bool dragScrolling = false;
@@ -86,13 +86,13 @@ private:
     CWindow* getWindowWithActiveTextfield() const;
 
 public:
-    // Apply current GameResolution and fullscreen settings to the window/display.
+    // Apply current viewSize and fullscreen settings to the window/display.
     void ApplyWindowChanges();
 
     void LoadSettings();
     void SaveSettings() const;
 
-    CGame(Extent GameResolution_, bool fullscreen_);
+    CGame(Extent viewSize_, bool fullscreen_);
     ~CGame();
 
     int Execute();
@@ -118,5 +118,5 @@ public:
     CMap* getMapObj();
     void delMapObj();
     void enterEditor(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath = {});
-    auto getRes() const { return GameResolution; }
+    auto getRes() const { return viewSize; }
 };

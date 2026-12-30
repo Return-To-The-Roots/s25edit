@@ -121,7 +121,7 @@ void CMap::constructMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem:
     Surf_RightMenubar.reset();
     displayRect.left = 0;
     displayRect.top = 0;
-    displayRect.setSize(global::s2->GameResolution);
+    displayRect.setSize(global::s2->viewSize);
 
     // load the right MAP0x.LST for all pictures
     loadMapPics();
@@ -1108,10 +1108,9 @@ void CMap::setWaterAndLavaColors(unsigned step)
 
 void CMap::render()
 {
-    // check if game resolution has been changed
-    if(displayRect.getSize() != global::s2->GameResolution)
+    if(displayRect.getSize() != global::s2->viewSize)
     {
-        displayRect.setSize(global::s2->GameResolution);
+        displayRect.setSize(global::s2->viewSize);
         Surf_Map.reset();
     }
     // Move the view back into the map: As the map repeats, moving it by whole map sizes shows the same.

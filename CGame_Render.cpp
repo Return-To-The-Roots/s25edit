@@ -65,7 +65,7 @@ void CGame::Render()
     // if the S2 loading screen is shown, render only this until user clicks a mouse button
     if(showLoadScreen)
     {
-        splashBg_.draw(Rect(0, 0, GameResolution.x, GameResolution.y));
+        splashBg_.draw(Rect(0, 0, viewSize.x, viewSize.y));
         SDL_GL_SwapWindow(window_.get());
         return;
     }
@@ -94,10 +94,10 @@ void CGame::Render()
                                  FontColor::Orange);
 
             mapTex_.load(mapSurf);
-            mapTex_.draw(Rect(0, 0, GameResolution.x, GameResolution.y));
+            mapTex_.draw(Rect(0, 0, viewSize.x, viewSize.y));
             // The game files contain no icon for the special objects menu, so draw a small copy of the tent
             getBmpTexture(MIS2BOBS_TENT, true)
-              .draw(Rect::move(SPECIAL_OBJECTS_ICON_PICTURE_AREA, Position(GameResolution.x, GameResolution.y / 2)));
+              .draw(Rect::move(SPECIAL_OBJECTS_ICON_PICTURE_AREA, Position(viewSize.x, viewSize.y / 2)));
         }
     }
 

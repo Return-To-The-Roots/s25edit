@@ -36,8 +36,8 @@ namespace bfs = boost::filesystem;
 
 boost::program_options::variables_map parse_cmdline_args(int argc, char* argv[]);
 
-CGame::CGame(Extent GameResolution_, bool fullscreen_)
-    : GameResolution(GameResolution_), fullscreen(fullscreen_), Running(true), showLoadScreen(true)
+CGame::CGame(Extent viewSize_, bool fullscreen_)
+    : viewSize(viewSize_), fullscreen(fullscreen_), Running(true), showLoadScreen(true)
 {
     global::s2 = this;
 }
@@ -182,8 +182,8 @@ void CGame::LoadSettings()
     const auto* ini = dynamic_cast<const libsiedler2::ArchivItem_Ini*>(settings.find("editor"));
     if(!ini)
         return;
-    GameResolution.x = ini->getValue("width", static_cast<int>(GameResolution.x));
-    GameResolution.y = ini->getValue("height", static_cast<int>(GameResolution.y));
+    viewSize.x = ini->getValue("width", static_cast<int>(viewSize.x));
+    viewSize.y = ini->getValue("height", static_cast<int>(viewSize.y));
     fullscreen = ini->getValue("fullscreen", fullscreen);
     dragScrolling = ini->getValue("drag_scrolling", dragScrolling);
 }
@@ -193,8 +193,8 @@ void CGame::SaveSettings() const
     libsiedler2::Archiv settings;
     settings.push(std::make_unique<libsiedler2::ArchivItem_Ini>("editor"));
     auto& ini = dynamic_cast<libsiedler2::ArchivItem_Ini&>(*settings.find("editor"));
-    ini.setValue("width", GameResolution.x);
-    ini.setValue("height", GameResolution.y);
+    ini.setValue("width", viewSize.x);
+    ini.setValue("height", viewSize.y);
     ini.setValue("fullscreen", static_cast<int>(fullscreen));
     ini.setValue("drag_scrolling", static_cast<int>(dragScrolling));
     const bfs::path settingsPath = RTTRCONFIG.expandPath("<RTTR_USERDATA>/s25edit.ini");
