@@ -10,6 +10,7 @@
 #include <boost/filesystem/path.hpp>
 #include <Point.h>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,13 +24,16 @@ class CGame
     friend class CDebug;
 
 public:
+    /// Size of the view in which everything is drawn: drawable size in pixels divided by the effective GUI scale
     Extent viewSize;
-    /// Size of the window while it is neither maximized nor fullscreen
+    /// Size of the window in points while it is neither maximized nor fullscreen
     Extent normalWindowSize;
     bool maximized = false;
     bool fullscreen;
     /// Scroll the map by dragging it with the cursor instead of keeping the cursor in place
     bool dragScrolling = false;
+    /// GUI scale in percent, unset = Auto (use the display scaling)
+    std::optional<unsigned> guiScalePercent;
 
     bool Running;
     bool showLoadScreen;
@@ -48,6 +52,9 @@ private:
     std::string lastFps;
 
     Uint32 lastFrameTime = 0;
+    Extent windowSize_;                  ///< Current size of the window in points
+    Extent drawableSize_ = Extent{0, 0}; ///< Current size of the GL drawable in pixels
+    static constexpr unsigned minGuiScalePercent = 100;
 
     // Textures for splash screen and cursor
     Texture splashBg_;
@@ -76,11 +83,15 @@ private:
     std::vector<void (*)(int)> Callbacks;
     // Object for the Map
     std::unique_ptr<CMap> MapObj;
+    /// Fractional mouse motion (in view units) carried over to the next motion event
+    PointF mouseMotionRemainder_ = PointF(0, 0);
 
     void SetAppIcon();
     void setGLViewport();
-    /// Read window size and state from SDL and update the view and tool windows
+    /// Read window size and state from SDL and update the view, cursor and tool windows
     void syncWindowState();
+    /// Convert the mouse position and motion of the event from points to view units
+    void scaleMouseEvent(SDL_Event& event);
     bool CreateWindowAndGLContext();
     bool isMapCursorFrozen() const;
     /// The position of button events may differ slightly from the frozen cursor
@@ -89,7 +100,7 @@ private:
     CWindow* getWindowWithActiveTextfield() const;
 
 public:
-    /// Apply the fullscreen setting to the window
+    /// Apply the fullscreen and GUI scale settings
     void ApplyWindowChanges();
 
     void LoadSettings();
@@ -121,6 +132,10 @@ public:
     void delMapObj();
     void enterEditor(std::unique_ptr<bobMAP> newMap, const boost::filesystem::path& filepath = {});
 
+    /// Convert window coordinates (points) to view coordinates
+    Position windowToView(Position pos) const;
+    /// Convert view coordinates to window coordinates (points), clamped to the window
+    Position viewToWindow(Position pos) const;
     /// Set the GL scissor rect from view coordinates
     void setScissor(const Rect& rect) const;
 };

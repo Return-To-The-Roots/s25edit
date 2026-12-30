@@ -25,9 +25,13 @@ The editor stores its settings (some can also be changed under "Options" in the 
 user data directory:
 
 - `[editor]`
-  - `width`, `height`: Size of the window while it is neither maximized nor fullscreen
+  - `width`, `height`: Size of the window while it is neither maximized nor fullscreen, in pixels at 100% display
+    scaling
   - `maximized`: `1` for a maximized window
   - `fullscreen`: `1` for fullscreen (using the desktop resolution)
+  - `gui_scale`: GUI scale in percent, `0` for automatic (the display scaling). Other values below 100 are ignored. If
+    the window is too small for the scale, a smaller one is used, so that there is still enough space for the menus
+    (800x600).
   - `drag_scrolling`: How the map scrolls with the right mouse button: `0` keeps the cursor in place, which moves the
     cursor back to its position after every movement. This doesn't work with graphics tablets or VMs with mouse
     integration, which report the position of the device. `1` drags the map with the cursor instead.

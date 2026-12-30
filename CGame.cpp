@@ -39,7 +39,7 @@ boost::program_options::variables_map parse_cmdline_args(int argc, char* argv[])
 
 CGame::CGame(Extent normalWindowSize, bool fullscreen)
     : viewSize(normalWindowSize), normalWindowSize(normalWindowSize), fullscreen(fullscreen), Running(true),
-      showLoadScreen(true)
+      showLoadScreen(true), windowSize_(normalWindowSize)
 {
     global::s2 = this;
 }
@@ -200,6 +200,9 @@ void CGame::LoadSettings()
         normalWindowSize = Extent(width, height);
     maximized = getInt("maximized", maximized) != 0;
     fullscreen = getInt("fullscreen", fullscreen) != 0;
+    const int guiScale = getInt("gui_scale", 0);
+    if(guiScale >= static_cast<int>(minGuiScalePercent))
+        guiScalePercent = guiScale;
     dragScrolling = getInt("drag_scrolling", dragScrolling) != 0;
 }
 
@@ -212,6 +215,7 @@ void CGame::SaveSettings() const
     ini.setValue("height", static_cast<int>(normalWindowSize.y));
     ini.setValue("maximized", static_cast<int>(maximized));
     ini.setValue("fullscreen", static_cast<int>(fullscreen));
+    ini.setValue("gui_scale", static_cast<int>(guiScalePercent.value_or(0)));
     ini.setValue("drag_scrolling", static_cast<int>(dragScrolling));
     const bfs::path settingsPath = RTTRCONFIG.expandPath("<RTTR_USERDATA>/s25edit.ini");
     // The user data directory does not exist if the game was never started
@@ -375,6 +379,11 @@ int main(int argc, char* argv[])
     }
 
     std::cout << "Initializing SDL...";
+    // The hint is set by name, as older SDL headers lack the constant. SDL ignores hints it doesn't know.
+
+    // On Windows, use points for window sizes and positions like on macOS and Wayland. SDL then also resizes the window
+    // when it is moved to a display with different scaling.
+    SDL_SetHint("SDL_WINDOWS_DPI_SCALING", "1");
     if(SDL_Init(SDL_INIT_EVERYTHING) < 0)
     {
         std::cout << "failure";

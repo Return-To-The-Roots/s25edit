@@ -20,6 +20,7 @@
 #include "CollisionDetection.h"
 #include "globals.h"
 #include "helpers/MaxEnumValue.h"
+#include "helpers/containerUtils.h"
 #include "helpers/format.hpp"
 #include "s25util/fileFuncs.h"
 #include "s25util/strAlgos.h"
@@ -28,6 +29,7 @@
 #include <algorithm>
 #include <cctype>
 #include <map>
+#include <optional>
 
 namespace bfs = boost::filesystem;
 
@@ -207,7 +209,10 @@ void callback::submenuOptions(int Param)
     static CMenu* SubMenu = nullptr;
     // Changes are only applied when saved
     static bool pendingFullscreen = false;
+    static std::optional<unsigned> pendingGuiScale;
     static bool pendingDragScrolling = false;
+    // GUI scales in percent (unset = Auto), in the order of the drop-down
+    static std::vector<std::optional<unsigned>> guiScales;
     // Applied state the menu was built for
     static bool builtFullscreen = false;
     static Extent builtViewSize(0, 0);
@@ -228,6 +233,14 @@ void callback::submenuOptions(int Param)
             if(Param == INITIALIZING_CALL)
             {
                 global::s2->RegisterCallback(submenuOptions);
+                pendingGuiScale = global::s2->guiScalePercent;
+                guiScales = {std::nullopt, 100, 125, 150, 200, 250, 300, 400};
+                // Keep a custom scale from the settings file selectable
+                if(!helpers::contains(guiScales, pendingGuiScale))
+                {
+                    guiScales.insert(std::lower_bound(guiScales.begin(), guiScales.end(), pendingGuiScale),
+                                     pendingGuiScale);
+                }
                 pendingDragScrolling = global::s2->dragScrolling;
             }
             // Fullscreen may have been toggled outside the menu (e.g. with Alt+Enter)
@@ -243,14 +256,22 @@ void callback::submenuOptions(int Param)
             constexpr Extent dropDownSize(140, 20);
             constexpr int columnGap = 20;
             const Position columnOffset(static_cast<int>(dropDownSize.x) + columnGap, 0);
-            const Position displayModePos(centerX - columnGap / 2 - static_cast<int>(dropDownSize.x), 110);
-            const Position scrollingPos = displayModePos + columnOffset;
+            const Position guiScalePos(centerX - static_cast<int>(dropDownSize.x) / 2, 110);
+            const Position displayModePos = guiScalePos - columnOffset, scrollingPos = guiScalePos + columnOffset;
             constexpr Position labelOffset(0, -20);
             SubMenu->addText("Display mode", displayModePos + labelOffset, FontSize::Medium);
+            SubMenu->addText("GUI scale", guiScalePos + labelOffset, FontSize::Medium);
             SubMenu->addText("Map scrolling", scrollingPos + labelOffset, FontSize::Medium);
 
             SubMenu->addDropDown(displayModePos, dropDownSize, {"Window", "Fullscreen"}, pendingFullscreen ? 1u : 0u,
                                  [](unsigned index) noexcept { pendingFullscreen = index == 1; });
+
+            std::vector<std::string> guiScaleLabels;
+            for(const auto& percent : guiScales)
+                guiScaleLabels.push_back(percent ? std::to_string(*percent) + "%" : "Auto");
+            SubMenu->addDropDown(guiScalePos, dropDownSize, std::move(guiScaleLabels),
+                                 static_cast<unsigned>(helpers::indexOf(guiScales, pendingGuiScale)),
+                                 [](unsigned index) noexcept { pendingGuiScale = guiScales[index]; });
 
             SubMenu->addDropDown(scrollingPos, dropDownSize, {"Fixed cursor", "Drag map"},
                                  pendingDragScrolling ? 1u : 0u,
@@ -286,6 +307,7 @@ void callback::submenuOptions(int Param)
         case SAVE:
             assert(SubMenu);
             global::s2->fullscreen = pendingFullscreen;
+            global::s2->guiScalePercent = pendingGuiScale;
             global::s2->dragScrolling = pendingDragScrolling;
             global::s2->ApplyWindowChanges();
             global::s2->SaveSettings();
@@ -2486,6 +2508,7 @@ void callback::MinimapMenu(int Param)
                 Position mouse;
                 if(SDL_GetMouseState(&mouse.x, &mouse.y) & SDL_BUTTON(1))
                 {
+                    mouse = global::s2->windowToView(mouse);
                     const auto& border = WNDMinimap->getBorderSizes();
                     const Rect content(WNDMinimap->getPos() + Position(border.left, border.top),
                                        WNDMinimap->getSize() - WNDMinimap->getBorderSize());
@@ -2766,9 +2789,8 @@ void callback::submenu1(int Param)
 
         case GREATMOON:
             SubMenu->addText("Title!", Position(300, 10), FontSize::Large);
-            SubMenu->addText(
-              helpers::format("Window X: %d Window Y: %d", global::s2->viewSize.x, global::s2->viewSize.y),
-              Position(10, 10), FontSize::Large);
+            SubMenu->addText(helpers::format("View X: %d View Y: %d", global::s2->viewSize.x, global::s2->viewSize.y),
+                             Position(10, 10), FontSize::Large);
             break;
 
         case SMALLMOON:

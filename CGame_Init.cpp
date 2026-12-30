@@ -12,15 +12,20 @@
 #include "RttrConfig.h"
 #include "callbacks.h"
 #include "globals.h"
+#include "helpers/mathFuncs.h"
 #include "lua/GameDataLoader.h"
 #include <glad/glad.h>
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 
 namespace {
-/// Smallest window in which all buttons of the menus are reachable
+/// Smallest window (in points) in which all buttons of the menus are reachable
 constexpr Extent minWindowSize{640, 480};
 /// Share of the usable display size for windows that would be too large, leaving room for title bar and borders
 constexpr unsigned reducedWindowPercent = 80;
+/// A GUI scale above 100% is reduced until the view has at least this size, so there is enough space for the menus
+constexpr Extent minScaledViewSize{800, 600};
 } // namespace
 
 bool CGame::CreateWindowAndGLContext()
@@ -45,9 +50,9 @@ bool CGame::CreateWindowAndGLContext()
     }
     normalWindowSize = elMax(normalWindowSize, minSize);
 
-    window_.reset(SDL_CreateWindow("Return to the Roots Map editor [BETA]", SDL_WINDOWPOS_CENTERED,
-                                   SDL_WINDOWPOS_CENTERED, normalWindowSize.x, normalWindowSize.y,
-                                   SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE));
+    window_.reset(SDL_CreateWindow(
+      "Return to the Roots Map editor [BETA]", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, normalWindowSize.x,
+      normalWindowSize.y, SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI));
     if(!window_)
         return false;
     SDL_SetWindowMinimumSize(window_.get(), minSize.x, minSize.y);
@@ -85,13 +90,7 @@ void CGame::ApplyWindowChanges()
 
 void CGame::setGLViewport() // NOLINT(readability-make-member-function-const)
 {
-    if(!window_)
-        return;
-    int w = 0, h = 0;
-    SDL_GL_GetDrawableSize(window_.get(), &w, &h);
-    if(w == 0 || h == 0)
-        return;
-    glViewport(0, 0, w, h);
+    glViewport(0, 0, drawableSize_.x, drawableSize_.y);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     glOrtho(0, viewSize.x, viewSize.y, 0, -1, 1);
@@ -99,21 +98,43 @@ void CGame::setGLViewport() // NOLINT(readability-make-member-function-const)
     glLoadIdentity();
 }
 
+Position CGame::windowToView(Position pos) const
+{
+    const auto viewPos = Point<double>(pos) * viewSize / windowSize_;
+    return Position(static_cast<int>(std::floor(viewPos.x)), static_cast<int>(std::floor(viewPos.y)));
+}
+
+Position CGame::viewToWindow(Position pos) const
+{
+    // Round up, so converting a position from windowToView to window coordinates and back doesn't change it
+    const auto windowPos = Point<double>(pos) * windowSize_ / viewSize;
+    const Position roundedPos(static_cast<int>(std::ceil(windowPos.x)), static_cast<int>(std::ceil(windowPos.y)));
+    // The position may be outside of the window, e.g. if the window became smaller after storing it
+    return elMin(elMax(roundedPos, Position(0, 0)), Position(windowSize_) - Position(1, 1));
+}
+
 void CGame::setScissor(const Rect& rect) const
 {
-    const auto size = rect.getSize();
-    glScissor(rect.left, static_cast<int>(viewSize.y) - rect.bottom, static_cast<int>(size.x),
-              static_cast<int>(size.y));
+    const auto topLeft = Point<double>(rect.getOrigin()) * drawableSize_ / viewSize;
+    const auto bottomRight = Point<double>(rect.getEndPt()) * drawableSize_ / viewSize;
+    const auto left = static_cast<int>(std::floor(topLeft.x));
+    const auto top = static_cast<int>(std::floor(topLeft.y));
+    const auto right = static_cast<int>(std::ceil(bottomRight.x));
+    const auto bottom = static_cast<int>(std::ceil(bottomRight.y));
+    glScissor(left, static_cast<int>(drawableSize_.y) - bottom, right - left, bottom - top);
 }
 
 void CGame::syncWindowState()
 {
     int width = 0, height = 0;
     SDL_GetWindowSize(window_.get(), &width, &height);
+    int pixelWidth = 0, pixelHeight = 0;
+    SDL_GL_GetDrawableSize(window_.get(), &pixelWidth, &pixelHeight);
     // The size can be 0 while the window is minimized
-    if(width <= 0 || height <= 0)
+    if(width <= 0 || height <= 0 || pixelWidth <= 0 || pixelHeight <= 0)
         return;
-    viewSize = Extent(width, height);
+    drawableSize_ = Extent(pixelWidth, pixelHeight);
+    windowSize_ = Extent(width, height);
 
     const auto windowFlags = SDL_GetWindowFlags(window_.get());
     // The system can also toggle fullscreen, e.g. with a desktop shortcut
@@ -123,7 +144,22 @@ void CGame::syncWindowState()
         // Remember the size and maximized state for the next start
         maximized = (windowFlags & SDL_WINDOW_MAXIMIZED) != 0;
         if(!maximized)
-            normalWindowSize = viewSize;
+            normalWindowSize = windowSize_;
+    }
+
+    const Extent maxScalePercentPerAxis = drawableSize_ * 100u / minScaledViewSize;
+    const auto maxScalePercent =
+      std::max(minGuiScalePercent, std::min(maxScalePercentPerAxis.x, maxScalePercentPerAxis.y));
+    const auto displayScalePercent = helpers::iround<unsigned>(pixelWidth * 100.f / width);
+    const auto wantedScalePercent = guiScalePercent.value_or(displayScalePercent);
+    const auto scalePercent = std::clamp(wantedScalePercent, minGuiScalePercent, maxScalePercent);
+    viewSize = Extent(drawableSize_ * 100.f / scalePercent);
+    // The view position of the cursor can change with the window or the scale, even if the mouse doesn't move
+    if(!isMapCursorFrozen())
+    {
+        Position mousePos;
+        SDL_GetMouseState(&mousePos.x, &mousePos.y);
+        Cursor.pos = windowToView(mousePos);
     }
 
     setGLViewport();
