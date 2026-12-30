@@ -378,10 +378,19 @@ int main(int argc, char* argv[])
     int result = 0;
     try
     {
-        auto s2 = std::make_unique<CGame>(
-          Extent(programOptions["width"].as<unsigned>(), programOptions["height"].as<unsigned>()),
-          programOptions["fullscreen"].as<bool>());
+        const auto& widthOpt = programOptions["width"];
+        const auto& heightOpt = programOptions["height"];
+        const auto& fullscreenOpt = programOptions["fullscreen"];
+        auto s2 =
+          std::make_unique<CGame>(Extent(widthOpt.as<unsigned>(), heightOpt.as<unsigned>()), fullscreenOpt.as<bool>());
         s2->LoadSettings();
+        // Options given on the command line take precedence over the stored settings
+        if(!widthOpt.defaulted())
+            s2->viewSize.x = widthOpt.as<unsigned>();
+        if(!heightOpt.defaulted())
+            s2->viewSize.y = heightOpt.as<unsigned>();
+        if(!fullscreenOpt.defaulted())
+            s2->fullscreen = fullscreenOpt.as<bool>();
         result = s2->Execute();
     } catch(...)
     {
@@ -423,9 +432,6 @@ boost::program_options::variables_map parse_cmdline_args(int argc, char* argv[])
             cout << desc << endl;
             exit(EXIT_SUCCESS);
         }
-
-        cout << "Resolution set to: " << result["width"].as<unsigned>() << "x" << result["height"].as<unsigned>() << " "
-             << (result["fullscreen"].as<bool>() ? "fullscreen" : "window") << "-mode" << endl;
     } catch(exception& e)
     {
         cout << "error: " << e.what() << endl;
