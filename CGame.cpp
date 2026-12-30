@@ -12,6 +12,7 @@
 #include "files.h"
 #include "globals.h"
 #include "s25util/LocaleHelper.h"
+#include "s25util/StringConversion.h"
 #include "s25util/file_handle.h"
 #include <libsiedler2/ArchivItem_Ini.h>
 #include <libsiedler2/ErrorCodes.h>
@@ -184,10 +185,16 @@ void CGame::LoadSettings()
     const auto* ini = dynamic_cast<const libsiedler2::ArchivItem_Ini*>(settings.find("editor"));
     if(!ini)
         return;
-    viewSize.x = ini->getValue("width", static_cast<int>(viewSize.x));
-    viewSize.y = ini->getValue("height", static_cast<int>(viewSize.y));
-    fullscreen = ini->getValue("fullscreen", fullscreen);
-    dragScrolling = ini->getValue("drag_scrolling", dragScrolling);
+    // Ignore invalid values, as the file may have been edited by hand
+    const auto getInt = [ini](const std::string& name, int defaultValue) {
+        return s25util::fromStringClassicDef(ini->getValue(name, std::string()), defaultValue);
+    };
+    const int width = getInt("width", 0);
+    const int height = getInt("height", 0);
+    if(width > 0 && height > 0)
+        viewSize = Extent(width, height);
+    fullscreen = getInt("fullscreen", fullscreen) != 0;
+    dragScrolling = getInt("drag_scrolling", dragScrolling) != 0;
 }
 
 void CGame::SaveSettings() const
