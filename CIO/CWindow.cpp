@@ -65,6 +65,13 @@ CFont* CWindow::addCenteredText(std::string text, int y, FontSize fontsize, Font
     return addText(std::move(text), Position(innerWidth / 2, y), fontsize, color, FontAlign::Middle);
 }
 
+void CWindow::moveIntoView()
+{
+    const auto& viewSize = global::s2->viewSize;
+    const auto maxPos = viewSize - elMin(size_, viewSize);
+    pos_ = elMin(elMax(pos_, Position(0, 0)), Position(maxPos));
+}
+
 bool CWindow::hasActiveInputElement()
 {
     return helpers::containsIf(getTextFields(), [](const auto& text) { return text->isActive(); });
@@ -90,10 +97,7 @@ void CWindow::onMouseMotion(const SDL_MouseMotionEvent& motion)
     if(moving && canMove)
     {
         pos_ += Position(motion.xrel, motion.yrel);
-        // Clamp window position so it stays on screen
-        const auto& viewSize = global::s2->viewSize;
-        const auto maxPos = viewSize - elMin(size_, viewSize);
-        pos_ = elMin(elMax(pos_, Position(0, 0)), Position(maxPos));
+        moveIntoView();
     }
 
     // check whats happen to the close button

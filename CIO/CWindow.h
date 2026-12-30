@@ -82,6 +82,8 @@ public:
     void setTitle(const char* title);
     /// Return the thickness of the window frame on each edge
     static BorderSizes getFrameSizes();
+    /// Move the window into the view, aligning it to the left/top edge on any axis where it is too large
+    void moveIntoView();
     void onMouseMotion(const SDL_MouseMotionEvent& motion) final;
     void onMouseButton(const SDL_MouseButtonEvent& button) final;
     void onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos) final;
