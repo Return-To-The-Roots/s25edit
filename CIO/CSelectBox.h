@@ -61,16 +61,16 @@ private:
     /// Clamp a slider offset (from the track top) so the slider stays within the track
     int clampSliderPos(int sliderPos) const;
     /// Pass the event (relative to the select box) to the entries, only the visible ones are clickable
-    void setEntriesMouseData(const SDL_MouseButtonEvent& button);
+    void forwardMouseButtonToEntries(const SDL_MouseButtonEvent& button);
 
 public:
     CSelectBox(Position pos, Extent size, FontSize fontsize = FontSize::Large, FontColor text_color = FontColor::Yellow,
                int bg_color = -1);
     Position getPos() const { return pos_; }
     Extent getSize() const { return size_; }
-    void setMouseData(SDL_MouseButtonEvent button);
-    void setMouseData(SDL_MouseMotionEvent motion);
-    void setMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos);
+    void onMouseButton(SDL_MouseButtonEvent button);
+    void onMouseMotion(SDL_MouseMotionEvent motion);
+    void onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos);
     /// Scroll by lineDelta entries (negative = up), clamped to the valid range
     void scrollBy(int lineDelta);
     void draw(Position parentOrigin);

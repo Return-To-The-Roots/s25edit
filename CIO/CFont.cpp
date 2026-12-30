@@ -22,8 +22,9 @@
 #include <stdexcept>
 #include <tuple>
 
-CFont::CFont(std::string text, Position pos, FontSize fontsize, FontColor color)
-    : pos_(pos), string_(std::move(text)), fontsize_(fontsize), color_(color), initialColor_(color), clickedParam(0)
+CFont::CFont(std::string text, Position pos, FontSize fontsize, FontColor color, FontAlign align)
+    : pos_(pos), string_(std::move(text)), fontsize_(fontsize), color_(color), initialColor_(color), align_(align),
+      clickedParam(0)
 {
     size_ = Extent(getTextWidth(string_, fontsize_), getLineHeight(fontsize_));
 }
@@ -52,7 +53,7 @@ void CFont::setText(std::string text)
     size_ = Extent(getTextWidth(string_, fontsize_), getLineHeight(fontsize_));
 }
 
-void CFont::setMouseData(SDL_MouseButtonEvent button, const Rect& clickArea)
+void CFont::onMouseButton(const SDL_MouseButtonEvent& button, const Rect& clickArea)
 {
     if(!callback)
         return;
@@ -191,7 +192,7 @@ void CFont::draw(Position parentOrigin) const
 {
     if(string_.empty())
         return;
-    draw(string_, parentOrigin + pos_, fontsize_, color_, FontAlign::Left);
+    draw(string_, parentOrigin + pos_, fontsize_, color_, align_);
 }
 
 void CFont::draw(const std::string& string, Position pos, FontSize fontsize, FontColor color, FontAlign align)

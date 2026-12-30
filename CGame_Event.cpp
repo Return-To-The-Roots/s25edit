@@ -81,53 +81,36 @@ void CGame::useFrozenCursorPos(SDL_MouseButtonEvent& button) const
     }
 }
 
+CWindow* CGame::getWindowWithActiveTextfield() const
+{
+    CWindow* topmostWindow = nullptr;
+    for(const auto& Window : Windows)
+    {
+        if(!Window->isWaste() && (!topmostWindow || Window->getPriority() > topmostWindow->getPriority()))
+            topmostWindow = Window.get();
+    }
+    if(topmostWindow && topmostWindow->isMarked() && topmostWindow->hasActiveInputElement())
+        return topmostWindow;
+    return nullptr;
+}
+
 void CGame::EventHandling(SDL_Event* Event)
 {
     switch(Event->type)
     {
         case SDL_KEYDOWN:
         {
-            // NOTE: we will now deliver the data to menus, windows, map etc., sometimes we have to break the switch and
-            // stop
-            //      delivering earlier, for doing this we make use of a variable showing us the deliver status
-            bool delivered = false;
-            // now we walk through the windows and find out, if cursor is on one of these (ordered by priority)
-            // we have to change the prioritys of the windows (for rendering), so find the highest one
-            int highestPriority = 0;
-            for(auto& Window : Windows)
-            {
-                if(Window->getPriority() > highestPriority)
-                    highestPriority = Window->getPriority();
-            }
-
-            for(auto& Window : Windows)
-            {
-                if(!Window->isWaste() && Window->isMarked() && Window->getPriority() == highestPriority
-                   && Window->hasActiveInputElement())
-                {
-                    Window->setKeyboardData(Event->key);
-                    delivered = true;
-                    break;
-                }
-            }
-            // if (delivered)
-            //    break;
-
-            // deliver keyboard data to map if active
-            if(!delivered)
+            if(CWindow* window = getWindowWithActiveTextfield())
+                window->onKey(Event->key);
+            else
             {
                 if(MapObj && MapObj->isActive())
-                {
-                    MapObj->setKeyboardData(Event->key);
-                    // data has been delivered to map, so no menu is in the foreground --> stop delivering
-                    // break;
-                }
+                    MapObj->onKey(Event->key);
 
-                // deliver keyboard data to active menus
                 for(auto& Menu : Menus)
                 {
                     if(Menu->isActive() && !Menu->isWaste())
-                        Menu->setKeyboardData(Event->key);
+                        Menu->onKey(Event->key);
                 }
             }
 
@@ -144,14 +127,8 @@ void CGame::EventHandling(SDL_Event* Event)
                     break;
 
 #ifdef _ADMINMODE
-                case SDLK_F3: // if CTRL and ALT are pressed
-                    // if (SDL_GetModState() == (KMOD_LCTRL | KMOD_LALT))
-                    callback::debugger(INITIALIZING_CALL);
-                    break;
-                case SDLK_F4: // if CTRL and ALT are pressed
-                    // if (SDL_GetModState() == (KMOD_LCTRL | KMOD_LALT))
-                    callback::viewer(INITIALIZING_CALL);
-                    break;
+                case SDLK_F3: callback::debugger(INITIALIZING_CALL); break;
+                case SDLK_F4: callback::viewer(INITIALIZING_CALL); break;
 #endif
                 // F5 - F7 is ZOOM, F5 = zoom in, F6 = normal view, F7 = zoom out
                 case SDLK_F5: tryZoom(ZoomDirection::In, MapObj.get(), Cursor.pos); break;
@@ -168,7 +145,23 @@ void CGame::EventHandling(SDL_Event* Event)
         {
             // deliver keyboard data to map
             if(MapObj)
-                MapObj->setKeyboardData(Event->key);
+                MapObj->onKey(Event->key);
+
+            break;
+        }
+
+        case SDL_TEXTINPUT:
+        {
+            if(CWindow* window = getWindowWithActiveTextfield())
+                window->onTextInput(Event->text);
+            else
+            {
+                for(auto& Menu : Menus)
+                {
+                    if(Menu->isActive() && !Menu->isWaste())
+                        Menu->onTextInput(Event->text);
+                }
+            }
 
             break;
         }
@@ -176,7 +169,7 @@ void CGame::EventHandling(SDL_Event* Event)
         case SDL_MOUSEMOTION:
         {
             if(MapObj)
-                MapObj->onMouseMotion(Event->motion);
+                MapObj->stopActionsOfReleasedButtons(Event->motion.state);
             // setup mouse cursor data (it stays at the start position while scrolling the map)
             if(!isMapCursorFrozen())
                 Cursor.pos = Position(Event->motion.x, Event->motion.y);
@@ -184,7 +177,7 @@ void CGame::EventHandling(SDL_Event* Event)
             // Keep scrolling the map when the cursor moves over a window.
             if(MapObj && MapObj->isActive() && MapObj->isScrolling())
             {
-                MapObj->setMouseData(Event->motion);
+                MapObj->onMouseMotion(Event->motion);
                 break;
             }
 
@@ -211,9 +204,7 @@ void CGame::EventHandling(SDL_Event* Event)
                         if(isPointInRect(Event->motion.x, Event->motion.y, Rect(Window->getPos(), Window->getSize()))
                            || Window->isMoving() || Window->isResizing())
                         {
-                            // Windows[i]->setActive();
-                            // Windows[i]->setPriority(highestPriority+1);
-                            Window->setMouseData(Event->motion);
+                            Window->onMouseMotion(Event->motion);
                             delivered = true;
                             break;
                         }
@@ -229,7 +220,7 @@ void CGame::EventHandling(SDL_Event* Event)
             // deliver mouse motion data to map if active
             if(MapObj && MapObj->isActive())
             {
-                MapObj->setMouseData(Event->motion);
+                MapObj->onMouseMotion(Event->motion);
                 // data has been delivered to map, so no menu is in the foreground --> stop delivering
                 break;
             }
@@ -239,7 +230,7 @@ void CGame::EventHandling(SDL_Event* Event)
             {
                 if(Menu->isActive() && !Menu->isWaste())
                 {
-                    Menu->setMouseData(Event->motion);
+                    Menu->onMouseMotion(Event->motion);
                     break;
                 }
             }
@@ -291,7 +282,7 @@ void CGame::EventHandling(SDL_Event* Event)
                         {
                             Window->setActive();
                             Window->setPriority(highestPriority + 1);
-                            Window->setMouseData(Event->button);
+                            Window->onMouseButton(Event->button);
                             delivered = true;
                             break;
                         } else if(Window->isActive())
@@ -308,7 +299,7 @@ void CGame::EventHandling(SDL_Event* Event)
             // deliver mouse button data to map if active
             if(MapObj && MapObj->isActive())
             {
-                MapObj->setMouseData(Event->button);
+                MapObj->onMouseButton(Event->button);
                 // data has been delivered to map, so no menu is in the foreground --> stop delivering
                 break;
             }
@@ -317,7 +308,7 @@ void CGame::EventHandling(SDL_Event* Event)
             for(auto& Menu : Menus)
             {
                 if(Menu->isActive() && !Menu->isWaste())
-                    Menu->setMouseData(Event->button);
+                    Menu->onMouseButton(Event->button);
             }
 
             break;
@@ -351,37 +342,23 @@ void CGame::EventHandling(SDL_Event* Event)
                         // is the cursor INSIDE the window?
                         if(isPointInRect(Event->button.x, Event->button.y, Rect(Window->getPos(), Window->getSize())))
                         {
-                            // Windows[i]->setActive();
-                            // Windows[i]->setPriority(highestPriority+1);
-                            Window->setMouseData(Event->button);
+                            Window->onMouseButton(Event->button);
                             delivered = true;
                             break;
                         }
-                        // else if (Windows[i]->isActive())
-                        // Windows[i]->setInactive();
                     }
                 }
                 if(delivered)
                     break;
             }
-            // if mouse data has been deliverd, stop delivering anymore
-            /// We can't stop here cause of problems with the map. If user has the left mouse button pressed and
-            /// modifies the vertices, it will cause a problem if he walks over a window with pressed mouse button and
-            /// releases it in the window. So the MapObj needs the "release-event" of the mouse button.
-            // if (delivered)
-            // break;
-
-            // if still not delivered, keep delivering to secondary elements like menu or map
-
-            // deliver mouse button data to map if active
+            // The map needs the release even over a window, otherwise it would keep scrolling or modifying the vertices
             if(MapObj && MapObj->isActive())
             {
-                MapObj->setMouseData(Event->button);
+                MapObj->onMouseButton(Event->button);
                 // data has been delivered to map, so no menu is in the foreground --> stop delivering
                 break;
             }
 
-            /// now we do what we commented out a few lines before
             if(delivered)
                 break;
 
@@ -389,7 +366,7 @@ void CGame::EventHandling(SDL_Event* Event)
             for(auto& Menu : Menus)
             {
                 if(Menu->isActive() && !Menu->isWaste())
-                    Menu->setMouseData(Event->button);
+                    Menu->onMouseButton(Event->button);
             }
             break;
         }
@@ -406,7 +383,7 @@ void CGame::EventHandling(SDL_Event* Event)
             if(wndAtCursor)
             {
                 // Positions of the controls are relative to the window
-                wndAtCursor->setMouseWheel(Event->wheel, Cursor.pos - wndAtCursor->getPos());
+                wndAtCursor->onMouseWheel(Event->wheel, Cursor.pos - wndAtCursor->getPos());
                 break;
             }
             // Zoom the map if active
@@ -424,7 +401,7 @@ void CGame::EventHandling(SDL_Event* Event)
             for(auto& Menu : Menus)
             {
                 if(Menu->isActive() && !Menu->isWaste())
-                    Menu->setMouseWheel(Event->wheel, Cursor.pos);
+                    Menu->onMouseWheel(Event->wheel, Cursor.pos);
             }
             break;
         }

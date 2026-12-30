@@ -128,9 +128,8 @@ void callback::ShowStatus(int Param)
         WND = global::s2->RegisterWindow(std::make_unique<CWindow>(ShowStatus, WINDOWQUIT, WindowPos::Center,
                                                                    Extent(250, 110), "Status", WINDOW_GREEN1,
                                                                    WINDOW_CLOSE | WINDOW_MINIMIZE | WINDOW_MOVE));
+        WND->addCenteredText(text, 20, FontSize::Large, color);
         const int innerWidth = static_cast<int>(WND->getSize().x - WND->getBorderSize().x);
-        const int textWidth = static_cast<int>(CFont::getTextWidth(text, FontSize::Large));
-        WND->addText(text, Position((innerWidth - textWidth) / 2, 20), FontSize::Large, color);
         const Extent buttonSize(90, 20);
         WND->addButton(ShowStatus, WINDOWQUIT, Position((innerWidth - static_cast<int>(buttonSize.x)) / 2, 50),
                        buttonSize, BUTTON_GREY, "OK");
@@ -568,15 +567,12 @@ void callback::EditorLoadMenu(int Param)
             if(!WNDLoad || !CB_Filename || !BtnLoad || !BtnAbort)
                 break;
 
-            int borderL = global::bmpArray[WINDOW_LEFT_FRAME].w;
-            int borderR = global::bmpArray[WINDOW_RIGHT_FRAME].w;
-            int borderT = global::bmpArray[WINDOW_UPPER_FRAME].h;
-            int borderB = global::bmpArray[WINDOW_LOWER_FRAME].h;
+            const BorderSizes border = WNDLoad->getBorderSizes();
 
             int window_w = static_cast<int>(WNDLoad->getSize().x);
             int window_h = static_cast<int>(WNDLoad->getSize().y);
-            int client_w = window_w - borderL - borderR;
-            int client_h = window_h - borderT - borderB;
+            int client_w = window_w - border.left - border.right;
+            int client_h = window_h - border.top - border.bottom;
 
             // minimum size
             if(client_w < 200)
@@ -589,8 +585,8 @@ void callback::EditorLoadMenu(int Param)
             const int margin = 10;
             const int gap = 5;
 
-            int sb_x = borderL + margin;
-            int sb_y = borderT + gap;
+            int sb_x = border.left + margin;
+            int sb_y = border.top + gap;
             int sb_w = client_w - margin - gap - btn_w - margin; // left margin + gap to buttons + button + right margin
             int sb_h = client_h - gap - gap;                     // top gap + bottom gap
             if(sb_w < 50)
@@ -601,7 +597,7 @@ void callback::EditorLoadMenu(int Param)
             CB_Filename->setPos(Position(sb_x, sb_y));
             CB_Filename->setSize(Extent(sb_w, sb_h));
 
-            // buttons: same Y as original (140/165 + borderT),
+            // buttons: same Y as original (140/165 + top border),
             // X just right of the selectbox with a gap
             int btn_x = sb_x + sb_w + gap;
 
@@ -684,25 +680,34 @@ void callback::EditorSaveMenu(int Param)
             if(WNDSave)
                 break;
             {
+                constexpr int margin = 10;
+                constexpr FontSize fieldFont = FontSize::Large;
+                const Extent buttonSize(90, 20);
+                const auto fieldWidth = static_cast<int>(CTextfield::calcWidth(bobMAP::MAX_NAME_LENGTH, fieldFont));
+                const BorderSizes frame = CWindow::getFrameSizes();
+                const int buttonX = margin + fieldWidth - static_cast<int>(buttonSize.x);
+
                 WNDSave = global::s2->RegisterWindow(
-                  std::make_unique<CWindow>(EditorSaveMenu, WINDOWQUIT, WindowPos::Center, Extent(280, 200), "Save",
+                  std::make_unique<CWindow>(EditorSaveMenu, WINDOWQUIT, WindowPos::Center,
+                                            Extent(fieldWidth + 2 * margin + frame.left + frame.right, 200), "Save",
                                             WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MOVE));
                 MapObj = global::s2->getMapObj();
 
-                WNDSave->addText("Filename", Position(100, 2), FontSize::Small);
-                TXTF_Filename = WNDSave->addTextfield(Position(10, 13), 21, 1);
+                WNDSave->addCenteredText("Filename", 2, FontSize::Small);
+                // Same limit as the map name and author to keep the fields equally wide
+                TXTF_Filename = WNDSave->addTextfield(Position(margin, 13), bobMAP::MAX_NAME_LENGTH, fieldFont);
                 const bfs::path filePath = MapObj->getFilepath().empty() ? "MyMap" : MapObj->getFilepath();
                 initialFilename = filePath.filename();
                 TXTF_Filename->setText(initialFilename.string());
                 initialFilenameText = TXTF_Filename->getText();
-                WNDSave->addText("Mapname", Position(100, 38), FontSize::Small);
-                TXTF_Mapname = WNDSave->addTextfield(Position(10, 50), 21, 1);
+                WNDSave->addCenteredText("Mapname", 38, FontSize::Small);
+                TXTF_Mapname = WNDSave->addTextfield(Position(margin, 50), bobMAP::MAX_NAME_LENGTH, fieldFont);
                 TXTF_Mapname->setText(MapObj->getMapname());
-                WNDSave->addText("Author", Position(100, 75), FontSize::Small);
-                TXTF_Author = WNDSave->addTextfield(Position(10, 87), 21, 1);
+                WNDSave->addCenteredText("Author", 75, FontSize::Small);
+                TXTF_Author = WNDSave->addTextfield(Position(margin, 87), bobMAP::MAX_NAME_LENGTH, fieldFont);
                 TXTF_Author->setText(MapObj->getAuthor());
-                WNDSave->addButton(EditorSaveMenu, SAVEMAP, Position(170, 120), Extent(90, 20), BUTTON_GREY, "Save");
-                WNDSave->addButton(EditorSaveMenu, WINDOWQUIT, Position(170, 145), Extent(90, 20), BUTTON_RED1,
+                WNDSave->addButton(EditorSaveMenu, SAVEMAP, Position(buttonX, 120), buttonSize, BUTTON_GREY, "Save");
+                WNDSave->addButton(EditorSaveMenu, WINDOWQUIT, Position(buttonX, 145), buttonSize, BUTTON_RED1,
                                    "Abort");
                 break;
             }
@@ -1806,9 +1811,9 @@ void callback::EditorCreateMenu(int Param)
     static CWindow* WNDCreate = nullptr;
     static CMap* MapObj = nullptr;
     static CFont* TextWidth = nullptr;
-    static int width = 32;
+    static int width = MINMAPWIDTH;
     static CFont* TextHeight = nullptr;
-    static int height = 32;
+    static int height = MINMAPHEIGHT;
     static CButton* ButtonLandscape = nullptr;
     static int LandscapeType = 0; // 0 = Greenland, 1 = Wasteland, 2 = Winterland
     static int PicTextureIndex = -1;
@@ -1862,15 +1867,14 @@ void callback::EditorCreateMenu(int Param)
                                         WINDOW_GREEN1, WINDOW_CLOSE | WINDOW_MOVE | WINDOW_MINIMIZE));
             MapObj = global::s2->getMapObj();
 
-            WNDCreate->addText("Width", Position(95, 4), FontSize::Small, FontColor::Yellow);
+            WNDCreate->addCenteredText("Width", 4, FontSize::Small);
             WNDCreate->addButton(EditorCreateMenu, REDUCE_WIDTH_128, Position(0, 15), Extent(35, 20), BUTTON_GREY,
                                  "128<-");
             WNDCreate->addButton(EditorCreateMenu, REDUCE_WIDTH_16, Position(35, 15), Extent(35, 20), BUTTON_GREY,
                                  "16<-");
             WNDCreate->addButton(EditorCreateMenu, REDUCE_WIDTH_2, Position(70, 15), Extent(25, 20), BUTTON_GREY,
                                  "2<-");
-            TextWidth =
-              WNDCreate->addText(std::to_string(width), Position(105, 17), FontSize::Large, FontColor::Yellow);
+            TextWidth = WNDCreate->addCenteredText(std::to_string(width), 17, FontSize::Large);
             WNDCreate->addButton(EditorCreateMenu, RAISE_WIDTH_2, Position(143, 15), Extent(25, 20), BUTTON_GREY,
                                  "->2");
             WNDCreate->addButton(EditorCreateMenu, RAISE_WIDTH_16, Position(168, 15), Extent(35, 20), BUTTON_GREY,
@@ -1878,15 +1882,14 @@ void callback::EditorCreateMenu(int Param)
             WNDCreate->addButton(EditorCreateMenu, RAISE_WIDTH_128, Position(203, 15), Extent(35, 20), BUTTON_GREY,
                                  "->128");
 
-            WNDCreate->addText("Height", Position(100, 40), FontSize::Small, FontColor::Yellow);
+            WNDCreate->addCenteredText("Height", 38, FontSize::Small);
             WNDCreate->addButton(EditorCreateMenu, REDUCE_HEIGHT_128, Position(0, 49), Extent(35, 20), BUTTON_GREY,
                                  "128<-");
             WNDCreate->addButton(EditorCreateMenu, REDUCE_HEIGHT_16, Position(35, 49), Extent(35, 20), BUTTON_GREY,
                                  "16<-");
             WNDCreate->addButton(EditorCreateMenu, REDUCE_HEIGHT_2, Position(70, 49), Extent(25, 20), BUTTON_GREY,
                                  "2<-");
-            TextHeight =
-              WNDCreate->addText(std::to_string(height), Position(105, 51), FontSize::Large, FontColor::Yellow);
+            TextHeight = WNDCreate->addCenteredText(std::to_string(height), 51, FontSize::Large);
             WNDCreate->addButton(EditorCreateMenu, RAISE_HEIGHT_2, Position(143, 49), Extent(25, 20), BUTTON_GREY,
                                  "->2");
             WNDCreate->addButton(EditorCreateMenu, RAISE_HEIGHT_16, Position(168, 49), Extent(35, 20), BUTTON_GREY,
@@ -1894,24 +1897,23 @@ void callback::EditorCreateMenu(int Param)
             WNDCreate->addButton(EditorCreateMenu, RAISE_HEIGHT_128, Position(203, 49), Extent(35, 20), BUTTON_GREY,
                                  "->128");
 
-            WNDCreate->addText("Landscape", Position(85, 80), FontSize::Small, FontColor::Yellow);
+            WNDCreate->addCenteredText("Landscape", 80, FontSize::Small);
             ButtonLandscape = WNDCreate->addButton(
               EditorCreateMenu, CHANGE_LANDSCAPE, Position(64, 93), Extent(110, 20), BUTTON_GREY,
               (LandscapeType == 0 ? "Greenland" : (LandscapeType == 1 ? "Wasteland" : "Winterworld")));
 
-            WNDCreate->addText("Main area", Position(82, 120), FontSize::Small, FontColor::Yellow);
+            WNDCreate->addCenteredText("Main area", 120, FontSize::Small);
             WNDCreate->addButton(EditorCreateMenu, TEXTURE_PREVIOUS, Position(45, 139), Extent(35, 20), BUTTON_GREY,
                                  "-");
             PicTextureIndex = WNDCreate->addStaticPicture(Position(102, 133), PicTextureIndexGlobal);
             WNDCreate->addButton(EditorCreateMenu, TEXTURE_NEXT, Position(158, 139), Extent(35, 20), BUTTON_GREY, "+");
 
-            WNDCreate->addText("Border size", Position(103, 175), FontSize::Small, FontColor::Yellow);
+            WNDCreate->addCenteredText("Border size", 175, FontSize::Small);
             WNDCreate->addButton(EditorCreateMenu, REDUCE_BORDER, Position(45, 186), Extent(35, 20), BUTTON_GREY, "-");
-            TextBorder =
-              WNDCreate->addText(std::to_string(border), Position(112, 188), FontSize::Large, FontColor::Yellow);
+            TextBorder = WNDCreate->addCenteredText(std::to_string(border), 188, FontSize::Large);
             WNDCreate->addButton(EditorCreateMenu, RAISE_BORDER, Position(158, 186), Extent(35, 20), BUTTON_GREY, "+");
 
-            WNDCreate->addText("Border area", Position(65, 215), FontSize::Small, FontColor::Yellow);
+            WNDCreate->addCenteredText("Border area", 215, FontSize::Small);
             WNDCreate->addButton(EditorCreateMenu, BORDER_TEXTURE_PREVIOUS, Position(45, 234), Extent(35, 20),
                                  BUTTON_GREY, "-");
             PicBorderTextureIndex = WNDCreate->addStaticPicture(Position(102, 228), PicBorderTextureIndexGlobal);
@@ -1925,112 +1927,52 @@ void callback::EditorCreateMenu(int Param)
         case CALL_FROM_GAMELOOP: break;
 
         case REDUCE_WIDTH_128:
-            if(width - 128 >= 32)
-                width -= 128;
-            else
-                width = 32;
-            WNDCreate->delText(TextWidth);
-            TextWidth =
-              WNDCreate->addText(std::to_string(width), Position(105, 17), FontSize::Large, FontColor::Yellow);
+            width = std::max(width - 128, MINMAPWIDTH);
+            TextWidth->setText(std::to_string(width));
             break;
         case REDUCE_WIDTH_16:
-            if(width - 16 >= 32)
-                width -= 16;
-            else
-                width = 32;
-            WNDCreate->delText(TextWidth);
-            TextWidth =
-              WNDCreate->addText(std::to_string(width), Position(105, 17), FontSize::Large, FontColor::Yellow);
+            width = std::max(width - 16, MINMAPWIDTH);
+            TextWidth->setText(std::to_string(width));
             break;
         case REDUCE_WIDTH_2:
-            if(width - 2 >= 32)
-                width -= 2;
-            else
-                width = 32;
-            WNDCreate->delText(TextWidth);
-            TextWidth =
-              WNDCreate->addText(std::to_string(width), Position(105, 17), FontSize::Large, FontColor::Yellow);
+            width = std::max(width - 2, MINMAPWIDTH);
+            TextWidth->setText(std::to_string(width));
             break;
         case RAISE_WIDTH_2:
-            if(width + 2 <= MAXMAPWIDTH)
-                width += 2;
-            else
-                width = MAXMAPWIDTH;
-            WNDCreate->delText(TextWidth);
-            TextWidth =
-              WNDCreate->addText(std::to_string(width), Position(105, 17), FontSize::Large, FontColor::Yellow);
+            width = std::min(width + 2, MAXMAPWIDTH);
+            TextWidth->setText(std::to_string(width));
             break;
         case RAISE_WIDTH_16:
-            if(width + 16 <= MAXMAPWIDTH)
-                width += 16;
-            else
-                width = MAXMAPWIDTH;
-            WNDCreate->delText(TextWidth);
-            TextWidth =
-              WNDCreate->addText(std::to_string(width), Position(105, 17), FontSize::Large, FontColor::Yellow);
+            width = std::min(width + 16, MAXMAPWIDTH);
+            TextWidth->setText(std::to_string(width));
             break;
         case RAISE_WIDTH_128:
-            if(width + 128 <= MAXMAPWIDTH)
-                width += 128;
-            else
-                width = MAXMAPWIDTH;
-            WNDCreate->delText(TextWidth);
-            TextWidth =
-              WNDCreate->addText(std::to_string(width), Position(105, 17), FontSize::Large, FontColor::Yellow);
+            width = std::min(width + 128, MAXMAPWIDTH);
+            TextWidth->setText(std::to_string(width));
             break;
         case REDUCE_HEIGHT_128:
-            if(height - 128 >= 32)
-                height -= 128;
-            else
-                height = 32;
-            WNDCreate->delText(TextHeight);
-            TextHeight =
-              WNDCreate->addText(std::to_string(height), Position(105, 51), FontSize::Large, FontColor::Yellow);
+            height = std::max(height - 128, MINMAPHEIGHT);
+            TextHeight->setText(std::to_string(height));
             break;
         case REDUCE_HEIGHT_16:
-            if(height - 16 >= 32)
-                height -= 16;
-            else
-                height = 32;
-            WNDCreate->delText(TextHeight);
-            TextHeight =
-              WNDCreate->addText(std::to_string(height), Position(105, 51), FontSize::Large, FontColor::Yellow);
+            height = std::max(height - 16, MINMAPHEIGHT);
+            TextHeight->setText(std::to_string(height));
             break;
         case REDUCE_HEIGHT_2:
-            if(height - 2 >= 32)
-                height -= 2;
-            else
-                height = 32;
-            WNDCreate->delText(TextHeight);
-            TextHeight =
-              WNDCreate->addText(std::to_string(height), Position(105, 51), FontSize::Large, FontColor::Yellow);
+            height = std::max(height - 2, MINMAPHEIGHT);
+            TextHeight->setText(std::to_string(height));
             break;
         case RAISE_HEIGHT_2:
-            if(height + 2 <= MAXMAPHEIGHT)
-                height += 2;
-            else
-                height = MAXMAPHEIGHT;
-            WNDCreate->delText(TextHeight);
-            TextHeight =
-              WNDCreate->addText(std::to_string(height), Position(105, 51), FontSize::Large, FontColor::Yellow);
+            height = std::min(height + 2, MAXMAPHEIGHT);
+            TextHeight->setText(std::to_string(height));
             break;
         case RAISE_HEIGHT_16:
-            if(height + 16 <= MAXMAPHEIGHT)
-                height += 16;
-            else
-                height = MAXMAPHEIGHT;
-            WNDCreate->delText(TextHeight);
-            TextHeight =
-              WNDCreate->addText(std::to_string(height), Position(105, 51), FontSize::Large, FontColor::Yellow);
+            height = std::min(height + 16, MAXMAPHEIGHT);
+            TextHeight->setText(std::to_string(height));
             break;
         case RAISE_HEIGHT_128:
-            if(height + 128 <= MAXMAPHEIGHT)
-                height += 128;
-            else
-                height = MAXMAPHEIGHT;
-            WNDCreate->delText(TextHeight);
-            TextHeight =
-              WNDCreate->addText(std::to_string(height), Position(105, 51), FontSize::Large, FontColor::Yellow);
+            height = std::min(height + 128, MAXMAPHEIGHT);
+            TextHeight->setText(std::to_string(height));
             break;
 
         case CHANGE_LANDSCAPE:
@@ -2270,15 +2212,11 @@ void callback::EditorCreateMenu(int Param)
 
         case REDUCE_BORDER:
             border = std::max(0, border - 1);
-            WNDCreate->delText(TextBorder);
-            TextBorder =
-              WNDCreate->addText(std::to_string(border), Position(112, 188), FontSize::Large, FontColor::Yellow);
+            TextBorder->setText(std::to_string(border));
             break;
         case RAISE_BORDER:
             border = std::min(12, border + 1);
-            WNDCreate->delText(TextBorder);
-            TextBorder =
-              WNDCreate->addText(std::to_string(border), Position(112, 188), FontSize::Large, FontColor::Yellow);
+            TextBorder->setText(std::to_string(border));
             break;
 
         case BORDER_TEXTURE_PREVIOUS:
@@ -2531,9 +2469,9 @@ void callback::EditorCreateMenu(int Param)
             }
             MapObj = nullptr;
             TextWidth = nullptr;
-            width = 32;
+            width = MINMAPWIDTH;
             TextHeight = nullptr;
-            height = 32;
+            height = MINMAPHEIGHT;
             ButtonLandscape = nullptr;
             LandscapeType = 0;
             PicTextureIndex = -1;
@@ -2842,7 +2780,7 @@ void callback::submenu1(int Param)
             picObject = SubMenu->addPicture(submenu1, PICOBJECT, Position(200, 30), MIS0BOBS_SHIP);
             picObject->setMotionParams(PICOBJECTENTRY, PICOBJECTLEAVE);
             SubMenu->addText("Textblock", Position(400, 200), FontSize::Large);
-            testTextfield = SubMenu->addTextfield(Position(400, 300), 10, 3);
+            testTextfield = SubMenu->addTextfield(Position(400, 300), 10);
             testSelectBox = SubMenu->addSelectBox(Position(500, 500), Extent(300, 200));
             testSelectBox->addOption("Erste Option", submenu1, SELECTBOX_OPTION1);
             testSelectBox->addOption("Zweite Option", submenu1, SELECTBOX_OPTION2);
@@ -2906,8 +2844,8 @@ void callback::submenu1(int Param)
                 testWindowPicture =
                   testWindow->addPicture(submenu1, TESTWINDOWPICTURE, Position(10, 60), MIS2BOBS_FORTRESS);
                 testWindowPicture->setMotionParams(TESTWINDOWPICTUREENTRY, TESTWINDOWPICTURELEAVE);
-                testTextfield_testWindow = testWindow->addTextfield(Position(130, 30), 10, 3, FontSize::Large,
-                                                                    FontColor::Red, BUTTON_GREY, true);
+                testTextfield_testWindow =
+                  testWindow->addTextfield(Position(130, 30), 10, FontSize::Large, FontColor::Red, BUTTON_GREY, true);
                 testTextfield_testWindow->setText(
                   "This is a very long test text in order to destroy the text field completely once and for all");
             }

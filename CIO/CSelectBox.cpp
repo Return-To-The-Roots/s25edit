@@ -146,7 +146,7 @@ int CSelectBox::clampSliderPos(int sliderPos) const
     return std::clamp(sliderPos, 0, getMaxSliderPos());
 }
 
-void CSelectBox::setMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
+void CSelectBox::onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
 {
     if(!isPointInRect(mousePos, Rect(pos_, size_)))
         return;
@@ -154,7 +154,7 @@ void CSelectBox::setMouseWheel(const SDL_MouseWheelEvent& wheel, Position mouseP
     scrollBy(lines);
 }
 
-void CSelectBox::setMouseData(SDL_MouseMotionEvent motion)
+void CSelectBox::onMouseMotion(SDL_MouseMotionEvent motion)
 {
     // Make the coordinates relative to the select box, like the positions of the scroll buttons and entries
     motion.x -= pos_.x;
@@ -178,11 +178,11 @@ void CSelectBox::setMouseData(SDL_MouseMotionEvent motion)
     }
     if(!hasScrollbar())
         return;
-    ScrollUpButton->setMouseData(motion);
-    ScrollDownButton->setMouseData(motion);
+    ScrollUpButton->onMouseMotion(motion);
+    ScrollDownButton->onMouseMotion(motion);
 }
 
-void CSelectBox::setEntriesMouseData(const SDL_MouseButtonEvent& button)
+void CSelectBox::forwardMouseButtonToEntries(const SDL_MouseButtonEvent& button)
 {
     // The whole row is clickable: From the left border to the scrollbar or right border
     const int rowWidth = hasScrollbar() ? getScrollTrack().left : static_cast<int>(size_.x);
@@ -191,11 +191,11 @@ void CSelectBox::setEntriesMouseData(const SDL_MouseButtonEvent& button)
     {
         // Hidden entries get an empty area: They can't be clicked but still lose their highlight on a click elsewhere
         const Extent clickSize = isEntryVisible(i) ? rowSize : Extent(0, 0);
-        Entries[i]->setMouseData(button, Rect(Position(0, Entries[i]->getPos().y), clickSize));
+        Entries[i]->onMouseButton(button, Rect(Position(0, Entries[i]->getPos().y), clickSize));
     }
 }
 
-void CSelectBox::setMouseData(SDL_MouseButtonEvent button)
+void CSelectBox::onMouseButton(SDL_MouseButtonEvent button)
 {
     if(button.button != SDL_BUTTON_LEFT)
         return;
@@ -241,11 +241,11 @@ void CSelectBox::setMouseData(SDL_MouseButtonEvent button)
     }
 
     if(isPointInRect(mousePos, Rect(Position(0, 0), size_)))
-        setEntriesMouseData(button);
+        forwardMouseButtonToEntries(button);
     if(scrollbar)
     {
-        ScrollUpButton->setMouseData(button);
-        ScrollDownButton->setMouseData(button);
+        ScrollUpButton->onMouseButton(button);
+        ScrollDownButton->onMouseButton(button);
     }
 }
 

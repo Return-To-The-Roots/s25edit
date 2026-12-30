@@ -70,8 +70,10 @@ private:
     int BitsPerPixel;
     // editor mode variables
     int mode;
-    // necessary for release the EDITOR_MODE_CUT (set back to last used mode)
+    /// Mode to return to when the held key is released
     int lastMode;
+    /// Held key that temporarily switched the mode
+    std::optional<SDL_Keycode> heldModeKey_;
     // these variables are used by the callback functions to define what new data should go into the vertex
     int modeContent;
     int modeContent2;
@@ -143,12 +145,12 @@ public:
     /// positions.
     bool isCursorFrozen() const { return isScrolling() && !dragScrolling_; }
     void stopScrolling();
-    /// Called for every mouse motion, even over windows
-    void onMouseMotion(const SDL_MouseMotionEvent& motion);
+    /// Stop scrolling or modifying the map if the mouse button for it is no longer held
+    void stopActionsOfReleasedButtons(Uint32 heldButtons);
     void stopModifying() { modify = false; }
-    void setMouseData(const SDL_MouseMotionEvent& motion);
-    void setMouseData(const SDL_MouseButtonEvent& button);
-    void setKeyboardData(const SDL_KeyboardEvent& key);
+    void onMouseMotion(const SDL_MouseMotionEvent& motion);
+    void onMouseButton(const SDL_MouseButtonEvent& button);
+    void onKey(const SDL_KeyboardEvent& key);
     void setActive() { active = true; }
     void setInactive() { active = false; }
     bool isActive() const { return active; }

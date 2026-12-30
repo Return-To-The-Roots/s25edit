@@ -19,8 +19,7 @@ class CTextfield
 private:
     std::unique_ptr<CFont> textObj;
     Extent size_;
-    Uint16 cols;
-    Uint16 rows;
+    unsigned maxChars_;
     int pic_background;
     int pic_foreground;
     /// Entered text as UTF-8
@@ -34,20 +33,22 @@ private:
 
 public:
     // Constructor - Destructor
-    CTextfield(Position pos = {0, 0}, Uint16 cols = 10, Uint16 rows = 1, FontSize fontsize = FontSize::Large,
+    CTextfield(Position pos = {0, 0}, unsigned maxChars = 10, FontSize fontsize = FontSize::Large,
                FontColor text_color = FontColor::Yellow, int bg_color = -1, bool button_style = false);
+    /// Return the pixel width of a text field with the given character limit and font size
+    static unsigned calcWidth(unsigned maxChars, FontSize fontsize);
     // Access
     Position getPos() const;
     void setPos(Position pos);
     Extent getSize() const { return size_; };
-    int getCols() const { return cols; }
-    int getRows() const { return rows; }
+    /// Set the text, truncated to the maximum number of characters
     void setText(const std::string& text);
     void setActive() { active = true; }
     void setInactive() { active = false; }
     bool isActive() const { return active; }
-    void setMouseData(SDL_MouseButtonEvent button);
-    void setKeyboardData(const SDL_KeyboardEvent& key);
+    void onMouseButton(const SDL_MouseButtonEvent& button);
+    void onKey(const SDL_KeyboardEvent& key);
+    void onTextInput(const SDL_TextInputEvent& input);
     void draw(Position parentOrigin);
     void setColor(int color);
     void setTextColor(FontColor color);

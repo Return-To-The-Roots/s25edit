@@ -20,9 +20,8 @@
 
 CWindow::CWindow(void callback(int), int callbackQuitMessage, Position pos, Extent size, const char* title, int color,
                  Uint8 flags)
-    : CControlContainer(color, {global::bmpArray[WINDOW_LEFT_FRAME].w, global::bmpArray[WINDOW_UPPER_FRAME].h,
-                                global::bmpArray[WINDOW_RIGHT_FRAME].w, global::bmpArray[WINDOW_LOWER_FRAME].h}),
-      pos_(pos), size_(size), title(title), callback_(callback), callbackQuitMessage(callbackQuitMessage)
+    : CControlContainer(color, getFrameSizes()), pos_(pos), size_(size), title(title), callback_(callback),
+      callbackQuitMessage(callbackQuitMessage)
 {
     assert(callback);
     canMove = (flags & WINDOW_MOVE) != 0;
@@ -44,6 +43,12 @@ CWindow::CWindow(void callback(int), int callbackQuitMessage, WindowPos pos, Ext
     : CWindow(callback, callbackQuitMessage, makePos(pos, size), size, title, color, flags)
 {}
 
+BorderSizes CWindow::getFrameSizes()
+{
+    return {global::bmpArray[WINDOW_LEFT_FRAME].w, global::bmpArray[WINDOW_UPPER_FRAME].h,
+            global::bmpArray[WINDOW_RIGHT_FRAME].w, global::bmpArray[WINDOW_LOWER_FRAME].h};
+}
+
 void CWindow::setTitle(const char* title)
 {
     this->title = title;
@@ -54,12 +59,18 @@ void CWindow::setColor(int color)
     setBackgroundPicture(color);
 }
 
+CFont* CWindow::addCenteredText(std::string text, int y, FontSize fontsize, FontColor color)
+{
+    const auto innerWidth = static_cast<int>(size_.x - getBorderSize().x);
+    return addText(std::move(text), Position(innerWidth / 2, y), fontsize, color, FontAlign::Middle);
+}
+
 bool CWindow::hasActiveInputElement()
 {
     return helpers::containsIf(getTextFields(), [](const auto& text) { return text->isActive(); });
 }
 
-void CWindow::setMouseData(SDL_MouseMotionEvent motion)
+void CWindow::onMouseMotion(const SDL_MouseMotionEvent& motion)
 {
     // cursor is on the title frame (+/-2 and +/-4 are only for a good optic)
     const Position titleFrameLT = pos_ + Position(global::bmpArray[WINDOW_LEFT_UPPER_CORNER].w + 2, 4);
@@ -140,19 +151,20 @@ void CWindow::setMouseData(SDL_MouseMotionEvent motion)
         // IMPORTANT: we use the left upper corner of the window as (x,y)=(0,0), so we have to manipulate
         //           the motion-structure before give it to buttons, pictures....: x_absolute - x_window, y_absolute -
         //           y_window
-        motion.x -= pos_.x;
-        motion.y -= pos_.y;
-        CControlContainer::setMouseData(motion);
+        SDL_MouseMotionEvent relativeMotion = motion;
+        relativeMotion.x -= pos_.x;
+        relativeMotion.y -= pos_.y;
+        CControlContainer::onMouseMotion(relativeMotion);
     }
 }
 
-void CWindow::setMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
+void CWindow::onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
 {
     if(!minimized)
-        CControlContainer::setMouseWheel(wheel, mousePos);
+        CControlContainer::onMouseWheel(wheel, mousePos);
 }
 
-void CWindow::setMouseData(SDL_MouseButtonEvent button)
+void CWindow::onMouseButton(const SDL_MouseButtonEvent& button)
 {
     // at first check if the right mouse button was pressed, cause in this case we will close the window
     if(button.button == SDL_BUTTON_RIGHT && button.state == SDL_PRESSED)
@@ -237,9 +249,10 @@ void CWindow::setMouseData(SDL_MouseButtonEvent button)
         // IMPORTANT: we use the left upper corner of the window as (x,y)=(0,0), so we have to manipulate
         //           the motion-structure before give it to buttons, pictures....: x_absolute - x_window, y_absolute -
         //           y_window
-        button.x -= pos_.x;
-        button.y -= pos_.y;
-        CControlContainer::setMouseData(button);
+        SDL_MouseButtonEvent relativeButton = button;
+        relativeButton.x -= pos_.x;
+        relativeButton.y -= pos_.y;
+        CControlContainer::onMouseButton(relativeButton);
     }
 
     // A picture is only selected when the mouse button is released over it. Activating the tool of the window when the

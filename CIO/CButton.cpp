@@ -83,7 +83,7 @@ void CButton::setColor(int color)
     }
 }
 
-void CButton::setMouseData(const SDL_MouseMotionEvent& motion)
+void CButton::onMouseMotion(const SDL_MouseMotionEvent& motion)
 {
     // cursor is on the button (and mouse button not pressed while moving on the button)
     if(isPointInRect(motion.x, motion.y, Rect(pos_, size_)))
@@ -103,7 +103,7 @@ void CButton::setMouseData(const SDL_MouseMotionEvent& motion)
     }
 }
 
-void CButton::setMouseData(const SDL_MouseButtonEvent& button)
+void CButton::onMouseButton(const SDL_MouseButtonEvent& button)
 {
     // left button is pressed
     if(button.button == SDL_BUTTON_LEFT)

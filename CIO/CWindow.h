@@ -7,6 +7,7 @@
 
 #include "CControlContainer.h"
 #include <array>
+#include <string>
 
 class CMap;
 
@@ -79,9 +80,11 @@ public:
     int getPriority() const { return priority; }
     void setPriority(int priority) { this->priority = priority; }
     void setTitle(const char* title);
-    void setMouseData(SDL_MouseMotionEvent motion) final;
-    void setMouseData(SDL_MouseButtonEvent button) final;
-    void setMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos) final;
+    /// Return the thickness of the window frame on each edge
+    static BorderSizes getFrameSizes();
+    void onMouseMotion(const SDL_MouseMotionEvent& motion) final;
+    void onMouseButton(const SDL_MouseButtonEvent& button) final;
+    void onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos) final;
     void setActive()
     {
         active = true;
@@ -98,4 +101,6 @@ public:
     // etc.) is active to not deliver the input to other gui-element in the event system
     bool hasActiveInputElement();
     void setColor(int color);
+    /// Add text centered horizontally in the window
+    CFont* addCenteredText(std::string text, int y, FontSize fontsize, FontColor color = FontColor::Yellow);
 };

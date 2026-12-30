@@ -16,17 +16,18 @@ class CFont
     friend class CDebug;
 
 private:
-    Position pos_; ///< Position of the text (top-left)
+    Position pos_; ///< Top of the text, and its left edge, center or right edge depending on the alignment
     Extent size_;  ///< Pixel extent of the rendered text
     std::string string_;
     FontSize fontsize_;
     FontColor color_, initialColor_;
+    FontAlign align_;
     std::function<void(int)> callback;
     int clickedParam;
 
 public:
     CFont(std::string text, Position pos = {0, 0}, FontSize fontsize = FontSize::Small,
-          FontColor color = FontColor::Yellow);
+          FontColor color = FontColor::Yellow, FontAlign align = FontAlign::Left);
     // Access
     Position getPos() const { return pos_; }
     Extent getSize() const { return size_; }
@@ -45,9 +46,8 @@ public:
         callback = nullptr;
         clickedParam = 0;
     }
-    void setMouseData(SDL_MouseButtonEvent button) { setMouseData(button, Rect(pos_, size_)); }
-    /// Handle a click in a custom clickable area (e.g. a full row), in the same coordinate system as pos_
-    void setMouseData(SDL_MouseButtonEvent button, const Rect& clickArea);
+    /// Handle a mouse button event; clickArea uses the same coordinate system as button
+    void onMouseButton(const SDL_MouseButtonEvent& button, const Rect& clickArea);
 
     /// Draw this font's text at the given absolute position
     void draw(Position parentOrigin) const;

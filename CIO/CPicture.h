@@ -37,9 +37,9 @@ public:
     Extent getSize() const { return size_; };
     const Rect& getMouseArea() const { return mouseArea_; }
     void setMouseArea(const Rect& area) { mouseArea_ = area; }
-    void setMouseData(const SDL_MouseMotionEvent& motion);
+    void onMouseMotion(const SDL_MouseMotionEvent& motion);
     /// Return true if the picture was clicked
-    bool setMouseData(const SDL_MouseButtonEvent& button);
+    bool onMouseButton(const SDL_MouseButtonEvent& button);
     /// Forget a press on the picture, so that a later release over it is no click
     void cancelPress() { clicked = false; }
     void draw(Position parentOrigin) const;
