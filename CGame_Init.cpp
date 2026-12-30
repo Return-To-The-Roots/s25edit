@@ -133,6 +133,8 @@ void CGame::UpdateDisplaySize(const Extent& newSize)
     appliedFullscreen_ = fullscreen;
 
     setGLViewport();
+    for(const auto& window : Windows)
+        window->moveIntoView();
 }
 
 bool CGame::Init()

@@ -117,6 +117,8 @@ CWindow* CGame::RegisterWindow(std::unique_ptr<CWindow> Window)
 
     Window->setActive();
     Window->setPriority(highestPriority + 1);
+    // The stored or default position may be outside of the view
+    Window->moveIntoView();
     Windows.emplace_back(std::move(Window));
 
     return Windows.back().get();
