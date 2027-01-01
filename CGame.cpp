@@ -200,6 +200,10 @@ void CGame::LoadSettings()
         normalWindowSize_ = Extent(width, height);
     maximized_ = getInt("maximized", maximized_) != 0;
     fullscreen_ = getInt("fullscreen", fullscreen_) != 0;
+    const int fullscreenWidth = getInt("fullscreen_width", 0);
+    const int fullscreenHeight = getInt("fullscreen_height", 0);
+    if(fullscreenWidth > 0 && fullscreenHeight > 0)
+        fullscreenResolution_ = Extent(fullscreenWidth, fullscreenHeight);
     const int guiScale = getInt("gui_scale", 0);
     if(guiScale >= static_cast<int>(minGuiScalePercent))
         guiScalePercent_ = guiScale;
@@ -231,6 +235,9 @@ void CGame::SaveSettings() const
     ini.setValue("height", static_cast<int>(normalWindowSize_.y));
     ini.setValue("maximized", static_cast<int>(maximized_));
     ini.setValue("fullscreen", static_cast<int>(fullscreen_));
+    const Extent fullscreenResolution = fullscreenResolution_.value_or(Extent(0, 0));
+    ini.setValue("fullscreen_width", static_cast<int>(fullscreenResolution.x));
+    ini.setValue("fullscreen_height", static_cast<int>(fullscreenResolution.y));
     ini.setValue("gui_scale", static_cast<int>(guiScalePercent_.value_or(0)));
     ini.setValue("drag_scrolling", static_cast<int>(dragScrolling));
     const bfs::path settingsPath = RTTRCONFIG.expandPath("<RTTR_USERDATA>/s25edit.ini");

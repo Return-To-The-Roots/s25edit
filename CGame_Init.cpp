@@ -12,6 +12,7 @@
 #include "RttrConfig.h"
 #include "callbacks.h"
 #include "globals.h"
+#include "helpers/containerUtils.h"
 #include "helpers/mathFuncs.h"
 #include "lua/GameDataLoader.h"
 #include <glad/glad.h>
@@ -21,7 +22,7 @@
 #include <string_view>
 
 namespace {
-/// Smallest window (in points) in which all buttons of the menus are reachable
+/// Smallest window (in points) or fullscreen resolution in which all buttons of the menus are reachable
 constexpr Extent minWindowSize{640, 480};
 /// Share of the usable display size for windows that would be too large, leaving room for title bar and borders
 constexpr unsigned reducedWindowPercent = 80;
@@ -79,18 +80,53 @@ bool CGame::CreateWindowAndGLContext()
     return true;
 }
 
-void CGame::setDisplayOptions(bool fullscreen, std::optional<unsigned> guiScalePercent)
+void CGame::setDisplayOptions(bool fullscreen, std::optional<Extent> fullscreenResolution,
+                              std::optional<unsigned> guiScalePercent)
 {
     fullscreen_ = fullscreen;
+    fullscreenResolution_ = fullscreenResolution;
     guiScalePercent_ = guiScalePercent;
     applyDisplayMode();
 }
 
 void CGame::applyDisplayMode()
 {
-    if(SDL_SetWindowFullscreen(window_.get(), fullscreen_ ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0) != 0)
+    Uint32 fullscreenFlag = fullscreen_ ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
+    // The display may not support the stored resolution, e.g. after connecting another one
+    if(fullscreen_ && fullscreenResolution_
+       && helpers::contains(getSupportedFullscreenResolutions(), *fullscreenResolution_))
+    {
+        SDL_DisplayMode wantedMode{}, mode;
+        wantedMode.w = static_cast<int>(fullscreenResolution_->x);
+        wantedMode.h = static_cast<int>(fullscreenResolution_->y);
+        if(SDL_GetClosestDisplayMode(SDL_GetWindowDisplayIndex(window_.get()), &wantedMode, &mode)
+           && SDL_SetWindowDisplayMode(window_.get(), &mode) == 0)
+        {
+            fullscreenFlag = SDL_WINDOW_FULLSCREEN;
+        }
+    }
+    if(SDL_SetWindowFullscreen(window_.get(), fullscreenFlag) != 0)
         std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
     syncWindowState();
+}
+
+std::vector<Extent> CGame::getSupportedFullscreenResolutions() const
+{
+    std::vector<Extent> resolutions;
+    const int displayIndex = SDL_GetWindowDisplayIndex(window_.get());
+    const int numModes = SDL_GetNumDisplayModes(displayIndex);
+    for(int i = 0; i < numModes; i++)
+    {
+        SDL_DisplayMode mode;
+        if(SDL_GetDisplayMode(displayIndex, i, &mode) != 0)
+            continue;
+        const Extent resolution(mode.w, mode.h);
+        // Skip modes that differ only in refresh rate or pixel format
+        if(resolution.x >= minWindowSize.x && resolution.y >= minWindowSize.y
+           && !helpers::contains(resolutions, resolution))
+            resolutions.push_back(resolution);
+    }
+    return resolutions;
 }
 
 void CGame::setGLViewport() // NOLINT(readability-make-member-function-const)

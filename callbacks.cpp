@@ -27,9 +27,12 @@
 #include <glad/glad.h>
 #include <boost/filesystem.hpp>
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <cmath>
 #include <map>
 #include <optional>
+#include <string_view>
 
 namespace bfs = boost::filesystem;
 
@@ -204,14 +207,49 @@ void callback::mainmenu(int Param)
     }
 }
 
+namespace {
+/// Format a resolution and append its aspect ratio if close to a common one, e.g. "1920x1080 (16:9)"
+std::string getResolutionLabel(Extent resolution)
+{
+    constexpr std::array commonRatios{Extent(5, 4),  Extent(4, 3),  Extent(3, 2),  Extent(16, 10),
+                                      Extent(15, 9), Extent(16, 9), Extent(21, 9), Extent(32, 9)};
+    // Many displays only roughly have the aspect ratio they are sold with, e.g. 3440x1440 and 3840x1600 as 21:9
+    constexpr double maxDeviation = 0.03;
+
+    std::optional<Extent> closestRatio;
+    double smallestDeviation = maxDeviation;
+    for(const Extent ratio : commonRatios)
+    {
+        const double idealWidth = static_cast<double>(resolution.y) * ratio.x / ratio.y;
+        const double deviation = std::abs(resolution.x / idealWidth - 1);
+        if(deviation < smallestDeviation)
+        {
+            closestRatio = ratio;
+            smallestDeviation = deviation;
+        }
+    }
+
+    // Avoid locale-dependent thousands separators from helpers::format
+    std::string label = std::to_string(resolution.x) + "x" + std::to_string(resolution.y);
+    if(!closestRatio)
+        return label;
+    // Align the aspect ratios
+    constexpr size_t paddedResolutionLength = std::string_view("1234x5678").size();
+    label.resize(std::max(label.size(), paddedResolutionLength), ' ');
+    return label + " (" + std::to_string(closestRatio->x) + ":" + std::to_string(closestRatio->y) + ")";
+}
+} // namespace
+
 void callback::submenuOptions(int Param)
 {
     static CMenu* SubMenu = nullptr;
     // Changes are only applied when saved
     static bool pendingFullscreen = false;
+    static std::optional<Extent> pendingResolution;
     static std::optional<unsigned> pendingGuiScale;
     static bool pendingDragScrolling = false;
-    // GUI scales in percent (unset = Auto), in the order of the drop-down
+    // Fullscreen resolutions (unset = desktop) and GUI scales in percent (unset = Auto), in the order of the drop-downs
+    static std::vector<std::optional<Extent>> resolutions;
     static std::vector<std::optional<unsigned>> guiScales;
     // Applied state the menu was built for
     static bool builtFullscreen = false;
@@ -233,6 +271,13 @@ void callback::submenuOptions(int Param)
             if(Param == INITIALIZING_CALL)
             {
                 global::s2->RegisterCallback(submenuOptions);
+                pendingResolution = global::s2->getFullscreenResolution();
+                resolutions = {std::nullopt};
+                for(const Extent resolution : global::s2->getSupportedFullscreenResolutions())
+                    resolutions.push_back(resolution);
+                // Keep a stored resolution selectable even if the current display doesn't support it
+                if(!helpers::contains(resolutions, pendingResolution))
+                    resolutions.push_back(pendingResolution);
                 pendingGuiScale = global::s2->getGuiScalePercent();
                 guiScales = {std::nullopt, 100, 125, 150, 200, 250, 300, 400};
                 // Keep a custom scale from the settings file selectable
@@ -253,28 +298,43 @@ void callback::submenuOptions(int Param)
             const int centerX = static_cast<int>(global::s2->getViewSize().x / 2);
             SubMenu->addText("Options", Position(centerX, 10), FontSize::Large, FontColor::Yellow, FontAlign::Middle);
 
-            constexpr Extent dropDownSize(140, 20);
+            // Wide enough for the labels and items, but together they must fit into the smallest window
+            constexpr int displayModeWidth = 120, resolutionWidth = 170, guiScaleWidth = 120, scrollingWidth = 140;
             constexpr int columnGap = 20;
-            const Position columnOffset(static_cast<int>(dropDownSize.x) + columnGap, 0);
-            const Position guiScalePos(centerX - static_cast<int>(dropDownSize.x) / 2, 110);
-            const Position displayModePos = guiScalePos - columnOffset, scrollingPos = guiScalePos + columnOffset;
-            constexpr Position labelOffset(0, -20);
-            SubMenu->addText("Display mode", displayModePos + labelOffset, FontSize::Medium);
-            SubMenu->addText("GUI scale", guiScalePos + labelOffset, FontSize::Medium);
-            SubMenu->addText("Map scrolling", scrollingPos + labelOffset, FontSize::Medium);
+            constexpr int totalWidth =
+              displayModeWidth + resolutionWidth + guiScaleWidth + scrollingWidth + 3 * columnGap;
+            const int displayModeX = centerX - totalWidth / 2;
+            const int resolutionX = displayModeX + displayModeWidth + columnGap;
+            const int guiScaleX = resolutionX + resolutionWidth + columnGap;
+            const int scrollingX = guiScaleX + guiScaleWidth + columnGap;
+            constexpr int labelY = 90, dropDownY = 110, dropDownHeight = 20;
+            SubMenu->addText("Display mode", Position(displayModeX, labelY), FontSize::Medium);
+            SubMenu->addText("Fullscreen resolution", Position(resolutionX, labelY), FontSize::Medium);
+            SubMenu->addText("GUI scale", Position(guiScaleX, labelY), FontSize::Medium);
+            SubMenu->addText("Map scrolling", Position(scrollingX, labelY), FontSize::Medium);
 
-            SubMenu->addDropDown(displayModePos, dropDownSize, {"Window", "Fullscreen"}, pendingFullscreen ? 1u : 0u,
+            SubMenu->addDropDown(Position(displayModeX, dropDownY), Extent(displayModeWidth, dropDownHeight),
+                                 {"Window", "Fullscreen"}, pendingFullscreen ? 1u : 0u,
                                  [](unsigned index) noexcept { pendingFullscreen = index == 1; });
 
+            std::vector<std::string> resolutionLabels;
+            for(const auto resolution : resolutions)
+                resolutionLabels.push_back(resolution ? getResolutionLabel(*resolution) : "Desktop");
+            SubMenu->addDropDown(Position(resolutionX, dropDownY), Extent(resolutionWidth, dropDownHeight),
+                                 std::move(resolutionLabels),
+                                 static_cast<unsigned>(helpers::indexOf(resolutions, pendingResolution)),
+                                 [](unsigned index) noexcept { pendingResolution = resolutions[index]; });
+
             std::vector<std::string> guiScaleLabels;
-            for(const auto& percent : guiScales)
+            for(const auto percent : guiScales)
                 guiScaleLabels.push_back(percent ? std::to_string(*percent) + "%" : "Auto");
-            SubMenu->addDropDown(guiScalePos, dropDownSize, std::move(guiScaleLabels),
+            SubMenu->addDropDown(Position(guiScaleX, dropDownY), Extent(guiScaleWidth, dropDownHeight),
+                                 std::move(guiScaleLabels),
                                  static_cast<unsigned>(helpers::indexOf(guiScales, pendingGuiScale)),
                                  [](unsigned index) noexcept { pendingGuiScale = guiScales[index]; });
 
-            SubMenu->addDropDown(scrollingPos, dropDownSize, {"Fixed cursor", "Drag map"},
-                                 pendingDragScrolling ? 1u : 0u,
+            SubMenu->addDropDown(Position(scrollingX, dropDownY), Extent(scrollingWidth, dropDownHeight),
+                                 {"Fixed cursor", "Drag map"}, pendingDragScrolling ? 1u : 0u,
                                  [](unsigned index) noexcept { pendingDragScrolling = index == 1; });
 
             constexpr Extent buttonSize(200, 20);
@@ -306,7 +366,7 @@ void callback::submenuOptions(int Param)
 
         case SAVE:
             assert(SubMenu);
-            global::s2->setDisplayOptions(pendingFullscreen, pendingGuiScale);
+            global::s2->setDisplayOptions(pendingFullscreen, pendingResolution, pendingGuiScale);
             global::s2->dragScrolling = pendingDragScrolling;
             global::s2->SaveSettings();
             break;

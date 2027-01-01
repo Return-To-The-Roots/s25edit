@@ -54,6 +54,8 @@ private:
     Extent normalWindowSize_;
     bool maximized_ = false;
     bool fullscreen_;
+    /// Unset = desktop resolution
+    std::optional<Extent> fullscreenResolution_;
     /// GUI scale in percent, unset = Auto (use the display scaling)
     std::optional<unsigned> guiScalePercent_;
     Extent windowSize_;                  ///< Current size of the window in points
@@ -92,7 +94,7 @@ private:
 
     void SetAppIcon();
     void setGLViewport();
-    /// Apply the window/fullscreen mode, then sync the window state
+    /// Apply the window/fullscreen mode and fullscreen resolution, then sync the window state
     void applyDisplayMode();
     /// Read window size and state from SDL and update the view, cursor and tool windows
     void syncWindowState();
@@ -108,9 +110,13 @@ private:
 public:
     Extent getViewSize() const { return viewSize_; }
     bool isFullscreen() const { return fullscreen_; }
+    std::optional<Extent> getFullscreenResolution() const { return fullscreenResolution_; }
     std::optional<unsigned> getGuiScalePercent() const { return guiScalePercent_; }
-    /// Update and apply the display options (unset GUI scale = Auto)
-    void setDisplayOptions(bool fullscreen, std::optional<unsigned> guiScalePercent);
+    /// Update and apply the display options (unset resolution = desktop, unset GUI scale = Auto)
+    void setDisplayOptions(bool fullscreen, std::optional<Extent> fullscreenResolution,
+                           std::optional<unsigned> guiScalePercent);
+    /// Resolutions supported by the window's display that are large enough for the menus
+    std::vector<Extent> getSupportedFullscreenResolutions() const;
 
     void LoadSettings();
     /// Replace the loaded settings by the options given on the command line
