@@ -133,7 +133,14 @@ void CGame::applyDisplayMode()
     // Restoring it right before changing to another resolution would only cause this mistake.
     // Fixed in SDL 3: https://github.com/libsdl-org/SDL/issues/12441
     if(oldFullscreenFlag == SDL_WINDOW_FULLSCREEN && fullscreenFlag != SDL_WINDOW_FULLSCREEN)
+    {
+        // Windows may move the window when the display is restored, which only happens while handling its messages
+        Position windowPos;
+        SDL_GetWindowPosition(window_.get(), &windowPos.x, &windowPos.y);
         ChangeDisplaySettingsExW(nullptr, nullptr, nullptr, 0, nullptr);
+        SDL_PumpEvents();
+        SDL_SetWindowPosition(window_.get(), windowPos.x, windowPos.y);
+    }
 #endif
     if(SDL_SetWindowFullscreen(window_.get(), fullscreenFlag) != 0)
         std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
