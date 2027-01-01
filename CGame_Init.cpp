@@ -20,6 +20,12 @@
 #include <cmath>
 #include <iostream>
 #include <string_view>
+#ifdef _WIN32
+#    ifndef WIN32_LEAN_AND_MEAN
+#        define WIN32_LEAN_AND_MEAN
+#    endif
+#    include <windows.h>
+#endif
 
 namespace {
 /// Smallest window (in points) or fullscreen resolution in which all buttons of the menus are reachable
@@ -99,7 +105,8 @@ void CGame::applyDisplayMode()
 {
     // SDL 2 may keep the old window size if the resolution changes in fullscreen, so leave fullscreen first,
     // see https://github.com/libsdl-org/SDL/issues/8544
-    if(SDL_GetWindowFlags(window_.get()) & SDL_WINDOW_FULLSCREEN)
+    const Uint32 oldFullscreenFlag = SDL_GetWindowFlags(window_.get()) & SDL_WINDOW_FULLSCREEN_DESKTOP;
+    if(oldFullscreenFlag != 0)
         SDL_SetWindowFullscreen(window_.get(), 0);
 
     Uint32 fullscreenFlag = fullscreen_ ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
@@ -121,6 +128,13 @@ void CGame::applyDisplayMode()
 #endif
         }
     }
+#ifdef _WIN32
+    // SDL 2 sometimes mistakes the fullscreen resolution for the one of the desktop and doesn't restore the display.
+    // Restoring it right before changing to another resolution would only cause this mistake.
+    // Fixed in SDL 3: https://github.com/libsdl-org/SDL/issues/12441
+    if(oldFullscreenFlag == SDL_WINDOW_FULLSCREEN && fullscreenFlag != SDL_WINDOW_FULLSCREEN)
+        ChangeDisplaySettingsExW(nullptr, nullptr, nullptr, 0, nullptr);
+#endif
     if(SDL_SetWindowFullscreen(window_.get(), fullscreenFlag) != 0)
         std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
     if(!fullscreen_)
