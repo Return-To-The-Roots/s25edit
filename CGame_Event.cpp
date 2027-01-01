@@ -14,7 +14,7 @@
 
 void CGame::scaleMouseEvent(SDL_Event& event)
 {
-    if(windowSize_ == viewSize)
+    if(windowSize_ == viewSize_)
         return;
     switch(event.type)
     {
@@ -23,7 +23,7 @@ void CGame::scaleMouseEvent(SDL_Event& event)
             const Position pos = windowToView(Position(event.motion.x, event.motion.y));
             // Scale the motion itself, as the position stays the same while scrolling with a fixed cursor.
             // Keep the part smaller than a view unit for the next event, so slow movements aren't lost.
-            mouseMotionRemainder_ += PointF(Position(event.motion.xrel, event.motion.yrel)) * viewSize / windowSize_;
+            mouseMotionRemainder_ += PointF(Position(event.motion.xrel, event.motion.yrel)) * viewSize_ / windowSize_;
             const Position movement(Position::Truncate, mouseMotionRemainder_);
             mouseMotionRemainder_ -= PointF(movement);
             event.motion.xrel = movement.x;
@@ -154,8 +154,8 @@ void CGame::EventHandling(SDL_Event* Event)
                 case SDLK_KP_ENTER:
                     if(Event->key.keysym.mod & KMOD_ALT)
                     {
-                        fullscreen = !fullscreen;
-                        ApplyWindowChanges();
+                        fullscreen_ = !fullscreen_;
+                        applyDisplayMode();
                         SaveSettings();
                     }
                     break;

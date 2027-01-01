@@ -233,7 +233,7 @@ void callback::submenuOptions(int Param)
             if(Param == INITIALIZING_CALL)
             {
                 global::s2->RegisterCallback(submenuOptions);
-                pendingGuiScale = global::s2->guiScalePercent;
+                pendingGuiScale = global::s2->getGuiScalePercent();
                 guiScales = {std::nullopt, 100, 125, 150, 200, 250, 300, 400};
                 // Keep a custom scale from the settings file selectable
                 if(!helpers::contains(guiScales, pendingGuiScale))
@@ -244,13 +244,13 @@ void callback::submenuOptions(int Param)
                 pendingDragScrolling = global::s2->dragScrolling;
             }
             // Fullscreen may have been toggled outside the menu (e.g. with Alt+Enter)
-            if(Param == INITIALIZING_CALL || global::s2->fullscreen != builtFullscreen)
-                pendingFullscreen = global::s2->fullscreen;
-            builtFullscreen = global::s2->fullscreen;
-            builtViewSize = global::s2->viewSize;
+            if(Param == INITIALIZING_CALL || global::s2->isFullscreen() != builtFullscreen)
+                pendingFullscreen = global::s2->isFullscreen();
+            builtFullscreen = global::s2->isFullscreen();
+            builtViewSize = global::s2->getViewSize();
 
             SubMenu = global::s2->RegisterMenu(std::make_unique<CMenu>(SPLASHSCREEN_SUBMENU3));
-            const int centerX = static_cast<int>(global::s2->viewSize.x / 2);
+            const int centerX = static_cast<int>(global::s2->getViewSize().x / 2);
             SubMenu->addText("Options", Position(centerX, 10), FontSize::Large, FontColor::Yellow, FontAlign::Middle);
 
             constexpr Extent dropDownSize(140, 20);
@@ -286,7 +286,7 @@ void callback::submenuOptions(int Param)
 
         case CALL_FROM_GAMELOOP:
             assert(SubMenu);
-            if(builtFullscreen != global::s2->fullscreen || builtViewSize != global::s2->viewSize)
+            if(builtFullscreen != global::s2->isFullscreen() || builtViewSize != global::s2->getViewSize())
             {
                 SubMenu->setWaste();
                 submenuOptions(REBUILD);
@@ -306,10 +306,8 @@ void callback::submenuOptions(int Param)
 
         case SAVE:
             assert(SubMenu);
-            global::s2->fullscreen = pendingFullscreen;
-            global::s2->guiScalePercent = pendingGuiScale;
+            global::s2->setDisplayOptions(pendingFullscreen, pendingGuiScale);
             global::s2->dragScrolling = pendingDragScrolling;
-            global::s2->ApplyWindowChanges();
             global::s2->SaveSettings();
             break;
 
@@ -336,7 +334,7 @@ void callback::EditorHelpMenu(int Param)
                 break;
             // Wide enough for the longest help line, but never wider than the view
             WNDHelp = global::s2->RegisterWindow(std::make_unique<CWindow>(
-              EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(std::min(760u, global::s2->viewSize.x), 380),
+              EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(std::min(760u, global::s2->getViewSize().x), 380),
               "Hilfe", WINDOW_GREEN2, WINDOW_CLOSE | WINDOW_MOVE | WINDOW_RESIZE | WINDOW_MINIMIZE));
 
             SelectBoxHelp = WNDHelp->addSelectBox(Position(0, 0), Extent(WNDHelp->getSize() - WNDHelp->getBorderSize()),
@@ -1796,7 +1794,7 @@ void callback::EditorCreateMenu(int Param)
     static CFont* TextBorder = nullptr;
     static int border = 0;
     static int border_texture = TRIANGLE_TEXTURE_SNOW;
-    static Position Pos(global::s2->viewSize.x / 2 - 125, global::s2->viewSize.y / 2 - 175);
+    static Position Pos(global::s2->getViewSize().x / 2 - 125, global::s2->getViewSize().y / 2 - 175);
 
     enum
     {
@@ -2492,8 +2490,8 @@ void callback::MinimapMenu(int Param)
                 height = map->height / scaleNum;
                 //--> 12px is width of left and right window frame and 30px is height of the upper and lower window
                 // frame
-                if((static_cast<int>(global::s2->viewSize.x) - 12 < width)
-                   || (static_cast<int>(global::s2->viewSize.y) - 30 < height))
+                if((static_cast<int>(global::s2->getViewSize().x) - 12 < width)
+                   || (static_cast<int>(global::s2->getViewSize().y) - 30 < height))
                     break;
                 WNDMinimap = global::s2->RegisterWindow(std::make_unique<CMinimapWindow>(
                   MinimapMenu, WINDOWQUIT, WindowPos::Center, Extent(width + 12, height + 30), "Overview",
@@ -2789,8 +2787,9 @@ void callback::submenu1(int Param)
 
         case GREATMOON:
             SubMenu->addText("Title!", Position(300, 10), FontSize::Large);
-            SubMenu->addText(helpers::format("View X: %d View Y: %d", global::s2->viewSize.x, global::s2->viewSize.y),
-                             Position(10, 10), FontSize::Large);
+            SubMenu->addText(
+              helpers::format("View X: %d View Y: %d", global::s2->getViewSize().x, global::s2->getViewSize().y),
+              Position(10, 10), FontSize::Large);
             break;
 
         case SMALLMOON:

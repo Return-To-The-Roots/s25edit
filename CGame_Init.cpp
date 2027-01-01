@@ -43,17 +43,17 @@ bool CGame::CreateWindowAndGLContext()
         // The usual minimum may be too large for a small display
         minSize = elMin(minSize, reducedSize);
         // A window that doesn't fit the display opens maximized and can be restored to a size that fits
-        if(normalWindowSize.x > usableSize.x || normalWindowSize.y > usableSize.y)
+        if(normalWindowSize_.x > usableSize.x || normalWindowSize_.y > usableSize.y)
         {
-            maximized = true;
-            normalWindowSize = elMin(normalWindowSize, reducedSize);
+            maximized_ = true;
+            normalWindowSize_ = elMin(normalWindowSize_, reducedSize);
         }
     }
-    normalWindowSize = elMax(normalWindowSize, minSize);
+    normalWindowSize_ = elMax(normalWindowSize_, minSize);
 
     window_.reset(SDL_CreateWindow(
-      "Return to the Roots Map editor [BETA]", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, normalWindowSize.x,
-      normalWindowSize.y, SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI));
+      "Return to the Roots Map editor [BETA]", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, normalWindowSize_.x,
+      normalWindowSize_.y, SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI));
     if(!window_)
         return false;
     SDL_SetWindowMinimumSize(window_.get(), minSize.x, minSize.y);
@@ -69,22 +69,26 @@ bool CGame::CreateWindowAndGLContext()
     glClearColor(0, 0, 0, 1);
 
     SDL_ShowWindow(window_.get());
-    if(maximized)
+    if(maximized_)
         SDL_MaximizeWindow(window_.get());
 
-    ApplyWindowChanges();
+    applyDisplayMode();
 
     SetAppIcon();
 
     return true;
 }
 
-void CGame::ApplyWindowChanges()
+void CGame::setDisplayOptions(bool fullscreen, std::optional<unsigned> guiScalePercent)
 {
-    if(!window_)
-        return;
+    fullscreen_ = fullscreen;
+    guiScalePercent_ = guiScalePercent;
+    applyDisplayMode();
+}
 
-    if(SDL_SetWindowFullscreen(window_.get(), fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0) != 0)
+void CGame::applyDisplayMode()
+{
+    if(SDL_SetWindowFullscreen(window_.get(), fullscreen_ ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0) != 0)
         std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
     syncWindowState();
 }
@@ -94,21 +98,21 @@ void CGame::setGLViewport() // NOLINT(readability-make-member-function-const)
     glViewport(0, 0, drawableSize_.x, drawableSize_.y);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glOrtho(0, viewSize.x, viewSize.y, 0, -1, 1);
+    glOrtho(0, viewSize_.x, viewSize_.y, 0, -1, 1);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
 }
 
 Position CGame::windowToView(Position pos) const
 {
-    const auto viewPos = Point<double>(pos) * viewSize / windowSize_;
+    const auto viewPos = Point<double>(pos) * viewSize_ / windowSize_;
     return Position(static_cast<int>(std::floor(viewPos.x)), static_cast<int>(std::floor(viewPos.y)));
 }
 
 Position CGame::viewToWindow(Position pos) const
 {
     // Round up, so converting a position from windowToView to window coordinates and back doesn't change it
-    const auto windowPos = Point<double>(pos) * windowSize_ / viewSize;
+    const auto windowPos = Point<double>(pos) * windowSize_ / viewSize_;
     const Position roundedPos(static_cast<int>(std::ceil(windowPos.x)), static_cast<int>(std::ceil(windowPos.y)));
     // The position may be outside of the window, e.g. if the window became smaller after storing it
     return elMin(elMax(roundedPos, Position(0, 0)), Position(windowSize_) - Position(1, 1));
@@ -116,8 +120,8 @@ Position CGame::viewToWindow(Position pos) const
 
 void CGame::setScissor(const Rect& rect) const
 {
-    const auto topLeft = Point<double>(rect.getOrigin()) * drawableSize_ / viewSize;
-    const auto bottomRight = Point<double>(rect.getEndPt()) * drawableSize_ / viewSize;
+    const auto topLeft = Point<double>(rect.getOrigin()) * drawableSize_ / viewSize_;
+    const auto bottomRight = Point<double>(rect.getEndPt()) * drawableSize_ / viewSize_;
     const auto left = static_cast<int>(std::floor(topLeft.x));
     const auto top = static_cast<int>(std::floor(topLeft.y));
     const auto right = static_cast<int>(std::ceil(bottomRight.x));
@@ -139,22 +143,22 @@ void CGame::syncWindowState()
 
     const auto windowFlags = SDL_GetWindowFlags(window_.get());
     // The system can also toggle fullscreen, e.g. with a desktop shortcut
-    fullscreen = (windowFlags & SDL_WINDOW_FULLSCREEN) != 0;
-    if(!fullscreen)
+    fullscreen_ = (windowFlags & SDL_WINDOW_FULLSCREEN) != 0;
+    if(!fullscreen_)
     {
         // Remember the size and maximized state for the next start
-        maximized = (windowFlags & SDL_WINDOW_MAXIMIZED) != 0;
-        if(!maximized)
-            normalWindowSize = windowSize_;
+        maximized_ = (windowFlags & SDL_WINDOW_MAXIMIZED) != 0;
+        if(!maximized_)
+            normalWindowSize_ = windowSize_;
     }
 
     const Extent maxScalePercentPerAxis = drawableSize_ * 100u / minScaledViewSize;
     const auto maxScalePercent =
       std::max(minGuiScalePercent, std::min(maxScalePercentPerAxis.x, maxScalePercentPerAxis.y));
     const auto displayScalePercent = helpers::iround<unsigned>(pixelWidth * 100.f / width);
-    const auto wantedScalePercent = guiScalePercent.value_or(displayScalePercent);
+    const auto wantedScalePercent = guiScalePercent_.value_or(displayScalePercent);
     const auto scalePercent = std::clamp(wantedScalePercent, minGuiScalePercent, maxScalePercent);
-    viewSize = Extent(drawableSize_ * 100.f / scalePercent);
+    viewSize_ = Extent(drawableSize_ * 100.f / scalePercent);
     // The view position of the cursor can change with the window or the scale, even if the mouse doesn't move
     if(!isMapCursorFrozen())
     {
@@ -219,7 +223,7 @@ bool CGame::Init()
     // std::cout << "\nShow loading screen...";
     showLoadScreen = true;
     glClear(GL_COLOR_BUFFER_BIT);
-    splashBg_.draw(Rect(0, 0, viewSize.x, viewSize.y));
+    splashBg_.draw(Rect(0, 0, viewSize_.x, viewSize_.y));
     SDL_GL_SwapWindow(window_.get());
 
     GameDataLoader gdLoader(global::worldDesc);

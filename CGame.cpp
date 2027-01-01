@@ -38,8 +38,8 @@ namespace bfs = boost::filesystem;
 boost::program_options::variables_map parse_cmdline_args(int argc, char* argv[]);
 
 CGame::CGame(Extent normalWindowSize, bool fullscreen)
-    : viewSize(normalWindowSize), normalWindowSize(normalWindowSize), fullscreen(fullscreen), Running(true),
-      showLoadScreen(true), windowSize_(normalWindowSize)
+    : Running(true), showLoadScreen(true), viewSize_(normalWindowSize), normalWindowSize_(normalWindowSize),
+      fullscreen_(fullscreen), windowSize_(normalWindowSize)
 {
     global::s2 = this;
 }
@@ -197,13 +197,29 @@ void CGame::LoadSettings()
     const int width = getInt("width", 0);
     const int height = getInt("height", 0);
     if(width > 0 && height > 0)
-        normalWindowSize = Extent(width, height);
-    maximized = getInt("maximized", maximized) != 0;
-    fullscreen = getInt("fullscreen", fullscreen) != 0;
+        normalWindowSize_ = Extent(width, height);
+    maximized_ = getInt("maximized", maximized_) != 0;
+    fullscreen_ = getInt("fullscreen", fullscreen_) != 0;
     const int guiScale = getInt("gui_scale", 0);
     if(guiScale >= static_cast<int>(minGuiScalePercent))
-        guiScalePercent = guiScale;
+        guiScalePercent_ = guiScale;
     dragScrolling = getInt("drag_scrolling", dragScrolling) != 0;
+}
+
+void CGame::overrideSettings(const boost::program_options::variables_map& programOptions)
+{
+    const auto& widthOpt = programOptions["width"];
+    const auto& heightOpt = programOptions["height"];
+    const auto& fullscreenOpt = programOptions["fullscreen"];
+    if(!widthOpt.defaulted())
+        normalWindowSize_.x = widthOpt.as<unsigned>();
+    if(!heightOpt.defaulted())
+        normalWindowSize_.y = heightOpt.as<unsigned>();
+    // A size only makes sense for a normal window
+    if(!widthOpt.defaulted() || !heightOpt.defaulted())
+        maximized_ = fullscreen_ = false;
+    if(!fullscreenOpt.defaulted())
+        fullscreen_ = fullscreenOpt.as<bool>();
 }
 
 void CGame::SaveSettings() const
@@ -211,11 +227,11 @@ void CGame::SaveSettings() const
     libsiedler2::Archiv settings;
     settings.push(std::make_unique<libsiedler2::ArchivItem_Ini>("editor"));
     auto& ini = dynamic_cast<libsiedler2::ArchivItem_Ini&>(*settings.find("editor"));
-    ini.setValue("width", static_cast<int>(normalWindowSize.x));
-    ini.setValue("height", static_cast<int>(normalWindowSize.y));
-    ini.setValue("maximized", static_cast<int>(maximized));
-    ini.setValue("fullscreen", static_cast<int>(fullscreen));
-    ini.setValue("gui_scale", static_cast<int>(guiScalePercent.value_or(0)));
+    ini.setValue("width", static_cast<int>(normalWindowSize_.x));
+    ini.setValue("height", static_cast<int>(normalWindowSize_.y));
+    ini.setValue("maximized", static_cast<int>(maximized_));
+    ini.setValue("fullscreen", static_cast<int>(fullscreen_));
+    ini.setValue("gui_scale", static_cast<int>(guiScalePercent_.value_or(0)));
     ini.setValue("drag_scrolling", static_cast<int>(dragScrolling));
     const bfs::path settingsPath = RTTRCONFIG.expandPath("<RTTR_USERDATA>/s25edit.ini");
     // The user data directory does not exist if the game was never started
@@ -404,22 +420,11 @@ int main(int argc, char* argv[])
     int result = 0;
     try
     {
-        const auto& widthOpt = programOptions["width"];
-        const auto& heightOpt = programOptions["height"];
-        const auto& fullscreenOpt = programOptions["fullscreen"];
-        auto s2 =
-          std::make_unique<CGame>(Extent(widthOpt.as<unsigned>(), heightOpt.as<unsigned>()), fullscreenOpt.as<bool>());
+        auto s2 = std::make_unique<CGame>(
+          Extent(programOptions["width"].as<unsigned>(), programOptions["height"].as<unsigned>()),
+          programOptions["fullscreen"].as<bool>());
         s2->LoadSettings();
-        // Options given on the command line take precedence over the stored settings
-        if(!widthOpt.defaulted())
-            s2->normalWindowSize.x = widthOpt.as<unsigned>();
-        if(!heightOpt.defaulted())
-            s2->normalWindowSize.y = heightOpt.as<unsigned>();
-        // A size only makes sense for a normal window
-        if(!widthOpt.defaulted() || !heightOpt.defaulted())
-            s2->maximized = s2->fullscreen = false;
-        if(!fullscreenOpt.defaulted())
-            s2->fullscreen = fullscreenOpt.as<bool>();
+        s2->overrideSettings(programOptions);
         result = s2->Execute();
     } catch(...)
     {

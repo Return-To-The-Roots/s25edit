@@ -33,7 +33,7 @@ CWindow::CWindow(void callback(int), int callbackQuitMessage, Position pos, Exte
 static Position makePos(WindowPos pos, Extent size)
 {
     if(pos == WindowPos::Center)
-        return (global::s2->viewSize - size) / 2;
+        return (global::s2->getViewSize() - size) / 2;
     else
         return {};
 }
@@ -67,7 +67,7 @@ CFont* CWindow::addCenteredText(std::string text, int y, FontSize fontsize, Font
 
 void CWindow::moveIntoView()
 {
-    const auto& viewSize = global::s2->viewSize;
+    const auto viewSize = global::s2->getViewSize();
     const auto maxPos = viewSize - elMin(size_, viewSize);
     pos_ = elMin(elMax(pos_, Position(0, 0)), Position(maxPos));
 }
@@ -141,7 +141,7 @@ void CWindow::onMouseMotion(const SDL_MouseMotionEvent& motion)
             if(!minimized)
             {
                 size_ = Extent(static_cast<int>(size_.x) + motion.xrel, static_cast<int>(size_.y) + motion.yrel);
-                const auto& viewSize = global::s2->viewSize;
+                const auto viewSize = global::s2->getViewSize();
                 const auto maxSize = Extent(elMax(Position(viewSize) - pos_, Position(1, 1)));
                 size_ = elMin(elMax(size_, Extent::all(1u)), maxSize);
                 callback_(WINDOW_RESIZED_CALL);

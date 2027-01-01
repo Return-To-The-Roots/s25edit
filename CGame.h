@@ -19,21 +19,17 @@ class CMap;
 class CMenu;
 struct bobMAP;
 
+namespace boost::program_options {
+class variables_map;
+}
+
 class CGame
 {
     friend class CDebug;
 
 public:
-    /// Size of the view in which everything is drawn: drawable size in pixels divided by the effective GUI scale
-    Extent viewSize;
-    /// Size of the window in points while it is neither maximized nor fullscreen
-    Extent normalWindowSize;
-    bool maximized = false;
-    bool fullscreen;
     /// Scroll the map by dragging it with the cursor instead of keeping the cursor in place
     bool dragScrolling = false;
-    /// GUI scale in percent, unset = Auto (use the display scaling)
-    std::optional<unsigned> guiScalePercent;
 
     bool Running;
     bool showLoadScreen;
@@ -52,6 +48,14 @@ private:
     std::string lastFps;
 
     Uint32 lastFrameTime = 0;
+    /// Size of the view in which everything is drawn: drawable size in pixels divided by the effective GUI scale
+    Extent viewSize_;
+    /// Size of the window in points while it is neither maximized nor fullscreen
+    Extent normalWindowSize_;
+    bool maximized_ = false;
+    bool fullscreen_;
+    /// GUI scale in percent, unset = Auto (use the display scaling)
+    std::optional<unsigned> guiScalePercent_;
     Extent windowSize_;                  ///< Current size of the window in points
     Extent drawableSize_ = Extent{0, 0}; ///< Current size of the GL drawable in pixels
     static constexpr unsigned minGuiScalePercent = 100;
@@ -88,6 +92,8 @@ private:
 
     void SetAppIcon();
     void setGLViewport();
+    /// Apply the window/fullscreen mode, then sync the window state
+    void applyDisplayMode();
     /// Read window size and state from SDL and update the view, cursor and tool windows
     void syncWindowState();
     /// Convert the mouse position and motion of the event from points to view units
@@ -100,10 +106,15 @@ private:
     CWindow* getWindowWithActiveTextfield() const;
 
 public:
-    /// Apply the fullscreen and GUI scale settings
-    void ApplyWindowChanges();
+    Extent getViewSize() const { return viewSize_; }
+    bool isFullscreen() const { return fullscreen_; }
+    std::optional<unsigned> getGuiScalePercent() const { return guiScalePercent_; }
+    /// Update and apply the display options (unset GUI scale = Auto)
+    void setDisplayOptions(bool fullscreen, std::optional<unsigned> guiScalePercent);
 
     void LoadSettings();
+    /// Replace the loaded settings by the options given on the command line
+    void overrideSettings(const boost::program_options::variables_map& programOptions);
     void SaveSettings() const;
 
     CGame(Extent normalWindowSize, bool fullscreen);
