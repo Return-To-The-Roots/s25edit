@@ -83,14 +83,25 @@ bool CGame::CreateWindowAndGLContext()
 void CGame::setDisplayOptions(bool fullscreen, std::optional<Extent> fullscreenResolution,
                               std::optional<unsigned> guiScalePercent)
 {
+    // Only switch the display mode when it actually changes, to avoid display flicker
+    const bool displayModeChanged =
+      fullscreen != fullscreen_ || (fullscreen && fullscreenResolution != fullscreenResolution_);
     fullscreen_ = fullscreen;
     fullscreenResolution_ = fullscreenResolution;
     guiScalePercent_ = guiScalePercent;
-    applyDisplayMode();
+    if(displayModeChanged)
+        applyDisplayMode();
+    else
+        syncWindowState();
 }
 
 void CGame::applyDisplayMode()
 {
+    // SDL 2 may keep the old window size if the resolution changes in fullscreen, so leave fullscreen first,
+    // see https://github.com/libsdl-org/SDL/issues/8544
+    if(SDL_GetWindowFlags(window_.get()) & SDL_WINDOW_FULLSCREEN)
+        SDL_SetWindowFullscreen(window_.get(), 0);
+
     Uint32 fullscreenFlag = fullscreen_ ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
     // The display may not support the stored resolution, e.g. after connecting another one
     if(fullscreen_ && fullscreenResolution_
