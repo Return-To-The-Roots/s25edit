@@ -147,6 +147,7 @@ public:
     Position windowToView(Position pos) const;
     /// Convert view coordinates to window coordinates (points), clamped to the window
     Position viewToWindow(Position pos) const;
-    /// Set the GL scissor rect from view coordinates
-    void setScissor(const Rect& rect) const;
+    /// Convert an area of the view to pixels of the GL drawable, rounded outward.
+    /// OpenGL counts from the bottom, so top is the lower edge.
+    Rect viewToGL(const Rect& rect) const;
 };

@@ -118,7 +118,7 @@ Position CGame::viewToWindow(Position pos) const
     return elMin(elMax(roundedPos, Position(0, 0)), Position(windowSize_) - Position(1, 1));
 }
 
-void CGame::setScissor(const Rect& rect) const
+Rect CGame::viewToGL(const Rect& rect) const
 {
     const auto topLeft = Point<double>(rect.getOrigin()) * drawableSize_ / viewSize_;
     const auto bottomRight = Point<double>(rect.getEndPt()) * drawableSize_ / viewSize_;
@@ -126,7 +126,8 @@ void CGame::setScissor(const Rect& rect) const
     const auto top = static_cast<int>(std::floor(topLeft.y));
     const auto right = static_cast<int>(std::ceil(bottomRight.x));
     const auto bottom = static_cast<int>(std::ceil(bottomRight.y));
-    glScissor(left, static_cast<int>(drawableSize_.y) - bottom, right - left, bottom - top);
+    // OpenGL counts from the bottom
+    return Rect(Position(left, static_cast<int>(drawableSize_.y) - bottom), Extent(right - left, bottom - top));
 }
 
 void CGame::syncWindowState()

@@ -4,13 +4,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "CSelectBox.h"
-#include "../CGame.h"
+#include "../ScopedScissor.h"
 #include "../Texture.h"
-#include "../globals.h"
 #include "CButton.h"
 #include "CFont.h"
 #include "CollisionDetection.h"
-#include <glad/glad.h>
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -289,18 +287,15 @@ void CSelectBox::draw(Position parentOrigin)
         drawRect(area, 0xFF000000);
     }
 
-    // Clip entries to the select box area
-    glEnable(GL_SCISSOR_TEST);
-    global::s2->setScissor(area);
-
-    // Draw entries
-    for(int i = 0; i < static_cast<int>(Entries.size()); i++)
+    // Draw entries, clipped to the select box area
     {
-        if(isEntryVisible(i))
-            Entries[i]->draw(absPos);
+        const ScopedScissor scissor(area);
+        for(int i = 0; i < static_cast<int>(Entries.size()); i++)
+        {
+            if(isEntryVisible(i))
+                Entries[i]->draw(absPos);
+        }
     }
-
-    glDisable(GL_SCISSOR_TEST);
 
     if(hasScrollbar())
     {

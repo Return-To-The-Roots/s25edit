@@ -6,6 +6,7 @@
 #include "CWindow.h"
 #include "../CGame.h"
 #include "../CMap.h"
+#include "../ScopedScissor.h"
 #include "../Texture.h"
 #include "../globals.h"
 #include "CButton.h"
@@ -15,7 +16,6 @@
 #include "CTextfield.h"
 #include "CollisionDetection.h"
 #include "helpers/containerUtils.h"
-#include <glad/glad.h>
 #include <cassert>
 
 CWindow::CWindow(void callback(int), int callbackQuitMessage, Position pos, Extent size, const char* title, int color,
@@ -325,11 +325,9 @@ void CWindow::draw(Position /*parentOrigin*/)
         const auto contentSize = getSize() - getBorderSize();
         if(static_cast<int>(contentSize.x) > 0 && static_cast<int>(contentSize.y) > 0)
         {
-            glEnable(GL_SCISSOR_TEST);
-            global::s2->setScissor(Rect(contentOrigin, contentSize));
+            const ScopedScissor scissor(Rect(contentOrigin, contentSize));
             drawChildren(pos_);
             drawSelection();
-            glDisable(GL_SCISSOR_TEST);
         }
     }
 
