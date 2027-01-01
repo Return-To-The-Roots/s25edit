@@ -114,13 +114,23 @@ void CGame::applyDisplayMode()
            && SDL_SetWindowDisplayMode(window_.get(), &mode) == 0)
         {
             fullscreenFlag = SDL_WINDOW_FULLSCREEN;
+#ifdef _WIN32
+            // A maximized window would lose its normal size, so it is only maximized again after leaving fullscreen.
+            // Fixed in SDL 3: https://github.com/libsdl-org/SDL/issues/12006
+            SDL_RestoreWindow(window_.get());
+#endif
         }
     }
     if(SDL_SetWindowFullscreen(window_.get(), fullscreenFlag) != 0)
         std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
-    // On X11, the size of the window may get lost if the resolution was changed in fullscreen
-    if(!fullscreen_ && !maximized_)
-        SDL_SetWindowSize(window_.get(), normalWindowSize_.x, normalWindowSize_.y);
+    if(!fullscreen_)
+    {
+        // On X11, the size of the window may get lost if the resolution was changed in fullscreen
+        if(!maximized_)
+            SDL_SetWindowSize(window_.get(), normalWindowSize_.x, normalWindowSize_.y);
+        else
+            SDL_MaximizeWindow(window_.get());
+    }
     syncWindowState();
 }
 
