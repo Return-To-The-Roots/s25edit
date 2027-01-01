@@ -13,8 +13,8 @@ CMenu::CMenu(int pic_background) : CControlContainer(pic_background) {}
 void CMenu::draw(Position /*parentOrigin*/)
 {
     // Draw full-screen background texture
-    const auto res = global::s2->getRes();
-    getBmpTexture(getBackground(), true).draw(Rect(0, 0, res.x, res.y));
+    const auto viewSize = global::s2->getViewSize();
+    getBmpTexture(getBackground(), true).draw(Rect(0, 0, viewSize.x, viewSize.y));
 
     drawChildren(Position(0, 0));
 }

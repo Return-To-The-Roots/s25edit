@@ -21,15 +21,22 @@ Don't create a subfolder. DATA and GFX have to be in the same directory as the a
 
 ## Settings
 --------
-The editor stores its settings (also changeable under "Options" in the main menu) in `s25edit.ini` in the RTTR user
-data directory:
+The editor stores its settings (some can also be changed under "Options" in the main menu) in `s25edit.ini` in the RTTR
+user data directory:
 
 - `[editor]`
-  - `width`, `height`: Resolution of the window
+  - `width`, `height`: Size of the window while it is neither maximized nor fullscreen, in pixels at 100% display
+    scaling
+  - `maximized`: `1` for a maximized window
   - `fullscreen`: `1` for fullscreen
-  - `drag_scrolling`: How the map scrolls with the right mouse button: `0` keeps the cursor in place, which moves the
-    cursor back to its position after every movement. This doesn't work with graphics tablets or VMs with mouse
-    integration, which report the position of the device. `1` drags the map with the cursor instead.
+  - `fullscreen_width`, `fullscreen_height`: Resolution in fullscreen, `0` for the desktop resolution (also used if the
+    display doesn't support it or it is smaller than 640x480).
+  - `gui_scale`: GUI scale in percent, `0` for automatic (the display scaling). Other values below 100 are ignored. If
+    the window is too small for the scale, a smaller one is used, so that there is still enough space for the menus
+    (800x600).
+  - `drag_scrolling`: How the map scrolls with the right mouse button: `0` keeps the cursor in place. This doesn't
+    work with graphics tablets or VMs with mouse integration, which report the position of the device. `1` drags the
+    map with the cursor instead.
 
 
 ## License

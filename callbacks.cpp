@@ -20,16 +20,19 @@
 #include "CollisionDetection.h"
 #include "globals.h"
 #include "helpers/MaxEnumValue.h"
+#include "helpers/containerUtils.h"
 #include "helpers/format.hpp"
 #include "s25util/fileFuncs.h"
 #include "s25util/strAlgos.h"
 #include <glad/glad.h>
 #include <boost/filesystem.hpp>
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <cmath>
 #include <map>
-#include <numeric>
-#include <set>
+#include <optional>
+#include <string_view>
 
 namespace bfs = boost::filesystem;
 
@@ -171,7 +174,7 @@ void callback::mainmenu(int Param)
     {
         case INITIALIZING_CALL:
             MainMenu = global::s2->RegisterMenu(std::make_unique<CMenu>(SPLASHSCREEN_MAINMENU));
-            MainMenu->addButton(mainmenu, ENDGAME, Position(50, 400), Extent(200, 20), BUTTON_RED1, "Quit program");
+            MainMenu->addButton(mainmenu, ENDGAME, Position(50, 400), Extent(200, 20), BUTTON_RED1, "Quit");
             MainMenu->addButton(mainmenu, STARTEDITOR, Position(50, 160), Extent(200, 20), BUTTON_RED1, "Start editor");
             MainMenu->addButton(mainmenu, LOADMAP, Position(50, 200), Extent(200, 20), BUTTON_GREEN2, "Load map");
 #ifdef _ADMINMODE
@@ -204,141 +207,168 @@ void callback::mainmenu(int Param)
     }
 }
 
+namespace {
+/// Format a resolution and append its aspect ratio if close to a common one, e.g. "1920x1080 (16:9)"
+std::string getResolutionLabel(Extent resolution)
+{
+    constexpr std::array commonRatios{Extent(5, 4),  Extent(4, 3),  Extent(3, 2),  Extent(16, 10),
+                                      Extent(15, 9), Extent(16, 9), Extent(21, 9), Extent(32, 9)};
+    // Many displays only roughly have the aspect ratio they are sold with, e.g. 3440x1440 and 3840x1600 as 21:9
+    constexpr double maxDeviation = 0.03;
+
+    std::optional<Extent> closestRatio;
+    double smallestDeviation = maxDeviation;
+    for(const Extent ratio : commonRatios)
+    {
+        const double idealWidth = static_cast<double>(resolution.y) * ratio.x / ratio.y;
+        const double deviation = std::abs(resolution.x / idealWidth - 1);
+        if(deviation < smallestDeviation)
+        {
+            closestRatio = ratio;
+            smallestDeviation = deviation;
+        }
+    }
+
+    // Avoid locale-dependent thousands separators from helpers::format
+    std::string label = std::to_string(resolution.x) + "x" + std::to_string(resolution.y);
+    if(!closestRatio)
+        return label;
+    // Align the aspect ratios
+    constexpr size_t paddedResolutionLength = std::string_view("1234x5678").size();
+    label.resize(std::max(label.size(), paddedResolutionLength), ' ');
+    return label + " (" + std::to_string(closestRatio->x) + ":" + std::to_string(closestRatio->y) + ")";
+}
+} // namespace
+
 void callback::submenuOptions(int Param)
 {
     static CMenu* SubMenu = nullptr;
-    static CFont* TextResolution = nullptr;
-    static CButton* ButtonFullscreen = nullptr;
-    static CButton* ButtonDragScrolling = nullptr;
-    static CSelectBox* SelectBoxRes = nullptr;
+    // Changes are only applied when saved
+    static bool pendingFullscreen = false;
+    static std::optional<Extent> pendingResolution;
+    static std::optional<unsigned> pendingGuiScale;
+    static bool pendingDragScrolling = false;
+    // Fullscreen resolutions (unset = desktop) and GUI scales in percent (unset = Auto), in the order of the drop-downs
+    static std::vector<std::optional<Extent>> resolutions;
+    static std::vector<std::optional<unsigned>> guiScales;
+    // Applied state the menu was built for
+    static bool builtFullscreen = false;
+    static Extent builtViewSize(0, 0);
 
     enum
     {
         MAINMENU = 1,
-        FULLSCREEN,
-        DRAG_SCROLLING,
-        GRAPHICS_CHANGE
-    };
-    const auto dragScrollingText = [] {
-        return global::s2->dragScrolling ? "Scrolling: Drag map" : "Scrolling: Fixed cursor";
+        SAVE,
+        REBUILD
     };
 
     switch(Param)
     {
         case INITIALIZING_CALL:
-            SubMenu = global::s2->RegisterMenu(std::make_unique<CMenu>(SPLASHSCREEN_SUBMENU3));
-            // add button for "back to main menu"
-            SubMenu->addButton(submenuOptions, MAINMENU, Position(global::s2->GameResolution.x / 2 - 100, 440),
-                               Extent(200, 20), BUTTON_RED1, "back");
-            // add menu title
-            SubMenu->addText("Options", Position(global::s2->GameResolution.x / 2 - 20, 10), FontSize::Large);
-            // add screen resolution
-            if(TextResolution)
-                SubMenu->delText(TextResolution);
-            TextResolution = SubMenu->addText(
-              // Avoid locale-dependent thousands separators from helpers::format
-              "Game Resolution: " + std::to_string(global::s2->GameResolution.x) + "*"
-                + std::to_string(global::s2->GameResolution.y) + " / "
-                + (global::s2->fullscreen ? "Fullscreen" : "Window"),
-              Position(global::s2->GameResolution.x / 2 - 110, 50), FontSize::Medium);
-            if(ButtonFullscreen)
-                SubMenu->delButton(ButtonFullscreen);
-            ButtonFullscreen =
-              SubMenu->addButton(submenuOptions, FULLSCREEN, Position(global::s2->GameResolution.x / 2 - 100, 380),
-                                 Extent(200, 20), BUTTON_RED1, (global::s2->fullscreen ? "WINDOW" : "FULLSCREEN"));
-            if(ButtonDragScrolling)
-                SubMenu->delButton(ButtonDragScrolling);
-            ButtonDragScrolling =
-              SubMenu->addButton(submenuOptions, DRAG_SCROLLING, ButtonFullscreen->getPos() + Position(0, 30),
-                                 Extent(200, 20), BUTTON_RED1, dragScrollingText());
-            SelectBoxRes = SubMenu->addSelectBox(ButtonFullscreen->getPos() - Position(0, 310), Extent(200, 300),
-                                                 FontSize::Medium, FontColor::Yellow, BUTTON_GREY);
-            // Query supported display resolutions from SDL and format like s25client
+        case REBUILD:
+        {
+            // Rebuilds keep the registration and the unsaved choices
+            if(Param == INITIALIZING_CALL)
             {
-                auto getAspectRatio = [](int w, int h) -> std::pair<int, int> {
-                    // Some resolutions have conventional aspect ratios
-                    if(w == 1360 && h == 1024)
-                        return {4, 3};
-                    if((w == 1360 && h == 768) || (w == 1366 && h == 768))
-                        return {16, 9};
-                    int divisor = std::gcd(w, h);
-                    std::pair<int, int> ratio = {w / divisor, h / divisor};
-                    if(ratio == std::pair<int, int>(8, 5))
-                        return {16, 10};
-                    if(ratio == std::pair<int, int>(5, 3))
-                        return {15, 9};
-                    return ratio;
-                };
+                global::s2->RegisterCallback(submenuOptions);
+                pendingResolution = global::s2->getFullscreenResolution();
+                resolutions = {std::nullopt};
+                for(const Extent resolution : global::s2->getSupportedFullscreenResolutions())
+                    resolutions.push_back(resolution);
+                // Keep a stored resolution selectable even if the current display doesn't support it
+                if(!helpers::contains(resolutions, pendingResolution))
+                    resolutions.push_back(pendingResolution);
+                pendingGuiScale = global::s2->getGuiScalePercent();
+                guiScales = {std::nullopt, 100, 125, 150, 200, 250, 300, 400};
+                // Keep a custom scale from the settings file selectable
+                if(!helpers::contains(guiScales, pendingGuiScale))
+                {
+                    guiScales.insert(std::lower_bound(guiScales.begin(), guiScales.end(), pendingGuiScale),
+                                     pendingGuiScale);
+                }
+                pendingDragScrolling = global::s2->dragScrolling;
+            }
+            // Fullscreen may have been toggled outside the menu (e.g. with Alt+Enter)
+            if(Param == INITIALIZING_CALL || global::s2->isFullscreen() != builtFullscreen)
+                pendingFullscreen = global::s2->isFullscreen();
+            builtFullscreen = global::s2->isFullscreen();
+            builtViewSize = global::s2->getViewSize();
 
-                std::set<std::pair<int, int>> resolutions;
-                int numDisplays = SDL_GetNumVideoDisplays();
-                for(int d = 0; d < numDisplays; ++d)
-                {
-                    int numModes = SDL_GetNumDisplayModes(d);
-                    for(int m = 0; m < numModes; ++m)
-                    {
-                        SDL_DisplayMode mode;
-                        if(SDL_GetDisplayMode(d, m, &mode) == 0)
-                            resolutions.insert({mode.w, mode.h});
-                    }
-                }
-                for(const auto& res : resolutions)
-                {
-                    // Skip resolutions smaller than 800x600 (like s25client's MinWindowSize)
-                    if(res.first < 800 && res.second < 600)
-                        continue;
-                    auto ratio = getAspectRatio(res.first, res.second);
-                    // Avoid locale-dependent thousands separators from helpers::format
-                    std::string label = std::to_string(res.first) + "x" + std::to_string(res.second);
-                    // Pad to 9 chars (4+1+4 = "1234x5678") for alignment
-                    int padding = 9 - static_cast<int>(label.size());
-                    if(padding > 0)
-                        label.append(padding, ' ');
-                    label += " (" + std::to_string(ratio.first) + ":" + std::to_string(ratio.second) + ")";
-                    SelectBoxRes->addOption(label, [res](int) {
-                        global::s2->GameResolution.x = res.first;
-                        global::s2->GameResolution.y = res.second;
-                        submenuOptions(GRAPHICS_CHANGE);
-                    });
-                }
+            SubMenu = global::s2->RegisterMenu(std::make_unique<CMenu>(SPLASHSCREEN_SUBMENU3));
+            const int centerX = static_cast<int>(global::s2->getViewSize().x / 2);
+            SubMenu->addText("Options", Position(centerX, 10), FontSize::Large, FontColor::Yellow, FontAlign::Middle);
+
+            // Wide enough for the labels and items, but together they must fit into the smallest window
+            constexpr int displayModeWidth = 120, resolutionWidth = 170, guiScaleWidth = 120, scrollingWidth = 140;
+            constexpr int columnGap = 20;
+            constexpr int totalWidth =
+              displayModeWidth + resolutionWidth + guiScaleWidth + scrollingWidth + 3 * columnGap;
+            const int displayModeX = centerX - totalWidth / 2;
+            const int resolutionX = displayModeX + displayModeWidth + columnGap;
+            const int guiScaleX = resolutionX + resolutionWidth + columnGap;
+            const int scrollingX = guiScaleX + guiScaleWidth + columnGap;
+            constexpr int labelY = 90, dropDownY = 110, dropDownHeight = 20;
+            SubMenu->addText("Display mode", Position(displayModeX, labelY), FontSize::Medium);
+            SubMenu->addText("Fullscreen resolution", Position(resolutionX, labelY), FontSize::Medium);
+            SubMenu->addText("GUI scale", Position(guiScaleX, labelY), FontSize::Medium);
+            SubMenu->addText("Map scrolling", Position(scrollingX, labelY), FontSize::Medium);
+
+            SubMenu->addDropDown(Position(displayModeX, dropDownY), Extent(displayModeWidth, dropDownHeight),
+                                 {"Window", "Fullscreen"}, pendingFullscreen ? 1u : 0u,
+                                 [](unsigned index) noexcept { pendingFullscreen = index == 1; });
+
+            std::vector<std::string> resolutionLabels;
+            for(const auto resolution : resolutions)
+                resolutionLabels.push_back(resolution ? getResolutionLabel(*resolution) : "Desktop");
+            SubMenu->addDropDown(Position(resolutionX, dropDownY), Extent(resolutionWidth, dropDownHeight),
+                                 std::move(resolutionLabels),
+                                 static_cast<unsigned>(helpers::indexOf(resolutions, pendingResolution)),
+                                 [](unsigned index) noexcept { pendingResolution = resolutions[index]; });
+
+            std::vector<std::string> guiScaleLabels;
+            for(const auto percent : guiScales)
+                guiScaleLabels.push_back(percent ? std::to_string(*percent) + "%" : "Auto");
+            SubMenu->addDropDown(Position(guiScaleX, dropDownY), Extent(guiScaleWidth, dropDownHeight),
+                                 std::move(guiScaleLabels),
+                                 static_cast<unsigned>(helpers::indexOf(guiScales, pendingGuiScale)),
+                                 [](unsigned index) noexcept { pendingGuiScale = guiScales[index]; });
+
+            SubMenu->addDropDown(Position(scrollingX, dropDownY), Extent(scrollingWidth, dropDownHeight),
+                                 {"Fixed cursor", "Drag map"}, pendingDragScrolling ? 1u : 0u,
+                                 [](unsigned index) noexcept { pendingDragScrolling = index == 1; });
+
+            constexpr Extent buttonSize(200, 20);
+            const int buttonX = centerX - static_cast<int>(buttonSize.x) / 2;
+            SubMenu->addButton(submenuOptions, SAVE, Position(buttonX, 430), buttonSize, BUTTON_GREEN2, "Save");
+            SubMenu->addButton(submenuOptions, MAINMENU, Position(buttonX, 460), buttonSize, BUTTON_RED1, "Back");
+            break;
+        }
+
+        case CALL_FROM_GAMELOOP:
+            assert(SubMenu);
+            if(builtFullscreen != global::s2->isFullscreen() || builtViewSize != global::s2->getViewSize())
+            {
+                SubMenu->setWaste();
+                submenuOptions(REBUILD);
             }
             break;
 
         case MAINMENU:
-            assert(SubMenu);
+        case MAP_QUIT:
+            if(!SubMenu)
+                break;
+            global::s2->UnregisterCallback(submenuOptions);
             SubMenu->setWaste();
-            TextResolution = nullptr;
-            ButtonFullscreen = nullptr;
-            ButtonDragScrolling = nullptr;
-            SelectBoxRes = nullptr;
             SubMenu = nullptr;
-            mainmenu(INITIALIZING_CALL);
+            if(Param == MAINMENU)
+                mainmenu(INITIALIZING_CALL);
             break;
 
-        case FULLSCREEN:
-            global::s2->fullscreen = !global::s2->fullscreen;
-
-            submenuOptions(GRAPHICS_CHANGE);
-            break;
-
-        case DRAG_SCROLLING:
-            assert(ButtonDragScrolling);
-            global::s2->dragScrolling = !global::s2->dragScrolling;
-            ButtonDragScrolling->setButtonText(dragScrollingText());
-            global::s2->SaveSettings();
-            break;
-
-        case GRAPHICS_CHANGE:
+        case SAVE:
             assert(SubMenu);
-            global::s2->ApplyWindowChanges();
+            global::s2->setDisplayOptions(pendingFullscreen, pendingResolution, pendingGuiScale);
+            global::s2->dragScrolling = pendingDragScrolling;
             global::s2->SaveSettings();
-            SubMenu->setWaste();
-            TextResolution = nullptr;
-            ButtonFullscreen = nullptr;
-            ButtonDragScrolling = nullptr;
-            SelectBoxRes = nullptr;
-            SubMenu = nullptr;
-            submenuOptions(INITIALIZING_CALL);
             break;
 
         default: break;
@@ -362,9 +392,9 @@ void callback::EditorHelpMenu(int Param)
         case INITIALIZING_CALL:
             if(WNDHelp)
                 break;
-            // Wide enough for the longest help line, but never wider than the screen
+            // Wide enough for the longest help line, but never wider than the view
             WNDHelp = global::s2->RegisterWindow(std::make_unique<CWindow>(
-              EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(std::min(760u, global::s2->getRes().x), 380),
+              EditorHelpMenu, WINDOWQUIT, WindowPos::Center, Extent(std::min(760u, global::s2->getViewSize().x), 380),
               "Hilfe", WINDOW_GREEN2, WINDOW_CLOSE | WINDOW_MOVE | WINDOW_RESIZE | WINDOW_MINIMIZE));
 
             SelectBoxHelp = WNDHelp->addSelectBox(Position(0, 0), Extent(WNDHelp->getSize() - WNDHelp->getBorderSize()),
@@ -1824,7 +1854,7 @@ void callback::EditorCreateMenu(int Param)
     static CFont* TextBorder = nullptr;
     static int border = 0;
     static int border_texture = TRIANGLE_TEXTURE_SNOW;
-    static Position Pos(global::s2->GameResolution.x / 2 - 125, global::s2->GameResolution.y / 2 - 175);
+    static Position Pos(global::s2->getViewSize().x / 2 - 125, global::s2->getViewSize().y / 2 - 175);
 
     enum
     {
@@ -2520,8 +2550,8 @@ void callback::MinimapMenu(int Param)
                 height = map->height / scaleNum;
                 //--> 12px is width of left and right window frame and 30px is height of the upper and lower window
                 // frame
-                if((static_cast<int>(global::s2->getRes().x) - 12 < width)
-                   || (static_cast<int>(global::s2->getRes().y) - 30 < height))
+                if((static_cast<int>(global::s2->getViewSize().x) - 12 < width)
+                   || (static_cast<int>(global::s2->getViewSize().y) - 30 < height))
                     break;
                 WNDMinimap = global::s2->RegisterWindow(std::make_unique<CMinimapWindow>(
                   MinimapMenu, WINDOWQUIT, WindowPos::Center, Extent(width + 12, height + 30), "Overview",
@@ -2536,6 +2566,7 @@ void callback::MinimapMenu(int Param)
                 Position mouse;
                 if(SDL_GetMouseState(&mouse.x, &mouse.y) & SDL_BUTTON(1))
                 {
+                    mouse = global::s2->windowToView(mouse);
                     const auto& border = WNDMinimap->getBorderSizes();
                     const Rect content(WNDMinimap->getPos() + Position(border.left, border.top),
                                        WNDMinimap->getSize() - WNDMinimap->getBorderSize());
@@ -2766,7 +2797,7 @@ void callback::submenu1(int Param)
     {
         case INITIALIZING_CALL:
             SubMenu = global::s2->RegisterMenu(std::make_unique<CMenu>(SPLASHSCREEN_SUBMENU1));
-            SubMenu->addButton(submenu1, MAINMENU, Position(400, 440), Extent(200, 20), BUTTON_RED1, "back");
+            SubMenu->addButton(submenu1, MAINMENU, Position(400, 440), Extent(200, 20), BUTTON_RED1, "Back");
             greatMoon = SubMenu->addButton(submenu1, GREATMOON, Position(100, 100), Extent(200, 200), BUTTON_STONE,
                                            nullptr, MOON);
             greatMoon->setMotionParams(GREATMOONENTRY, GREATMOONLEAVE);
@@ -2817,7 +2848,7 @@ void callback::submenu1(int Param)
         case GREATMOON:
             SubMenu->addText("Title!", Position(300, 10), FontSize::Large);
             SubMenu->addText(
-              helpers::format("Window X: %d Window Y: %d", global::s2->GameResolution.x, global::s2->GameResolution.y),
+              helpers::format("View X: %d View Y: %d", global::s2->getViewSize().x, global::s2->getViewSize().y),
               Position(10, 10), FontSize::Large);
             break;
 

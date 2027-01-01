@@ -12,6 +12,7 @@
 #include "files.h"
 #include "globals.h"
 #include "s25util/LocaleHelper.h"
+#include "s25util/StringConversion.h"
 #include "s25util/file_handle.h"
 #include <libsiedler2/ArchivItem_Ini.h>
 #include <libsiedler2/ErrorCodes.h>
@@ -36,8 +37,9 @@ namespace bfs = boost::filesystem;
 
 boost::program_options::variables_map parse_cmdline_args(int argc, char* argv[]);
 
-CGame::CGame(Extent GameResolution_, bool fullscreen_)
-    : GameResolution(GameResolution_), fullscreen(fullscreen_), Running(true), showLoadScreen(true)
+CGame::CGame(Extent normalWindowSize, bool fullscreen)
+    : Running(true), showLoadScreen(true), viewSize_(normalWindowSize), normalWindowSize_(normalWindowSize),
+      fullscreen_(fullscreen), windowSize_(normalWindowSize)
 {
     global::s2 = this;
 }
@@ -71,6 +73,8 @@ int CGame::Execute()
         Render();
     }
 
+    // The window may have been resized or maximized since the last save
+    SaveSettings();
     return 0;
 }
 
@@ -117,6 +121,8 @@ CWindow* CGame::RegisterWindow(std::unique_ptr<CWindow> Window)
 
     Window->setActive();
     Window->setPriority(highestPriority + 1);
+    // The stored or default position may be outside of the view
+    Window->moveIntoView();
     Windows.emplace_back(std::move(Window));
 
     return Windows.back().get();
@@ -168,6 +174,8 @@ void CGame::enterEditor(std::unique_ptr<bobMAP> newMap, const boost::filesystem:
     for(auto& menu : Menus)
         menu->setWaste();
     callback::ShowStatus(MAP_QUIT);
+    // A map can also be loaded while the options menu is open, so stop its callback as well
+    callback::submenuOptions(MAP_QUIT);
     // Close the old map first. Closing it later would delete the pictures of the new map.
     delMapObj();
     setMapObj(std::make_unique<CMap>(std::move(newMap), filepath));
@@ -182,10 +190,40 @@ void CGame::LoadSettings()
     const auto* ini = dynamic_cast<const libsiedler2::ArchivItem_Ini*>(settings.find("editor"));
     if(!ini)
         return;
-    GameResolution.x = ini->getValue("width", static_cast<int>(GameResolution.x));
-    GameResolution.y = ini->getValue("height", static_cast<int>(GameResolution.y));
-    fullscreen = ini->getValue("fullscreen", fullscreen);
-    dragScrolling = ini->getValue("drag_scrolling", dragScrolling);
+    // Ignore invalid values, as the file may have been edited by hand
+    const auto getInt = [ini](const std::string& name, int defaultValue) {
+        return s25util::fromStringClassicDef(ini->getValue(name, std::string()), defaultValue);
+    };
+    const int width = getInt("width", 0);
+    const int height = getInt("height", 0);
+    if(width > 0 && height > 0)
+        normalWindowSize_ = Extent(width, height);
+    maximized_ = getInt("maximized", maximized_) != 0;
+    fullscreen_ = getInt("fullscreen", fullscreen_) != 0;
+    const int fullscreenWidth = getInt("fullscreen_width", 0);
+    const int fullscreenHeight = getInt("fullscreen_height", 0);
+    if(fullscreenWidth > 0 && fullscreenHeight > 0)
+        fullscreenResolution_ = Extent(fullscreenWidth, fullscreenHeight);
+    const int guiScale = getInt("gui_scale", 0);
+    if(guiScale >= static_cast<int>(minGuiScalePercent))
+        guiScalePercent_ = guiScale;
+    dragScrolling = getInt("drag_scrolling", dragScrolling) != 0;
+}
+
+void CGame::overrideSettings(const boost::program_options::variables_map& programOptions)
+{
+    const auto& widthOpt = programOptions["width"];
+    const auto& heightOpt = programOptions["height"];
+    const auto& fullscreenOpt = programOptions["fullscreen"];
+    if(!widthOpt.defaulted())
+        normalWindowSize_.x = widthOpt.as<unsigned>();
+    if(!heightOpt.defaulted())
+        normalWindowSize_.y = heightOpt.as<unsigned>();
+    // A size only makes sense for a normal window
+    if(!widthOpt.defaulted() || !heightOpt.defaulted())
+        maximized_ = fullscreen_ = false;
+    if(!fullscreenOpt.defaulted())
+        fullscreen_ = fullscreenOpt.as<bool>();
 }
 
 void CGame::SaveSettings() const
@@ -193,9 +231,14 @@ void CGame::SaveSettings() const
     libsiedler2::Archiv settings;
     settings.push(std::make_unique<libsiedler2::ArchivItem_Ini>("editor"));
     auto& ini = dynamic_cast<libsiedler2::ArchivItem_Ini&>(*settings.find("editor"));
-    ini.setValue("width", GameResolution.x);
-    ini.setValue("height", GameResolution.y);
-    ini.setValue("fullscreen", static_cast<int>(fullscreen));
+    ini.setValue("width", static_cast<int>(normalWindowSize_.x));
+    ini.setValue("height", static_cast<int>(normalWindowSize_.y));
+    ini.setValue("maximized", static_cast<int>(maximized_));
+    ini.setValue("fullscreen", static_cast<int>(fullscreen_));
+    const Extent fullscreenResolution = fullscreenResolution_.value_or(Extent(0, 0));
+    ini.setValue("fullscreen_width", static_cast<int>(fullscreenResolution.x));
+    ini.setValue("fullscreen_height", static_cast<int>(fullscreenResolution.y));
+    ini.setValue("gui_scale", static_cast<int>(guiScalePercent_.value_or(0)));
     ini.setValue("drag_scrolling", static_cast<int>(dragScrolling));
     const bfs::path settingsPath = RTTRCONFIG.expandPath("<RTTR_USERDATA>/s25edit.ini");
     // The user data directory does not exist if the game was never started
@@ -359,6 +402,21 @@ int main(int argc, char* argv[])
     }
 
     std::cout << "Initializing SDL...";
+    // The hints are set by name, as older SDL headers lack some of the constants. SDL ignores hints it doesn't know.
+
+    // On Windows, use points for window sizes and positions like on macOS and Wayland. SDL then also resizes the window
+    // when it is moved to a display with different scaling.
+    SDL_SetHint("SDL_WINDOWS_DPI_SCALING", "1");
+#if defined(__LINUX__) || defined(__FREEBSD__) || defined(__OPENBSD__) || defined(__NETBSD__)
+    // Prefer Wayland over X11, since the display scaling can only be detected on Wayland. The environment variable
+    // SDL_VIDEODRIVER still takes precedence.
+    SDL_SetHint("SDL_VIDEODRIVER", "wayland,x11");
+    // sdl2-compat, which replaces SDL2 on some systems, hides the display scaling on Wayland by default
+    SDL_SetHint("SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY", "0");
+    // On Wayland, SDL 2 locks the mouse when it wants to move the cursor, e.g. after switching to fullscreen. It never
+    // releases the mouse again, because the system cursor stays hidden.
+    SDL_SetHint("SDL_VIDEO_WAYLAND_EMULATE_MOUSE_WARP", "0");
+#endif
     if(SDL_Init(SDL_INIT_EVERYTHING) < 0)
     {
         std::cout << "failure";
@@ -373,6 +431,7 @@ int main(int argc, char* argv[])
           Extent(programOptions["width"].as<unsigned>(), programOptions["height"].as<unsigned>()),
           programOptions["fullscreen"].as<bool>());
         s2->LoadSettings();
+        s2->overrideSettings(programOptions);
         result = s2->Execute();
     } catch(...)
     {
@@ -414,9 +473,6 @@ boost::program_options::variables_map parse_cmdline_args(int argc, char* argv[])
             cout << desc << endl;
             exit(EXIT_SUCCESS);
         }
-
-        cout << "Resolution set to: " << result["width"].as<unsigned>() << "x" << result["height"].as<unsigned>() << " "
-             << (result["fullscreen"].as<bool>() ? "fullscreen" : "window") << "-mode" << endl;
     } catch(exception& e)
     {
         cout << "error: " << e.what() << endl;

@@ -6,6 +6,7 @@
 #include "CWindow.h"
 #include "../CGame.h"
 #include "../CMap.h"
+#include "../ScopedScissor.h"
 #include "../Texture.h"
 #include "../globals.h"
 #include "CButton.h"
@@ -15,7 +16,6 @@
 #include "CTextfield.h"
 #include "CollisionDetection.h"
 #include "helpers/containerUtils.h"
-#include <glad/glad.h>
 #include <cassert>
 
 CWindow::CWindow(void callback(int), int callbackQuitMessage, Position pos, Extent size, const char* title, int color,
@@ -33,7 +33,7 @@ CWindow::CWindow(void callback(int), int callbackQuitMessage, Position pos, Exte
 static Position makePos(WindowPos pos, Extent size)
 {
     if(pos == WindowPos::Center)
-        return (global::s2->getRes() - size) / 2;
+        return (global::s2->getViewSize() - size) / 2;
     else
         return {};
 }
@@ -65,6 +65,13 @@ CFont* CWindow::addCenteredText(std::string text, int y, FontSize fontsize, Font
     return addText(std::move(text), Position(innerWidth / 2, y), fontsize, color, FontAlign::Middle);
 }
 
+void CWindow::moveIntoView()
+{
+    const auto viewSize = global::s2->getViewSize();
+    const auto maxPos = viewSize - elMin(size_, viewSize);
+    pos_ = elMin(elMax(pos_, Position(0, 0)), Position(maxPos));
+}
+
 bool CWindow::hasActiveInputElement()
 {
     return helpers::containsIf(getTextFields(), [](const auto& text) { return text->isActive(); });
@@ -90,10 +97,7 @@ void CWindow::onMouseMotion(const SDL_MouseMotionEvent& motion)
     if(moving && canMove)
     {
         pos_ += Position(motion.xrel, motion.yrel);
-        // Clamp window position so it stays on screen
-        const auto res = global::s2->getRes();
-        const auto maxPos = res - elMin(size_, res);
-        pos_ = elMin(elMax(pos_, Position(0, 0)), Position(maxPos));
+        moveIntoView();
     }
 
     // check whats happen to the close button
@@ -137,8 +141,8 @@ void CWindow::onMouseMotion(const SDL_MouseMotionEvent& motion)
             if(!minimized)
             {
                 size_ = Extent(static_cast<int>(size_.x) + motion.xrel, static_cast<int>(size_.y) + motion.yrel);
-                const auto res = global::s2->getRes();
-                const auto maxSize = Extent(elMax(Position(res) - pos_, Position(1, 1)));
+                const auto viewSize = global::s2->getViewSize();
+                const auto maxSize = Extent(elMax(Position(viewSize) - pos_, Position(1, 1)));
                 size_ = elMin(elMax(size_, Extent::all(1u)), maxSize);
                 callback_(WINDOW_RESIZED_CALL);
             }
@@ -316,18 +320,14 @@ void CWindow::draw(Position /*parentOrigin*/)
     // 2. Content (if not minimized) — clipped to the area inside frames
     if(!minimized)
     {
-        const auto viewH = global::s2->getRes().y;
         const auto& b = getBorderSizes();
         const auto contentOrigin = pos_ + Position(b.left, b.top);
         const auto contentSize = getSize() - getBorderSize();
         if(static_cast<int>(contentSize.x) > 0 && static_cast<int>(contentSize.y) > 0)
         {
-            glEnable(GL_SCISSOR_TEST);
-            glScissor(contentOrigin.x, viewH - (contentOrigin.y + static_cast<int>(contentSize.y)),
-                      static_cast<int>(contentSize.x), static_cast<int>(contentSize.y));
+            const ScopedScissor scissor(Rect(contentOrigin, contentSize));
             drawChildren(pos_);
             drawSelection();
-            glDisable(GL_SCISSOR_TEST);
         }
     }
 

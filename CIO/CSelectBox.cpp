@@ -4,13 +4,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "CSelectBox.h"
-#include "../CGame.h"
+#include "../ScopedScissor.h"
 #include "../Texture.h"
-#include "../globals.h"
 #include "CButton.h"
 #include "CFont.h"
 #include "CollisionDetection.h"
-#include <glad/glad.h>
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -39,6 +37,12 @@ void CSelectBox::addOption(const std::string& string, std::function<void(int)> c
     auto Entry = std::make_unique<CFont>(string, Position(textPadding, y), fontsize, FontColor::Yellow);
     Entry->setCallback(std::move(callback), param);
     Entries.emplace_back(std::move(Entry));
+}
+
+void CSelectBox::clearHighlight()
+{
+    for(const auto& entry : Entries)
+        entry->setColor(FontColor::Yellow);
 }
 
 void CSelectBox::setColor(int color)
@@ -105,6 +109,14 @@ void CSelectBox::scrollBy(int lineDelta)
     scrollPos_ = newScrollPos;
     for(auto& entry : Entries)
         entry->setPos(Position(entry->getPos().x, entry->getPos().y + offset));
+}
+
+void CSelectBox::scrollToEntry(int index)
+{
+    if(index < scrollPos_)
+        scrollBy(index - scrollPos_);
+    else if(!isEntryVisible(index))
+        scrollBy(index - (scrollPos_ + getPageSize() - 1));
 }
 
 bool CSelectBox::hasScrollbar() const
@@ -283,20 +295,15 @@ void CSelectBox::draw(Position parentOrigin)
         drawRect(area, 0xFF000000);
     }
 
-    // Clip entries to the select box area
-    const auto viewH = global::s2->getRes().y;
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(area.left, viewH - (area.top + static_cast<int>(size_.y)), static_cast<int>(size_.x),
-              static_cast<int>(size_.y));
-
-    // Draw entries
-    for(int i = 0; i < static_cast<int>(Entries.size()); i++)
+    // Draw entries, clipped to the select box area
     {
-        if(isEntryVisible(i))
-            Entries[i]->draw(absPos);
+        const ScopedScissor scissor(area);
+        for(int i = 0; i < static_cast<int>(Entries.size()); i++)
+        {
+            if(isEntryVisible(i))
+                Entries[i]->draw(absPos);
+        }
     }
-
-    glDisable(GL_SCISSOR_TEST);
 
     if(hasScrollbar())
     {

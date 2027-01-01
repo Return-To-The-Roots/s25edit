@@ -12,6 +12,38 @@
 #include "callbacks.h"
 #include "globals.h"
 
+void CGame::scaleMouseEvent(SDL_Event& event)
+{
+    if(windowSize_ == viewSize_)
+        return;
+    switch(event.type)
+    {
+        case SDL_MOUSEMOTION:
+        {
+            const Position pos = windowToView(Position(event.motion.x, event.motion.y));
+            // Scale the motion itself, as the position stays the same while scrolling with a fixed cursor.
+            // Keep the part smaller than a view unit for the next event, so slow movements aren't lost.
+            mouseMotionRemainder_ += PointF(Position(event.motion.xrel, event.motion.yrel)) * viewSize_ / windowSize_;
+            const Position movement(Position::Truncate, mouseMotionRemainder_);
+            mouseMotionRemainder_ -= PointF(movement);
+            event.motion.xrel = movement.x;
+            event.motion.yrel = movement.y;
+            event.motion.x = pos.x;
+            event.motion.y = pos.y;
+            break;
+        }
+        case SDL_MOUSEBUTTONDOWN:
+        case SDL_MOUSEBUTTONUP:
+        {
+            const Position pos = windowToView(Position(event.button.x, event.button.y));
+            event.button.x = pos.x;
+            event.button.y = pos.y;
+            break;
+        }
+        default: break;
+    }
+}
+
 namespace {
 enum class ZoomDirection
 {
@@ -96,6 +128,8 @@ CWindow* CGame::getWindowWithActiveTextfield() const
 
 void CGame::EventHandling(SDL_Event* Event)
 {
+    scaleMouseEvent(*Event);
+
     switch(Event->type)
     {
         case SDL_KEYDOWN:
@@ -120,8 +154,8 @@ void CGame::EventHandling(SDL_Event* Event)
                 case SDLK_KP_ENTER:
                     if(Event->key.keysym.mod & KMOD_ALT)
                     {
-                        fullscreen = !fullscreen;
-                        ApplyWindowChanges();
+                        fullscreen_ = !fullscreen_;
+                        applyDisplayMode();
                         SaveSettings();
                     }
                     break;
@@ -408,28 +442,24 @@ void CGame::EventHandling(SDL_Event* Event)
 
         case SDL_WINDOWEVENT:
         {
-            // The buttons may be released in another window (e.g. after Alt+Tab), so stop scrolling/modifying the map
-            if(Event->window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+            switch(Event->window.event)
             {
-                Cursor.clicked = false;
-                if(MapObj)
-                {
-                    MapObj->stopScrolling();
-                    MapObj->stopModifying();
-                }
-            }
-            if(Event->window.event == SDL_WINDOWEVENT_RESIZED)
-            {
-                // In fullscreen the compositor (e.g. Wayland) may report a size
-                // different from the one we requested. We already applied the
-                // resolution ourselves, so don't let the event override it.
-                if(fullscreen)
+                // Stop scrolling/modifying, since the buttons may be released in another window (e.g. after Alt+Tab)
+                case SDL_WINDOWEVENT_FOCUS_LOST:
+                    Cursor.clicked = false;
+                    if(MapObj)
+                    {
+                        MapObj->stopScrolling();
+                        MapObj->stopModifying();
+                    }
                     break;
-                const Extent newSize(Event->window.data1, Event->window.data2);
-                // Ignore events matching the resolution we already applied.
-                if(newSize == appliedResolution_)
-                    break;
-                UpdateDisplaySize(newSize);
+                case SDL_WINDOWEVENT_SIZE_CHANGED: // Also sent if only the display scaling changed
+                // The maximized state may change without a new size
+                case SDL_WINDOWEVENT_MAXIMIZED:
+                case SDL_WINDOWEVENT_RESTORED:
+                // When a minimized window is restored on Windows, the size in pixels may only be correct at this event
+                case SDL_WINDOWEVENT_EXPOSED: syncWindowState(); break;
+                default: break;
             }
             break;
         }

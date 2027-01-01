@@ -121,7 +121,7 @@ void CMap::constructMap(std::unique_ptr<bobMAP> newMap, const boost::filesystem:
     Surf_RightMenubar.reset();
     displayRect.left = 0;
     displayRect.top = 0;
-    displayRect.setSize(global::s2->GameResolution);
+    displayRect.setSize(global::s2->getViewSize());
 
     // load the right MAP0x.LST for all pictures
     loadMapPics();
@@ -516,9 +516,13 @@ void CMap::stopScrolling()
     if(startScrollPos && !dragScrolling_)
     {
         SDL_SetRelativeMouseMode(SDL_FALSE);
-        // SDL moved the cursor while the map was scrolled. When another window has the focus, the cursor belongs to it.
+        // SDL may have moved the cursor while the map was scrolled. When another window has the focus, the cursor
+        // belongs to it.
         if(SDL_GetKeyboardFocus())
-            SDL_WarpMouseInWindow(nullptr, startScrollPos->x, startScrollPos->y);
+        {
+            const Position windowPos = global::s2->viewToWindow(*startScrollPos);
+            SDL_WarpMouseInWindow(nullptr, windowPos.x, windowPos.y);
+        }
     }
     startScrollPos = std::nullopt;
 }
@@ -1108,10 +1112,9 @@ void CMap::setWaterAndLavaColors(unsigned step)
 
 void CMap::render()
 {
-    // check if game resolution has been changed
-    if(displayRect.getSize() != global::s2->GameResolution)
+    if(displayRect.getSize() != global::s2->getViewSize())
     {
-        displayRect.setSize(global::s2->GameResolution);
+        displayRect.setSize(global::s2->getViewSize());
         Surf_Map.reset();
     }
     // Move the view back into the map: As the map repeats, moving it by whole map sizes shows the same.

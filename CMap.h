@@ -17,7 +17,7 @@
 #include <string>
 
 /// Area of the special objects icon in the right menu bar that opens the menu when clicked,
-/// relative to the middle of the window's right edge
+/// relative to the middle of the view's right edge
 constexpr Rect SPECIAL_OBJECTS_ICON_AREA(-37, -202, 37, 37);
 /// Area of the tent picture drawn as that icon, relative to the same point
 constexpr Rect SPECIAL_OBJECTS_ICON_PICTURE_AREA(SPECIAL_OBJECTS_ICON_AREA.left + 1, SPECIAL_OBJECTS_ICON_AREA.top + 9,
@@ -140,9 +140,8 @@ public:
 
     void moveMap(Position offset);
     bool isScrolling() const { return startScrollPos.has_value(); }
-    /// While scrolling (unless dragging the map), the cursor stays at the start position. SDL moves the real cursor to
-    /// the center of the window after each movement, so only the movements in the mouse events are used, not their
-    /// positions.
+    /// While scrolling (unless dragging the map), the cursor stays at the start position. Only the movements in the
+    /// mouse events are valid then, not their positions.
     bool isCursorFrozen() const { return isScrolling() && !dragScrolling_; }
     void stopScrolling();
     /// Stop scrolling or modifying the map if the mouse button for it is no longer held
