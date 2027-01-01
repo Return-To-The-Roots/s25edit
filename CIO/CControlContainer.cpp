@@ -63,6 +63,8 @@ void CControlContainer::onMouseWheel(const SDL_MouseWheelEvent& wheel, Position 
 {
     for(const auto& selectbox : selectboxes)
         selectbox->onMouseWheel(wheel, mousePos);
+    for(const auto& dropDown : dropDowns)
+        dropDown->onMouseWheel(wheel, mousePos);
 }
 
 void CControlContainer::onKey(const SDL_KeyboardEvent& key)

@@ -8,6 +8,7 @@
 #include "CFont.h"
 #include "CSelectBox.h"
 #include "CollisionDetection.h"
+#include <algorithm>
 #include <cassert>
 
 namespace {
@@ -16,6 +17,8 @@ constexpr FontSize fontSize = FontSize::Medium;
 constexpr int listGap = 2;
 /// Distance of the text from the left border of the field
 constexpr int textPaddingX = 4;
+/// Longer lists get a scrollbar
+constexpr unsigned maxVisibleItems = 15;
 } // namespace
 
 CDropDown::CDropDown(Position pos, Extent size, std::vector<std::string> items, unsigned selectedIndex,
@@ -27,9 +30,9 @@ CDropDown::CDropDown(Position pos, Extent size, std::vector<std::string> items, 
                                              Extent(size_.y, size_.y), BUTTON_GREY, nullptr, PICTURE_SMALL_ARROW_DOWN);
 
     const auto numItems = static_cast<unsigned>(items_.size());
+    const unsigned listHeight = CSelectBox::getHeightForEntries(std::min(numItems, maxVisibleItems), fontSize);
     list_ = std::make_unique<CSelectBox>(pos_ + Position(0, static_cast<int>(size_.y) + listGap),
-                                         Extent(size_.x, CSelectBox::getHeightForEntries(numItems, fontSize)), fontSize,
-                                         FontColor::Yellow, BUTTON_GREY);
+                                         Extent(size_.x, listHeight), fontSize, FontColor::Yellow, BUTTON_GREY);
     const auto onSelect = [this](int index) {
         open_ = false;
         selectedIndex_ = static_cast<unsigned>(index);
@@ -44,6 +47,8 @@ CDropDown::~CDropDown() = default;
 void CDropDown::onMouseMotion(const SDL_MouseMotionEvent& motion)
 {
     arrowButton_->onMouseMotion(motion);
+    if(open_)
+        list_->onMouseMotion(motion);
 }
 
 bool CDropDown::onMouseButton(const SDL_MouseButtonEvent& button)
@@ -57,6 +62,8 @@ bool CDropDown::onMouseButton(const SDL_MouseButtonEvent& button)
     {
         // Not consumed, so other drop-downs close their lists
         open_ = !open_;
+        if(open_)
+            list_->scrollToEntry(static_cast<int>(selectedIndex_));
         return false;
     }
     if(!open_)
@@ -73,6 +80,12 @@ bool CDropDown::onMouseButton(const SDL_MouseButtonEvent& button)
     if(button.state == SDL_RELEASED)
         list_->clearHighlight();
     return inList;
+}
+
+void CDropDown::onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos)
+{
+    if(open_)
+        list_->onMouseWheel(wheel, mousePos);
 }
 
 void CDropDown::draw(Position parentOrigin) const

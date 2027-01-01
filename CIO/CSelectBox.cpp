@@ -111,6 +111,14 @@ void CSelectBox::scrollBy(int lineDelta)
         entry->setPos(Position(entry->getPos().x, entry->getPos().y + offset));
 }
 
+void CSelectBox::scrollToEntry(int index)
+{
+    if(index < scrollPos_)
+        scrollBy(index - scrollPos_);
+    else if(!isEntryVisible(index))
+        scrollBy(index - (scrollPos_ + getPageSize() - 1));
+}
+
 bool CSelectBox::hasScrollbar() const
 {
     return static_cast<int>(Entries.size()) > getPageSize();

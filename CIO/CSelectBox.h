@@ -79,6 +79,8 @@ public:
     void onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos);
     /// Scroll by lineDelta entries (negative = up), clamped to the valid range
     void scrollBy(int lineDelta);
+    /// Scroll as little as needed to make the entry visible
+    void scrollToEntry(int index);
     void draw(Position parentOrigin);
     void setColor(int color);
     void setTextColor(FontColor color) { text_color = color; }

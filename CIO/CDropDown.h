@@ -26,6 +26,7 @@ public:
     void onMouseMotion(const SDL_MouseMotionEvent& motion);
     /// Return true if the event was handled by the open list and must not be passed to controls below it
     bool onMouseButton(const SDL_MouseButtonEvent& button);
+    void onMouseWheel(const SDL_MouseWheelEvent& wheel, Position mousePos);
     void draw(Position parentOrigin) const;
 
 private:
