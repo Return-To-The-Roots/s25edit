@@ -118,6 +118,9 @@ void CGame::applyDisplayMode()
     }
     if(SDL_SetWindowFullscreen(window_.get(), fullscreenFlag) != 0)
         std::cerr << "SDL_SetWindowFullscreen failed: " << SDL_GetError() << std::endl;
+    // On X11, the size of the window may get lost if the resolution was changed in fullscreen
+    if(!fullscreen_ && !maximized_)
+        SDL_SetWindowSize(window_.get(), normalWindowSize_.x, normalWindowSize_.y);
     syncWindowState();
 }
 
